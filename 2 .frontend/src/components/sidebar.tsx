@@ -33,10 +33,9 @@ export function Sidebar({ items, title }: SidebarProps) {
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-4 py-2.5 text-sm transition-colors duration-150 ${
-                isActive
-                  ? 'bg-sidebar-accent text-sidebar-primary font-semibold border-l-2 border-sidebar-primary'
-                  : 'text-sidebar-foreground hover:bg-sidebar-accent border-l-2 border-transparent'
+              `flex items-center gap-3 px-4 py-2.5 text-sm transition-colors duration-150 ${isActive
+                ? 'bg-sidebar-accent text-sidebar-primary font-semibold border-l-2 border-sidebar-primary'
+                : 'text-sidebar-foreground hover:bg-sidebar-accent border-l-2 border-transparent'
               }`
             }
           >
