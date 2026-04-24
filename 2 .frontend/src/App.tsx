@@ -1,10 +1,12 @@
+import { RouterProvider } from 'react-router'
+import { ThemeProvider } from '@/providers/theme-provider'
+import { router } from '@/router'
+
 function App() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <h1 className="p-8 text-2xl font-bold">
-        Peaje Free-Flow
-      </h1>
-    </div>
+    <ThemeProvider defaultTheme="light">
+      <RouterProvider router={router} />
+    </ThemeProvider>
   )
 }
 
