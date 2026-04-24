@@ -8,7 +8,7 @@ const STYLES = `
     position: absolute;
     cursor: pointer;
     inset: 0;
-    background-color: #2196f3;
+    background-color: #A8A29E;       /* stone-400 — día, gris cálido en lugar de azul */
     transition: background-color 0.4s;
     border-radius: 34px;
     overflow: hidden;
@@ -16,7 +16,7 @@ const STYLES = `
   }
 
   .tt-slider.is-dark {
-    background-color: #000;
+    background-color: #171717;       /* --background dark — se funde con el sidebar */
   }
 
   /* ── Sun/Moon knob ── */
@@ -26,7 +26,7 @@ const STYLES = `
     width: 26px;
     left: 4px;
     bottom: 4px;
-    background-color: yellow;
+    background-color: #C4855A;       /* terracota arena — armoniza con stone-400 */
     border-radius: 50%;
     transition: transform 0.4s, background-color 0.4s;
     z-index: 1;
@@ -34,7 +34,7 @@ const STYLES = `
 
   .tt-slider.is-dark .tt-sun-moon {
     transform: translateX(26px);
-    background-color: white;
+    background-color: #E5E5E5;       /* --foreground dark — luna gris claro */
     animation: tt-rotate-center 0.6s ease-in-out both;
   }
 
@@ -46,7 +46,7 @@ const STYLES = `
   /* ── Moon craters ── */
   .tt-moon-dot {
     position: absolute;
-    fill: gray;
+    fill: #A3A3A3;                   /* --muted-foreground dark */
     opacity: 0;
     transition: opacity 0.4s;
   }
@@ -57,18 +57,18 @@ const STYLES = `
   #tt-md3 { left: 16px; top: 18px; width: 3px;  height: 3px;  z-index: 4; }
 
   /* ── Light rays (behind knob) ── */
-  .tt-light-ray { position: absolute; fill: white; z-index: -1; }
-  #tt-lr1 { left: -8px;  top: -8px;  width: 43px; height: 43px; opacity: 0.1; }
-  #tt-lr2 { left: -50%;  top: -50%;  width: 55px; height: 55px; opacity: 0.1; }
-  #tt-lr3 { left: -18px; top: -18px; width: 60px; height: 60px; opacity: 0.1; }
+  .tt-light-ray { position: absolute; fill: #E8C4A0; z-index: -1; } /* arena suave */
+  #tt-lr1 { left: -8px;  top: -8px;  width: 43px; height: 43px; opacity: 0.20; }
+  #tt-lr2 { left: -50%;  top: -50%;  width: 55px; height: 55px; opacity: 0.12; }
+  #tt-lr3 { left: -18px; top: -18px; width: 60px; height: 60px; opacity: 0.07; }
 
   /* ── Clouds ── */
   .tt-cloud-dark, .tt-cloud-light {
     position: absolute;
     animation: tt-cloud-move 6s infinite;
   }
-  .tt-cloud-dark  { fill: #ccc; animation-delay: 1s; }
-  .tt-cloud-light { fill: #eee; }
+  .tt-cloud-dark  { fill: #D6D3D1; animation-delay: 1s; } /* stone-300 */
+  .tt-cloud-light { fill: #F5F5F4; }                       /* --background light */
 
   #tt-c1 { left: 30px; top: 15px; width: 40px; }
   #tt-c2 { left: 44px; top: 10px; width: 20px; }
@@ -96,7 +96,7 @@ const STYLES = `
   }
 
   .tt-star {
-    fill: white;
+    fill: #EA580C;                   /* --primary dark — estrellas naranjas */
     position: absolute;
     transition: 0.4s;
     animation: tt-star-twinkle 2s infinite;
