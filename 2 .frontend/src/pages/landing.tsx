@@ -22,7 +22,7 @@ export function LandingPage() {
           </Link>
           <Link
             to="/registro"
-            className="text-sm font-bold bg-primary text-primary-foreground px-4 py-2 hover:opacity-90 transition-opacity duration-150"
+            className="text-sm font-bold bg-primary text-primary-foreground px-4 py-2 transition-all duration-150 hover:brightness-[0.87] active:brightness-[0.77] active:scale-[0.97]"
           >
             Registrarse
           </Link>
@@ -46,13 +46,13 @@ export function LandingPage() {
         <div className="flex gap-4">
           <Link
             to="/registro"
-            className="bg-primary text-primary-foreground px-6 py-3 font-bold text-sm uppercase tracking-wider hover:opacity-90 transition-opacity duration-150"
+            className="bg-primary text-primary-foreground px-6 py-3 font-bold text-sm uppercase tracking-wider transition-all duration-150 hover:brightness-[0.87] active:brightness-[0.77] active:scale-[0.97]"
           >
             Comenzar ahora
           </Link>
           <Link
             to="/login"
-            className="border border-border px-6 py-3 text-sm uppercase tracking-wider hover:bg-surface-elevated transition-colors duration-150"
+            className="border border-border px-6 py-3 text-sm uppercase tracking-wider transition-all duration-150 hover:bg-muted hover:text-foreground active:bg-muted/70 active:scale-[0.97]"
           >
             Ya tengo cuenta
           </Link>

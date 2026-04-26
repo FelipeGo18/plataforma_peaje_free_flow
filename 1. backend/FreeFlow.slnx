@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="FreeFlow.Api/FreeFlow.Api.csproj" />
+  <Project Path="FreeFlow.Core/FreeFlow.Core.csproj" />
+  <Project Path="FreeFlow.Infrastructure/FreeFlow.Infrastructure.csproj" />
+</Solution>
