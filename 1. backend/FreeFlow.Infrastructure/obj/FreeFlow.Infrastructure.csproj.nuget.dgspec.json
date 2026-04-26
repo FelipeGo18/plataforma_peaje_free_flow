@@ -1,25 +1,31 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\backend\\FreeFlow.Infrastructure\\FreeFlow.Infrastructure.csproj": {}
+    "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\1. backend\\FreeFlow.Infrastructure\\FreeFlow.Infrastructure.csproj": {}
   },
   "projects": {
-    "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\backend\\FreeFlow.Core\\FreeFlow.Core.csproj": {
+    "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\1. backend\\FreeFlow.Core\\FreeFlow.Core.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\backend\\FreeFlow.Core\\FreeFlow.Core.csproj",
+        "projectUniqueName": "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\1. backend\\FreeFlow.Core\\FreeFlow.Core.csproj",
         "projectName": "FreeFlow.Core",
-        "projectPath": "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\backend\\FreeFlow.Core\\FreeFlow.Core.csproj",
+        "projectPath": "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\1. backend\\FreeFlow.Core\\FreeFlow.Core.csproj",
         "packagesPath": "C:\\Users\\gonza\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\backend\\FreeFlow.Core\\obj\\",
+        "outputPath": "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\1. backend\\FreeFlow.Core\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "C:\\Users\\gonza\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\gonza\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
         ],
         "sources": {
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -337,30 +343,36 @@
         }
       }
     },
-    "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\backend\\FreeFlow.Infrastructure\\FreeFlow.Infrastructure.csproj": {
+    "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\1. backend\\FreeFlow.Infrastructure\\FreeFlow.Infrastructure.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\backend\\FreeFlow.Infrastructure\\FreeFlow.Infrastructure.csproj",
+        "projectUniqueName": "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\1. backend\\FreeFlow.Infrastructure\\FreeFlow.Infrastructure.csproj",
         "projectName": "FreeFlow.Infrastructure",
-        "projectPath": "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\backend\\FreeFlow.Infrastructure\\FreeFlow.Infrastructure.csproj",
+        "projectPath": "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\1. backend\\FreeFlow.Infrastructure\\FreeFlow.Infrastructure.csproj",
         "packagesPath": "C:\\Users\\gonza\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\backend\\FreeFlow.Infrastructure\\obj\\",
+        "outputPath": "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\1. backend\\FreeFlow.Infrastructure\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "C:\\Users\\gonza\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\gonza\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
         ],
         "sources": {
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
           "net10.0": {
             "targetAlias": "net10.0",
             "projectReferences": {
-              "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\backend\\FreeFlow.Core\\FreeFlow.Core.csproj": {
-                "projectPath": "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\backend\\FreeFlow.Core\\FreeFlow.Core.csproj"
+              "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\1. backend\\FreeFlow.Core\\FreeFlow.Core.csproj": {
+                "projectPath": "C:\\Users\\gonza\\Documents\\proyectos\\plataforma_peaje_free_flow\\1. backend\\FreeFlow.Core\\FreeFlow.Core.csproj"
               }
             }
           }
@@ -380,6 +392,12 @@
       "frameworks": {
         "net10.0": {
           "targetAlias": "net10.0",
+          "dependencies": {
+            "supabase-csharp": {
+              "target": "Package",
+              "version": "[0.16.2, )"
+            }
+          },
           "imports": [
             "net461",
             "net462",
