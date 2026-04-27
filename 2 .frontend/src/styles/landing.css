@@ -1,0 +1,316 @@
+/* ─── Landing Page Styles ─── */
+
+/* Easing tokens */
+:root {
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* ─── Navbar ─── */
+.landing-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  padding: 1rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background-color 0.4s var(--ease-out-strong),
+    backdrop-filter 0.4s var(--ease-out-strong),
+    border-color 0.3s ease;
+  border-bottom: 1px solid transparent;
+}
+
+.landing-nav.scrolled {
+  background-color: hsl(from var(--background) h s l / 0.85);
+  backdrop-filter: blur(16px) saturate(1.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  border-bottom-color: var(--border);
+}
+
+/* ─── Hero ─── */
+.hero-section {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  will-change: transform;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    hsl(0 0% 0% / 0.95) 0%,
+    hsl(0 0% 0% / 0.75) 40%,
+    hsl(0 0% 0% / 0.4) 70%,
+    hsl(0 0% 0% / 0.1) 100%
+  );
+}
+
+.hero-content {
+  position: relative;
+  z-index: 10;
+  padding: 4rem 2rem;
+  max-width: 56rem;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+@media (min-width: 768px) {
+  .hero-content {
+    padding: 6rem 4rem;
+  }
+}
+
+/* ─── Scroll indicator ─── */
+@keyframes scrollBounce {
+  0%, 100% { transform: translateY(0); opacity: 0.6; }
+  50% { transform: translateY(8px); opacity: 1; }
+}
+
+.scroll-indicator {
+  animation: scrollBounce 2s var(--ease-in-out-strong) infinite;
+}
+
+/* ─── Photo Carousel ─── */
+.carousel-container {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 70vh;
+  min-height: 400px;
+}
+
+.carousel-track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.7s var(--ease-in-out-strong);
+}
+
+.carousel-slide {
+  flex: 0 0 100%;
+  height: 100%;
+  position: relative;
+}
+
+.carousel-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.carousel-slide-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    hsl(0 0% 0% / 0.85) 0%,
+    hsl(0 0% 0% / 0.4) 60%,
+    transparent 100%
+  );
+}
+
+.carousel-slide .carousel-text-container {
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+.carousel-dots {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.5rem;
+  z-index: 10;
+}
+
+.carousel-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 2px solid white;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.3s ease, transform 0.2s ease;
+  padding: 0;
+  box-shadow: 0 0 4px rgba(0,0,0,0.5);
+}
+
+.carousel-dot.active {
+  background: white;
+  transform: scale(1.2);
+}
+
+.carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: hsl(0 0% 0% / 0.4);
+  backdrop-filter: blur(8px);
+  border: 1px solid hsl(0 0% 100% / 0.15);
+  color: white;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.carousel-arrow:hover {
+  background: hsl(0 0% 0% / 0.65);
+}
+
+.carousel-arrow:active {
+  transform: translateY(-50%) scale(0.95);
+}
+
+.carousel-arrow.left { left: 1rem; }
+.carousel-arrow.right { right: 1rem; }
+
+/* ─── Full Width Photo ─── */
+.full-photo-section {
+  position: relative;
+  height: 60vh;
+  min-height: 400px;
+  overflow: hidden;
+}
+
+.full-photo-section img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.full-photo-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    hsl(0 0% 0% / 0.9) 0%,
+    hsl(0 0% 0% / 0.5) 70%,
+    transparent 100%
+  );
+  display: flex;
+  align-items: center;
+  padding: 2rem;
+}
+
+.full-photo-overlay .full-photo-text-container {
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+@media (min-width: 768px) {
+  .full-photo-overlay { padding: 4rem; }
+}
+
+/* ─── Solutions Grid ─── */
+.solutions-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 280px;
+  display: flex;
+  align-items: flex-end;
+  cursor: pointer;
+}
+
+.solutions-card-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  transition: transform 0.6s var(--ease-out-strong);
+}
+
+.solutions-card:hover .solutions-card-bg {
+  transform: scale(1.05);
+}
+
+.solutions-card-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    hsl(0 0% 0% / 0.9) 0%,
+    hsl(0 0% 0% / 0.5) 60%,
+    hsl(0 0% 0% / 0.2) 100%
+  );
+  transition: background 0.4s ease;
+}
+
+.solutions-card:hover .solutions-card-overlay {
+  background: linear-gradient(
+    to top,
+    hsl(0 0% 0% / 0.8) 0%,
+    hsl(0 0% 0% / 0.4) 60%,
+    hsl(0 0% 0% / 0.1) 100%
+  );
+}
+
+.solutions-card-content {
+  position: relative;
+  z-index: 10;
+  padding: 1.5rem;
+  width: 100%;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* ─── CTA Section ─── */
+.cta-section {
+  position: relative;
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  text-align: center;
+}
+
+.cta-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+
+.cta-overlay {
+  position: absolute;
+  inset: 0;
+  background: hsl(0 0% 0% / 0.75);
+}
+
+.cta-content {
+  position: relative;
+  z-index: 10;
+  max-width: 48rem;
+  padding: 2rem;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+/* ─── Reduced motion ─── */
+@media (prefers-reduced-motion: reduce) {
+  .scroll-indicator {
+    animation: none;
+    opacity: 0.6;
+  }
+  .carousel-track {
+    transition-duration: 0.1s;
+  }
+  .solutions-card-bg {
+    transition: none;
+  }
+}
