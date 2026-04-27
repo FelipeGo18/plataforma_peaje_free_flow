@@ -9,12 +9,18 @@ export interface NavItem {
   icon: LucideIcon
 }
 
-interface SidebarProps {
+export interface NavGroup {
+  title?: string
   items: NavItem[]
-  title: string
 }
 
-export function Sidebar({ items, title }: SidebarProps) {
+interface SidebarProps {
+  groups: NavGroup[]
+  title: string
+  compact?: boolean
+}
+
+export function Sidebar({ groups, title, compact = false }: SidebarProps) {
   return (
     <aside className="fixed top-0 left-0 h-screen w-60 bg-sidebar border-r border-sidebar-border flex flex-col z-40">
       {/* Header */}
@@ -28,21 +34,35 @@ export function Sidebar({ items, title }: SidebarProps) {
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 py-2 overflow-y-auto">
-        {items.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-4 py-2.5 text-sm transition-colors duration-150 ${isActive
-                ? 'bg-sidebar-accent text-sidebar-primary font-semibold border-l-2 border-sidebar-primary'
-                : 'text-sidebar-foreground hover:bg-sidebar-accent border-l-2 border-transparent'
-              }`
-            }
-          >
-            <item.icon className="size-4 shrink-0" />
-            <span>{item.label}</span>
-          </NavLink>
+      <nav className="flex-1 py-4 overflow-y-auto custom-scrollbar">
+        {groups.map((group, i) => (
+          <div key={i} className="mb-6 last:mb-0">
+            {group.title && (
+              <h4 className="px-4 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                {group.title}
+              </h4>
+            )}
+            <div className="flex flex-col gap-0.5">
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 px-4 transition-colors duration-150 ${
+                      compact ? 'py-1.5 text-[13px]' : 'py-2.5 text-sm'
+                    } ${
+                      isActive
+                        ? 'bg-sidebar-accent text-sidebar-primary font-semibold border-l-2 border-sidebar-primary'
+                        : 'text-sidebar-foreground hover:bg-sidebar-accent border-l-2 border-transparent'
+                    }`
+                  }
+                >
+                  <item.icon className={compact ? "size-3.5 shrink-0" : "size-4 shrink-0"} />
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
+            </div>
+          </div>
         ))}
       </nav>
 

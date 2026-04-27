@@ -1,23 +1,64 @@
 import { Outlet } from 'react-router'
-import { Sidebar, type NavItem } from '@/components/sidebar'
+import { Sidebar, type NavGroup } from '@/components/sidebar'
 import {
   Users,
   Plug,
   FileText,
   Settings,
+  ShieldAlert,
+  MonitorSmartphone,
+  LayoutDashboard,
+  CreditCard,
+  Car,
+  Wallet,
+  History,
+  HelpCircle,
+  MonitorPlay,
+  Search,
+  AlertTriangle,
+  BarChart3,
+  DollarSign,
+  Cpu
 } from 'lucide-react'
 
-const sysadminNav: NavItem[] = [
-  { label: 'Usuarios Staff', to: '/sysadmin/usuarios-staff', icon: Users },
-  { label: 'Integraciones', to: '/sysadmin/integraciones', icon: Plug },
-  { label: 'Auditoría', to: '/sysadmin/auditoria', icon: FileText },
-  { label: 'Parámetros', to: '/sysadmin/parametros', icon: Settings },
+const sysadminGroups: NavGroup[] = [
+  {
+    title: 'SuperAdmin',
+    items: [
+      { label: 'Usuarios Staff', to: '/sysadmin/usuarios-staff', icon: Users },
+      { label: 'Integraciones', to: '/sysadmin/integraciones', icon: Plug },
+      { label: 'Auditoría', to: '/sysadmin/auditoria', icon: FileText },
+      { label: 'Parámetros', to: '/sysadmin/parametros', icon: Settings },
+    ]
+  },
+  {
+    title: 'Operador',
+    items: [
+      { label: 'Monitoreo en Vivo', to: '/sysadmin/monitoreo-vivo', icon: MonitorPlay },
+      { label: 'Transacciones', to: '/sysadmin/transacciones', icon: Search },
+      { label: 'Infracciones', to: '/sysadmin/infracciones', icon: AlertTriangle },
+      { label: 'Reportes', to: '/sysadmin/reportes', icon: BarChart3 },
+      { label: 'Tarifas', to: '/sysadmin/tarifas', icon: DollarSign },
+      { label: 'Hardware', to: '/sysadmin/hardware', icon: Cpu },
+    ]
+  },
+  {
+    title: 'Cliente',
+    items: [
+      { label: 'Dashboard', to: '/sysadmin/dashboard-cliente', icon: LayoutDashboard },
+      { label: 'Pagos Pendientes', to: '/sysadmin/pagos-pendientes', icon: CreditCard },
+      { label: 'Vehículos', to: '/sysadmin/vehiculos', icon: Car },
+      { label: 'Métodos de Pago', to: '/sysadmin/metodos-pago', icon: Wallet },
+      { label: 'Historial', to: '/sysadmin/historial', icon: History },
+      { label: 'PQR', to: '/sysadmin/pqr', icon: HelpCircle },
+    ]
+  }
 ]
 
 export function SysadminLayout() {
   return (
     <div className="min-h-screen bg-background">
-      <Sidebar items={sysadminNav} title="SuperAdmin" />
+      <Sidebar groups={sysadminGroups} title="Free-Flow" compact={true} />
       <main className="ml-60 p-6">
         <Outlet />
       </main>
