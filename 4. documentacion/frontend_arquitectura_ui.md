@@ -22,21 +22,21 @@ Rutas protegidas bajo `/cliente/*`
 *   **`/cliente/historial`:** Tabla avanzada con el registro de 24 meses de tránsitos. Permite filtrar por fecha/placa y exportar a PDF/CSV y descargar el Documento Electrónico Equivalente (DEE).
 *   **`/cliente/pqr`:** Centro de ayuda para radicar Peticiones, Quejas o Reclamos en caso de errores de lectura de placa.
 
-### 1.3 Back-office Operador (Gestión de Peaje)
-Rutas protegidas bajo `/operador/*` (o `/admin/*` con rol limitado)
-*   **`/operador/monitoreo-vivo` (El "Cerebro"):** La vista más tecnológica. Contiene el reproductor de video en vivo (WebRTC) de la cámara y la tabla en tiempo real (WebSockets) que se llena a medida que pasan los autos.
-*   **`/operador/transacciones`:** Buscador histórico para auditar cobros. Permite a un operador escribir una patente y ver exactamente a qué hora pasó y la foto de evidencia.
-*   **`/operador/infracciones`:** Dashboard especial para gestionar las evasiones. Los vehículos sin saldo que no pagaron en 72h caen aquí para ser reportados al SIMIT.
-*   **`/operador/reportes`:** Gráficos financieros diarios/semanales/mensuales y exportación de datos para la ANI/INVÍAS. Módulo de conciliación IP/REV (Colpass).
-*   **`/operador/tarifas`:** Interfaz para que el operador actualice anualmente los precios de peaje de su estación, según la categoría vehicular (I a VII).
-*   **`/operador/hardware`:** Panel de "Salud del Sistema" (Health Check). Muestra el estado de la conexión de la Jetson, cámaras y lector RFID.
+### 1.3 Back-office Operador (Gestión de Peaje Local)
+Rutas protegidas bajo `/operador/*`. El operador es el encargado de administrar un peaje específico (Ej. Peaje Chusacá). Solo tiene acceso a la información y configuración de su punto de control.
+*   **`/operador/monitoreo-vivo` (El "Cerebro"):** La vista más tecnológica. Contiene el reproductor de video en vivo (WebRTC) de la cámara y la tabla en tiempo real (WebSockets) que se llena a medida que pasan los autos en su peaje.
+*   **`/operador/transacciones`:** Buscador histórico para auditar cobros exclusivos de su estación. Permite a un operador escribir una placa y ver la foto de evidencia.
+*   **`/operador/infracciones`:** Dashboard especial para gestionar las evasiones registradas en su peaje.
+*   **`/operador/reportes`:** Gráficos financieros y exportación de datos para la ANI/INVÍAS correspondientes a su estación.
+*   **`/operador/tarifas`:** Interfaz para que el operador actualice los precios de su estación específica, según la categoría vehicular (I a VII).
+*   **`/operador/hardware`:** Panel de "Salud del Sistema" (Health Check). Muestra el estado de la conexión de su propia Jetson, cámaras y lector RFID.
 
-### 1.4 Panel del Administrador del Sistema (SuperAdmin)
-Rutas protegidas bajo `/sysadmin/*` (Solo para dueños de la concesión o equipo TI)
-*   **`/sysadmin/usuarios-staff`:** CRUD avanzado para crear, suspender o cambiar permisos de los empleados (Ej. darle cuenta a un nuevo Operador).
+### 1.4 Panel del Administrador del Sistema (Sysadmin / Global)
+Rutas protegidas bajo `/sysadmin/*`. Este es el administrador general de la plataforma SaaS (web y sistema completo). Tiene acceso a todos los peajes, todas las concesiones y toda la configuración global.
+*   **`/sysadmin/usuarios-staff`:** CRUD avanzado para crear, suspender o cambiar permisos de todos los empleados y asignar operadores a peajes específicos.
 *   **`/sysadmin/integraciones`:** Panel técnico para gestionar las credenciales y API Keys del RUNT, SIMIT, Pasarelas de pago y Min. Transporte.
-*   **`/sysadmin/auditoria`:** Logs Inmutables. Tabla de control donde se registra "quién hizo qué y cuándo" (Ej: "El Operador X revirtió un cobro a las 15:00"), requerido por ciberseguridad.
-*   **`/sysadmin/parametros`:** Ajustes globales del comportamiento del motor LPR (umbrales de confianza OCR, tiempo límite de deduplicación).
+*   **`/sysadmin/auditoria`:** Logs Inmutables globales. Tabla de control donde se registra "quién hizo qué y cuándo" en cualquier parte del sistema.
+*   **`/sysadmin/parametros`:** Ajustes globales de la plataforma y del comportamiento del motor LPR (umbrales de confianza OCR, tiempos límite).
 
 ---
 
