@@ -61,9 +61,10 @@ export function FullWidthPhoto() {
       />
       <div className="full-photo-overlay">
         <div ref={textRef} className="max-w-lg full-photo-text-container">
-          <p className="text-sm font-mono text-primary uppercase tracking-[0.2em] mb-4">
-            Centro de operaciones
-          </p>
+          <div className="flex items-center gap-3 mb-5">
+            <div className="h-px w-8 bg-primary"></div>
+            <span className="text-sm font-medium text-white/90 tracking-wider uppercase">Centro de operaciones</span>
+          </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-tight mb-4">
             Monitoreo 24/7 con
             <br />

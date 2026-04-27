@@ -48,9 +48,10 @@ export function HeroSection() {
       <div className="hero-overlay" />
 
       <div ref={contentRef} className="hero-content">
-        <p className="hero-animate text-sm font-mono text-primary uppercase tracking-[0.2em] mb-5 opacity-0">
-          Peaje Inteligente · Free-Flow
-        </p>
+        <div className="hero-animate flex items-center gap-3 mb-6 opacity-0">
+          <div className="h-px w-8 bg-primary"></div>
+          <span className="text-sm font-medium text-white/90 tracking-wider uppercase">Sistema de Peaje Free-Flow</span>
+        </div>
         <h1 className="hero-animate text-4xl sm:text-5xl lg:text-7xl font-bold tracking-tight leading-[1.08] mb-6 text-white opacity-0">
           El peaje que no
           <br />

@@ -13,9 +13,11 @@ export function CTASection() {
       />
       <div className="cta-overlay" />
       <div ref={contentRef} className="cta-content">
-        <p className="text-sm font-mono text-primary uppercase tracking-[0.2em] mb-5">
-          Da el paso
-        </p>
+        <div className="flex items-center justify-center gap-3 mb-6">
+          <div className="h-px w-8 bg-primary"></div>
+          <span className="text-sm font-medium text-white/90 tracking-wider uppercase">Da el paso</span>
+          <div className="h-px w-8 bg-primary"></div>
+        </div>
         <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-tight mb-6">
           Únete al futuro del
           <br />

@@ -34,9 +34,10 @@ export function HowItWorks() {
       <div className="max-w-7xl mx-auto px-6">
         {/* Section header */}
         <div className="mb-16">
-          <p className="text-sm font-mono text-primary uppercase tracking-[0.2em] mb-3">
-            Proceso
-          </p>
+          <div className="flex items-center gap-3 mb-4">
+            <div className="h-px w-8 bg-primary"></div>
+            <span className="text-sm font-medium text-primary tracking-wider uppercase">Proceso</span>
+          </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground">
             ¿Cómo funciona?
           </h2>
