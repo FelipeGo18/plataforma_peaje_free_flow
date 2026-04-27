@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Menu, X } from 'lucide-react'
+import { authService } from '@/lib/auth'
+import { NativeAvatarWithName } from '@/components/uitripled/native-avatar-with-name-shadcnui'
 
 const NAV_LINKS = [
   { label: 'Soluciones', href: '#soluciones' },
@@ -12,6 +14,7 @@ const NAV_LINKS = [
 export function LandingNavbar() {
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [isLogged, setIsLogged] = useState(false)
   const navRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -20,6 +23,10 @@ export function LandingNavbar() {
     }
     window.addEventListener('scroll', handleScroll, { passive: true })
     handleScroll()
+    
+    // Check auth status
+    setIsLogged(!!authService.getToken())
+    
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
@@ -71,20 +78,33 @@ export function LandingNavbar() {
       {/* Desktop actions */}
       <div className="hidden md:flex items-center gap-3">
         <ThemeToggle />
-        <Link
-          to="/login"
-          className={`text-sm font-medium transition-colors duration-200 hover:text-primary px-3 py-2 ${
-            scrolled ? 'text-muted-foreground' : 'text-white/80'
-          }`}
-        >
-          Iniciar Sesión
-        </Link>
-        <Link
-          to="/registro"
-          className="text-sm font-bold bg-primary text-primary-foreground px-5 py-2.5 transition-all duration-150 hover:brightness-[0.87] active:brightness-[0.77] active:scale-[0.97]"
-        >
-          Registrarse
-        </Link>
+        {isLogged ? (
+          <Link to="/cliente/dashboard" className="ml-2">
+            <NativeAvatarWithName 
+              name="Felipe Admin" 
+              fallback="FA" 
+              size="sm" 
+              direction="bottom" 
+            />
+          </Link>
+        ) : (
+          <>
+            <Link
+              to="/login"
+              className={`text-sm font-medium transition-colors duration-200 hover:text-primary px-3 py-2 ${
+                scrolled ? 'text-muted-foreground' : 'text-white/80'
+              }`}
+            >
+              Iniciar Sesión
+            </Link>
+            <Link
+              to="/registro"
+              className="text-sm font-bold bg-primary text-primary-foreground px-5 py-2.5 transition-all duration-150 hover:brightness-[0.87] active:brightness-[0.77] active:scale-[0.97]"
+            >
+              Registrarse
+            </Link>
+          </>
+        )}
       </div>
 
       {/* Mobile toggle */}
@@ -115,20 +135,33 @@ export function LandingNavbar() {
           <hr className="border-border" />
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <Link
-              to="/login"
-              className="text-sm text-muted-foreground hover:text-foreground"
-              onClick={() => setMobileOpen(false)}
-            >
-              Iniciar Sesión
-            </Link>
-            <Link
-              to="/registro"
-              className="text-sm font-bold bg-primary text-primary-foreground px-4 py-2"
-              onClick={() => setMobileOpen(false)}
-            >
-              Registrarse
-            </Link>
+            {isLogged ? (
+              <Link to="/cliente/dashboard" onClick={() => setMobileOpen(false)}>
+                <NativeAvatarWithName 
+                  name="Felipe Admin" 
+                  fallback="FA" 
+                  size="sm" 
+                  direction="bottom" 
+                />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="text-sm text-muted-foreground hover:text-foreground"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Iniciar Sesión
+                </Link>
+                <Link
+                  to="/registro"
+                  className="text-sm font-bold bg-primary text-primary-foreground px-4 py-2"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Registrarse
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

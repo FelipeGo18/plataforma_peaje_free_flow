@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router'
 import { ThemeToggle } from '@/components/theme-toggle'
 import type { LucideIcon } from 'lucide-react'
+import { Home } from 'lucide-react'
 
 export interface NavItem {
   label: string
@@ -46,9 +47,19 @@ export function Sidebar({ items, title }: SidebarProps) {
       </nav>
 
       {/* Footer */}
-      <div className="p-3 border-t border-sidebar-border flex items-center justify-between">
-        <span className="text-xs text-muted-foreground font-mono">v0.1.0</span>
-        <ThemeToggle />
+      <div className="p-3 border-t border-sidebar-border">
+        <NavLink
+          to="/"
+          className="flex items-center gap-3 px-3 py-2 text-sm text-sidebar-foreground hover:bg-sidebar-accent rounded-md transition-colors duration-150 mb-2"
+          end
+        >
+          <Home className="size-4 shrink-0" />
+          <span>Volver a la Web</span>
+        </NavLink>
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-muted-foreground font-mono">v0.1.0</span>
+          <ThemeToggle />
+        </div>
       </div>
     </aside>
   )
