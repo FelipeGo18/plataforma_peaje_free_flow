@@ -79,7 +79,7 @@ export function LandingNavbar() {
       <div className="hidden md:flex items-center gap-3">
         <ThemeToggle />
         {isLogged ? (
-          <Link to="/cliente/dashboard" className="ml-2">
+          <Link to="/sysadmin" className="ml-2">
             <NativeAvatarWithName 
               name="Felipe Admin" 
               fallback="FA" 
@@ -136,7 +136,7 @@ export function LandingNavbar() {
           <div className="flex items-center gap-3">
             <ThemeToggle />
             {isLogged ? (
-              <Link to="/cliente/dashboard" onClick={() => setMobileOpen(false)}>
+              <Link to="/sysadmin" onClick={() => setMobileOpen(false)}>
                 <NativeAvatarWithName 
                   name="Felipe Admin" 
                   fallback="FA" 

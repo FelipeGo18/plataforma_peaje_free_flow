@@ -74,16 +74,31 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // ─── SuperAdmin ───
+  // ─── SuperAdmin (acceso unificado a todo) ───
   {
     path: '/sysadmin',
     element: <SysadminLayout />,
     children: [
       { index: true, element: <Navigate to="usuarios-staff" replace /> },
+      // Propias del sysadmin
       { path: 'usuarios-staff', element: <UsuariosStaff /> },
       { path: 'integraciones', element: <Integraciones /> },
       { path: 'auditoria', element: <Auditoria /> },
       { path: 'parametros', element: <Parametros /> },
+      // Páginas de operador montadas dentro del layout sysadmin
+      { path: 'monitoreo-vivo', element: <MonitoreoVivo /> },
+      { path: 'transacciones', element: <Transacciones /> },
+      { path: 'infracciones', element: <Infracciones /> },
+      { path: 'reportes', element: <Reportes /> },
+      { path: 'tarifas', element: <Tarifas /> },
+      { path: 'hardware', element: <Hardware /> },
+      // Páginas de cliente montadas dentro del layout sysadmin
+      { path: 'dashboard-cliente', element: <DashboardCliente /> },
+      { path: 'pagos-pendientes', element: <PagosPendientes /> },
+      { path: 'vehiculos', element: <Vehiculos /> },
+      { path: 'metodos-pago', element: <MetodosPago /> },
+      { path: 'historial', element: <Historial /> },
+      { path: 'pqr', element: <Pqr /> },
     ],
   },
 ])
