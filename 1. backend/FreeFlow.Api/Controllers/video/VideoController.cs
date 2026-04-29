@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Net.Http.Json;
 
-namespace FreeFlow.Api.Controllers
+namespace FreeFlow.Api.Controllers.video
 {
     [ApiController]
     [Route("api/[controller]")]
