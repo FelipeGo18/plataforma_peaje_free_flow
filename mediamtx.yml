@@ -1,0 +1,20 @@
+logLevel: info
+
+# Escucha en todas las interfaces (incluye tu WiFi)
+apiAddress: 0.0.0.0:8889
+rtspAddress: 0.0.0.0:8554
+webrtcAddress: 0.0.0.0:8888
+
+# WebRTC para el frontend
+webrtc: yes
+webrtcLocalUDPAddress: :8189
+
+# CORS
+httpServer: yes
+httpAddress: 0.0.0.0:8888
+httpAllowOrigin: "*"
+
+# Paths de streams (vacios, esperan publisher)
+paths:
+  camara1:
+    source: publisher

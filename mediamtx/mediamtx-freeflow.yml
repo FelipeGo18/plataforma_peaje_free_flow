@@ -1,0 +1,21 @@
+logLevel: info
+logDestinations: [stdout]
+
+# API de control
+api: yes
+apiAddress: 0.0.0.0:8889
+
+# RTSP (entrada desde Jetson)
+rtsp: yes
+rtspAddress: 0.0.0.0:8554
+
+# WebRTC (salida al frontend)
+webrtc: yes
+webrtcAddress: 0.0.0.0:8888
+webrtcLocalUDPAddress: :8189
+webrtcAllowOrigin: '*'
+
+# Paths de streams (vacios, esperan publisher)
+paths:
+  camara1:
+    source: publisher

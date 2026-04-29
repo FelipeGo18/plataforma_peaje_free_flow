@@ -23,15 +23,17 @@ namespace FreeFlow.Api.Controllers
                 var session = await _supabaseClient.Auth.SignIn(request.Email, request.Password);
 
                 if (session == null || session.User == null)
-                    return Unauthorized(new 
-                    { 
-                        message = "Credenciales Incorrectas"
+                    return Unauthorized(new
+                    {
+                        message = "Credenciales Incorrectas",
+                        session = session,
+                        user = session?.User
                     });
 
                 return Ok(new
                 {
                     token = session.AccessToken,
-                    user = new 
+                    user = new
                     {
                         id = session.User.Id,
                         email = session.User.Email
@@ -40,9 +42,10 @@ namespace FreeFlow.Api.Controllers
             }
             catch(Exception ex)
             {
-                return Unauthorized(new 
-                { 
-                    message = "Error al autenticar: " + ex.Message 
+                return StatusCode(500, new
+                {
+                    message = "Error al autenticar: " + ex.Message,
+                    stackTrace = ex.StackTrace
                 });
             }
         }
