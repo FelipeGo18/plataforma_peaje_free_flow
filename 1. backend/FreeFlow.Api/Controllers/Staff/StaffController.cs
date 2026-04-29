@@ -9,7 +9,7 @@ namespace FreeFlow.Api.Controllers.Staff
         private readonly Supabase.Client _supabaseClient;
 
         //controlador
-        public StaffController(Supabase.Client _supabaseClient)
+        public StaffController(Supabase.Client supabaseClient)
         {
             _supabaseClient = supabaseClient;
         }
@@ -28,6 +28,7 @@ namespace FreeFlow.Api.Controllers.Staff
         public async Task<IActionResult> CreateUser([FromBody] StaffUserDto request)
         {
             //logica del post
+            return await Task.FromResult(Ok(request));
         }
         
            
