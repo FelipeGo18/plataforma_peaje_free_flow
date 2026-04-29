@@ -1,4 +1,4 @@
-namespace FreeFlow.Api.DTOs.Staff;
+namespace FreeFlow.Api.DTOs.Staff
 {
     public class StaffUserDto
     {
@@ -9,5 +9,5 @@ namespace FreeFlow.Api.DTOs.Staff;
         public string Rol { get; set; } = string.Empty;
         public string Estado { get; set; } = string.Empty;
         public DateTime FechaCreacion { get; set; }
-}
+    }
 }
