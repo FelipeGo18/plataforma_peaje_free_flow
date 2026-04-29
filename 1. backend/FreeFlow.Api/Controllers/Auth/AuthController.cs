@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
+using FreeFlow.Api.DTOs.Auth;
 
 namespace FreeFlow.Api.Controllers.Auth
 {
@@ -17,7 +18,7 @@ namespace FreeFlow.Api.Controllers.Auth
 
         // Endpoint
         [HttpPost("login")]
-        public async Task<IActionResult> Login([FromBody] LoginRequest request)
+        public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
         {
             try
             {
@@ -97,13 +98,6 @@ namespace FreeFlow.Api.Controllers.Auth
                 });
             }
 
-        }
-
-
-        public class LoginRequest
-        {
-            public string Email { get; set; } = string.Empty;
-            public string Password { get; set; } = string.Empty;
         }
 
         public class RegisterRequest
