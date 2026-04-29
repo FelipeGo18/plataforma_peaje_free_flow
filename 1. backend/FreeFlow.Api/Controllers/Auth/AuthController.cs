@@ -56,7 +56,7 @@ namespace FreeFlow.Api.Controllers.Auth
         }
 
         [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] RegisterRequest request)
+        public async Task<IActionResult> Register([FromBody] RegisterRequestDto request)
         {
             try
             {
@@ -100,11 +100,5 @@ namespace FreeFlow.Api.Controllers.Auth
 
         }
 
-        public class RegisterRequest
-        {
-            public string Email { get; set; } = string.Empty;
-            public string Password { get; set; } = string.Empty;
-            public string Rol { get; set; } = "cliente";
-        }
     }
 }
