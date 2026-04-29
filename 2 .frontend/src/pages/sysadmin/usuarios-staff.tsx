@@ -1,5 +1,343 @@
-import { PlaceholderPage } from '@/components/placeholder-page'
+import { useState, useEffect } from 'react';
+import { 
+  Plus, 
+  Search, 
+  UserPlus, 
+  Shield, 
+  User, 
+  Trash2, 
+  Edit2,
+  Loader2,
+  Mail,
+  Filter,
+  MoreVertical
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogFooter
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { staffService, type StaffUser } from '@/lib/staff';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export function UsuariosStaff() {
-  return <PlaceholderPage title="Usuarios Staff" description="CRUD de operadores y empleados" />
+  const [users, setUsers] = useState<StaffUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState<Partial<StaffUser>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
+    setLoading(true);
+    try {
+      const data = await staffService.getUsers();
+      setUsers(data);
+    } catch (error) {
+      console.error('Error al cargar usuarios:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddUser = async () => {
+    if (!currentUser.nombre || !currentUser.email) return;
+    
+    setIsSubmitting(true);
+    try {
+      await staffService.createUser({
+        nombre: currentUser.nombre,
+        email: currentUser.email,
+        rol: currentUser.rol || 'operador',
+        estado: 'activo'
+      });
+      setIsAddDialogOpen(false);
+      setCurrentUser({});
+      fetchUsers();
+    } catch (error) {
+      console.error('Error al crear usuario:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleUpdateUser = async () => {
+    if (!currentUser.id) return;
+
+    setIsSubmitting(true);
+    try {
+      await staffService.updateUser(currentUser.id, {
+        nombre: currentUser.nombre,
+        rol: currentUser.rol,
+        estado: currentUser.estado
+      });
+      setIsEditDialogOpen(false);
+      setCurrentUser({});
+      fetchUsers();
+    } catch (error) {
+      console.error('Error al actualizar usuario:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteUser = async (id: string) => {
+    if (!confirm('¿Estás seguro de que deseas eliminar este usuario?')) return;
+    
+    try {
+      await staffService.deleteUser(id);
+      fetchUsers();
+    } catch (error) {
+      console.error('Error al eliminar usuario:', error);
+    }
+  };
+
+  const filteredUsers = users.filter(user => 
+    user.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.email.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Usuarios Staff</h1>
+          <p className="text-muted-foreground">Gestiona los accesos de administradores y operadores del sistema.</p>
+        </div>
+        <Button onClick={() => { setCurrentUser({}); setIsAddDialogOpen(true); }}>
+          <UserPlus className="mr-2 h-4 w-4" />
+          Nuevo Usuario
+        </Button>
+      </div>
+
+      <Card className="p-1 overflow-hidden border-border/50 bg-background/50 backdrop-blur-sm">
+        <div className="p-4 flex items-center gap-4 border-b border-border/50">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input 
+              placeholder="Buscar por nombre o email..." 
+              className="pl-9 bg-background/50"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <Button variant="outline" size="icon">
+            <Filter className="h-4 w-4" />
+          </Button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left">
+            <thead className="text-xs uppercase bg-muted/50 text-muted-foreground font-medium">
+              <tr>
+                <th className="px-6 py-4">Usuario</th>
+                <th className="px-6 py-4">Rol</th>
+                <th className="px-6 py-4">Estado</th>
+                <th className="px-6 py-4">Fecha Registro</th>
+                <th className="px-6 py-4 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/50">
+              <AnimatePresence mode="popLayout">
+                {loading ? (
+                  <tr>
+                    <td colSpan={5} className="px-6 py-12 text-center">
+                      <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary mb-2" />
+                      <p className="text-muted-foreground">Cargando usuarios...</p>
+                    </td>
+                  </tr>
+                ) : filteredUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-6 py-12 text-center">
+                      <User className="h-8 w-8 mx-auto text-muted-foreground mb-2 opacity-20" />
+                      <p className="text-muted-foreground">No se encontraron usuarios.</p>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredUsers.map((user) => (
+                    <motion.tr 
+                      key={user.id}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="group hover:bg-muted/30 transition-colors"
+                    >
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+                            {user.nombre.charAt(0)}
+                          </div>
+                          <div>
+                            <div className="font-medium">{user.nombre}</div>
+                            <div className="text-xs text-muted-foreground flex items-center gap-1">
+                              <Mail className="h-3 w-3" />
+                              {user.email}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2">
+                          {user.rol === 'admin' ? (
+                            <Shield className="h-4 w-4 text-primary" />
+                          ) : (
+                            <User className="h-4 w-4 text-muted-foreground" />
+                          )}
+                          <span className="capitalize">{user.rol}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <Badge variant={user.estado === 'activo' ? 'default' : 'secondary'} className="rounded-full px-2.5 py-0.5">
+                          {user.estado}
+                        </Badge>
+                      </td>
+                      <td className="px-6 py-4 text-muted-foreground">
+                        {new Date(user.fechaCreacion).toLocaleDateString()}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8"
+                            onClick={() => { setCurrentUser(user); setIsEditDialogOpen(true); }}
+                          >
+                            <Edit2 className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                            onClick={() => handleDeleteUser(user.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 md:hidden">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </td>
+                    </motion.tr>
+                  ))
+                )}
+              </AnimatePresence>
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* Dialog para Agregar */}
+      <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Nuevo Usuario Staff</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="name">Nombre Completo</Label>
+              <Input 
+                id="name" 
+                placeholder="Ej. Juan Pérez" 
+                value={currentUser.nombre || ''}
+                onChange={(e) => setCurrentUser({...currentUser, nombre: e.target.value})}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="email">Correo Electrónico</Label>
+              <Input 
+                id="email" 
+                type="email" 
+                placeholder="usuario@peaje.com" 
+                value={currentUser.email || ''}
+                onChange={(e) => setCurrentUser({...currentUser, email: e.target.value})}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="role">Rol</Label>
+              <select 
+                id="role"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                value={currentUser.rol || 'operador'}
+                onChange={(e) => setCurrentUser({...currentUser, rol: e.target.value as any})}
+              >
+                <option value="operador">Operador</option>
+                <option value="tecnico">Técnico</option>
+                <option value="admin">Administrador</option>
+              </select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={handleAddUser} disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Crear Usuario
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog para Editar */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Editar Usuario</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="edit-name">Nombre Completo</Label>
+              <Input 
+                id="edit-name" 
+                value={currentUser.nombre || ''}
+                onChange={(e) => setCurrentUser({...currentUser, nombre: e.target.value})}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="edit-role">Rol</Label>
+              <select 
+                id="edit-role"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                value={currentUser.rol || 'operador'}
+                onChange={(e) => setCurrentUser({...currentUser, rol: e.target.value as any})}
+              >
+                <option value="operador">Operador</option>
+                <option value="tecnico">Técnico</option>
+                <option value="admin">Administrador</option>
+              </select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="edit-status">Estado</Label>
+              <select 
+                id="edit-status"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                value={currentUser.estado || 'activo'}
+                onChange={(e) => setCurrentUser({...currentUser, estado: e.target.value as any})}
+              >
+                <option value="activo">Activo</option>
+                <option value="inactivo">Inactivo</option>
+              </select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={handleUpdateUser} disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Guardar Cambios
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }
