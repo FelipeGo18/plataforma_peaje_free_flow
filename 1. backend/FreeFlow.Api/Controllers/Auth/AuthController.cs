@@ -16,7 +16,7 @@ namespace FreeFlow.Api.Controllers.Auth
 
         // Endpoint
         [HttpPost("login")]
-        public async Task<IActionResult> Login([FromBody] LoginRequest request)
+        public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
         {
             try
             {
@@ -52,10 +52,4 @@ namespace FreeFlow.Api.Controllers.Auth
         }
     }
 
-    // Recibe el Json del frontend
-    public class LoginRequest
-    {
-        public string Email { get; set; } = string.Empty;
-        public string Password { get; set; } = string.Empty;
-    }
 }
