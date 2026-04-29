@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace FreeFlow.Api.Controllers
+namespace FreeFlow.Api.Controllers.Auth
 {
     [ApiController]
     [Route("api/[controller]")]
@@ -8,6 +8,7 @@ namespace FreeFlow.Api.Controllers
     {
         private readonly Supabase.Client _supabaseClient;
 
+        //contrsuctor
         public AuthController(Supabase.Client supabaseClient)
         {
             _supabaseClient = supabaseClient;
