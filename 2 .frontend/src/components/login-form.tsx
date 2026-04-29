@@ -162,6 +162,16 @@ export function LoginForm({
         </Button>
 
         <p className='text-sm text-muted-foreground text-center mt-4'>
+          ¿No tienes cuenta?{' '}
+          <a
+            href='/register'
+            className='font-semibold text-primary underline underline-offset-4'
+          >
+            Regístrate
+          </a>
+        </p>
+
+        <p className='text-sm text-muted-foreground text-center mt-1'>
           ¿Problemas para acceder?{' '}
           <a
             href='#'

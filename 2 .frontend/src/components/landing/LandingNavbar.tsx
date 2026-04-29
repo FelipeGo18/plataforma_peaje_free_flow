@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ThemeToggle } from '@/components/theme-toggle'
-import { Menu, X } from 'lucide-react'
+import { Menu, X, LogOut } from 'lucide-react'
 import { authService } from '@/lib/auth'
 import { NativeAvatarWithName } from '@/components/uitripled/native-avatar-with-name-shadcnui'
 
@@ -79,14 +79,25 @@ export function LandingNavbar() {
       <div className="hidden md:flex items-center gap-3">
         <ThemeToggle />
         {isLogged ? (
-          <Link to="/sysadmin" className="ml-2">
-            <NativeAvatarWithName 
-              name="Felipe Admin" 
-              fallback="FA" 
-              size="sm" 
-              direction="bottom" 
-            />
-          </Link>
+          <>
+            <Link to="/sysadmin" className="ml-2">
+              <NativeAvatarWithName
+                name="Felipe Admin"
+                fallback="FA"
+                size="sm"
+                direction="bottom"
+              />
+            </Link>
+            <button
+              onClick={() => authService.logout()}
+              className={`text-sm font-medium transition-colors duration-200 hover:text-primary px-3 py-2 flex items-center gap-2 ${
+                scrolled ? 'text-muted-foreground' : 'text-white/80'
+              }`}
+            >
+              <LogOut className="size-4" />
+              Cerrar Sesión
+            </button>
+          </>
         ) : (
           <>
             <Link
@@ -98,7 +109,7 @@ export function LandingNavbar() {
               Iniciar Sesión
             </Link>
             <Link
-              to="/registro"
+              to="/register"
               className="text-sm font-bold bg-primary text-primary-foreground px-5 py-2.5 transition-all duration-150 hover:brightness-[0.87] active:brightness-[0.77] active:scale-[0.97]"
             >
               Registrarse
@@ -136,14 +147,23 @@ export function LandingNavbar() {
           <div className="flex items-center gap-3">
             <ThemeToggle />
             {isLogged ? (
-              <Link to="/sysadmin" onClick={() => setMobileOpen(false)}>
-                <NativeAvatarWithName 
-                  name="Felipe Admin" 
-                  fallback="FA" 
-                  size="sm" 
-                  direction="bottom" 
-                />
-              </Link>
+              <>
+                <Link to="/sysadmin" onClick={() => setMobileOpen(false)}>
+                  <NativeAvatarWithName
+                    name="Felipe Admin"
+                    fallback="FA"
+                    size="sm"
+                    direction="bottom"
+                  />
+                </Link>
+                <button
+                  onClick={() => authService.logout()}
+                  className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-2"
+                >
+                  <LogOut className="size-4" />
+                  Cerrar Sesión
+                </button>
+              </>
             ) : (
               <>
                 <Link
@@ -154,7 +174,7 @@ export function LandingNavbar() {
                   Iniciar Sesión
                 </Link>
                 <Link
-                  to="/registro"
+                  to="/register"
                   className="text-sm font-bold bg-primary text-primary-foreground px-4 py-2"
                   onClick={() => setMobileOpen(false)}
                 >
