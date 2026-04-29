@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using FreeFlow.Api.DTOs.Auth;
 
 namespace FreeFlow.Api.Controllers.Auth
 {

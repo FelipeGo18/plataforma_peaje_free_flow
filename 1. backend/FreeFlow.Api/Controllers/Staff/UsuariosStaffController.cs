@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using FreeFlow.Api.DTOs.Staff;
 
 namespace FreeFlow.Api.Controllers.Staff
 {
@@ -38,8 +39,8 @@ namespace FreeFlow.Api.Controllers.Staff
         {
             var usuario = await _supabaseClient.From<UsuarioModel>().Where(u => u.Id == id).Single();
 
-            if (usuario = null)
-                return NotFount(new( message = "Usuario no encontrado"));
+            if (usuario == null)
+                return NotFound(new { message = "Usuario no encontrado" });
             
             return Ok(new StaffUserDto
             {
