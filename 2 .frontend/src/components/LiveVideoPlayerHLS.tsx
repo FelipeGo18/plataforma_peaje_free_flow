@@ -15,8 +15,9 @@ export function LiveVideoPlayerHLS({ streamId, className = '' }: LiveVideoPlayer
     const video = videoRef.current;
     if (!video) return;
 
-    // HLS URL from MediaMTX
-    const hlsUrl = `http://localhost:8888/${streamId}/index.m3u8`;
+    // HLS URL from MediaMTX — base URL configured via VITE_STREAM_BASE_URL in .env
+    const base = import.meta.env.VITE_STREAM_BASE_URL ?? 'http://localhost:8888';
+    const hlsUrl = `${base}/${streamId}/index.m3u8`;
 
     if (Hls.isSupported()) {
       const hls = new Hls({
