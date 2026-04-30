@@ -28,10 +28,15 @@ Input.displayName = 'Input';
 
 export { Input };
 
+interface LoginFormProps extends React.ComponentProps<'form'> {
+  onToggleToRegister?: () => void;
+}
+
 export function LoginForm({
   className,
+  onToggleToRegister,
   ...props
-}: React.ComponentProps<'form'>) {
+}: LoginFormProps) {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -163,23 +168,15 @@ export function LoginForm({
 
         <p className='text-sm text-muted-foreground text-center mt-4'>
           ¿No tienes cuenta?{' '}
-          <a
-            href='/register'
+          <button
+            type='button'
+            onClick={onToggleToRegister}
             className='font-semibold text-primary underline underline-offset-4'
           >
             Regístrate
-          </a>
+          </button>
         </p>
 
-        <p className='text-sm text-muted-foreground text-center mt-1'>
-          ¿Problemas para acceder?{' '}
-          <a
-            href='#'
-            className='font-semibold text-primary underline underline-offset-4'
-          >
-            Soporte técnico
-          </a>
-        </p>
       </motion.div>
     </form>
   );
