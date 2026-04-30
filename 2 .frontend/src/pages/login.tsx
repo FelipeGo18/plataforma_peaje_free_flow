@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { ArrowLeft, Lightbulb, Info } from 'lucide-react';
+import { ArrowLeft, Lightbulb, Info, CheckCircle, ShieldCheck } from 'lucide-react';
 import { LoginForm } from '@/components/login-form';
 import { RegisterForm } from '@/components/register-form';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'motion/react';
 import heroImage from '@/assets/landing/hero-toll-gantry.png';
 
 const LOGIN_TIPS = [
@@ -11,153 +11,356 @@ const LOGIN_TIPS = [
   { title: "Seguridad Vial", category: "Prevención", text: "¿Sabías que los sistemas Free-Flow pueden reducir los accidentes por alcance?" },
 ];
 
-const REGISTER_TIPS = [
-  { title: "Comunidad Inteligente", category: "Bienvenido", text: "Únete a la nueva generación de conductores que cruzan sin detenerse." },
-  { title: "Eficiencia", category: "Tiempo", text: "Ahorra tiempo valioso en cada trayecto evitando largas filas." },
-];
+// Curva de aceleración estilo Apple / iOS — suave con arranque fuerte
+const EASE_APPLE = [0.16, 1, 0.3, 1] as const;
+const PANEL_DURATION = 0.95;
 
 export function LoginPage() {
   const location = useLocation();
+  const panelRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
   const [isRegister, setIsRegister] = useState(location.pathname === '/register');
   const [currentTip, setCurrentTip] = useState(0);
 
-  const activeTips = isRegister ? REGISTER_TIPS : LOGIN_TIPS;
+  // Mouse parallax tracking para el panel de imagen
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const smoothX = useSpring(mouseX, { stiffness: 50, damping: 25 });
+  const smoothY = useSpring(mouseY, { stiffness: 50, damping: 25 });
+  const bgX = useTransform(smoothX, [-1, 1], [-12, 12]);
+  const bgY = useTransform(smoothY, [-1, 1], [-8, 8]);
+  const blobLayerX = useTransform(smoothX, [-1, 1], [-6, 6]);
+  const blobLayerY = useTransform(smoothY, [-1, 1], [-4, 4]);
 
   useEffect(() => {
     setMounted(true);
     const interval = setInterval(() => {
-      setCurrentTip((prev) => (prev + 1) % activeTips.length);
+      setCurrentTip((prev) => (prev + 1) % LOGIN_TIPS.length);
     }, 8000);
     return () => clearInterval(interval);
-  }, [activeTips.length]);
+  }, []);
 
-  // Si cambia la ruta (por si alguien navega manualmente), actualizamos el estado
   useEffect(() => {
     setIsRegister(location.pathname === '/register');
   }, [location.pathname]);
 
+  // Tracker del mouse para el efecto de paralaje en el panel
+  const handleMouseMove = (e: React.MouseEvent) => {
+    const el = panelRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    mouseX.set((e.clientX - cx) / (rect.width / 2));
+    mouseY.set((e.clientY - cy) / (rect.height / 2));
+  };
+
+  const handleMouseLeave = () => {
+    mouseX.set(0);
+    mouseY.set(0);
+  };
+
   return (
-    <div className={`min-h-screen flex ${isRegister ? 'flex-row-reverse' : 'flex-row'} bg-background selection:bg-primary/30 selection:text-primary overflow-hidden`}>
-      
-      {/* Formulario (Ocupa la mitad, y gracias al layout de motion, se desliza al cambiar de flex-row a flex-row-reverse) */}
-      <motion.div 
-        layout="position"
-        transition={{ type: "spring", bounce: 0, duration: 0.9 }}
-        className="relative w-full lg:w-1/2 flex flex-col justify-center px-8 sm:px-16 md:px-24 py-12 z-20 bg-background"
-      >
-        <div className={`absolute top-8 left-8 transition-all duration-500 ease-out transform ${mounted ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4'}`}>
-          <Link to="/" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors duration-150 py-2 group">
-            <ArrowLeft className="size-4 group-hover:-translate-x-1 transition-transform duration-150 ease-out" />
-            <span>Volver al inicio</span>
-          </Link>
+    <>
+      {/* Estilos CSS para los blobs orgánicos animados */}
+      <style>{`
+        @keyframes blobFloat1 {
+          0%, 100% { transform: translate(0px, 0px) scale(1); border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+          25%       { transform: translate(30px, -25px) scale(1.05); border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%; }
+          50%       { transform: translate(-20px, 30px) scale(0.97); border-radius: 50% 40% 60% 30% / 40% 70% 50% 60%; }
+          75%       { transform: translate(25px, 15px) scale(1.03); border-radius: 40% 60% 40% 60% / 60% 40% 70% 30%; }
+        }
+        @keyframes blobFloat2 {
+          0%, 100% { transform: translate(0px, 0px) scale(1); border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
+          33%       { transform: translate(-35px, 20px) scale(1.08); border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+          66%       { transform: translate(20px, -30px) scale(0.95); border-radius: 30% 70% 50% 50% / 50% 30% 70% 50%; }
+        }
+        @keyframes blobFloat3 {
+          0%, 100% { transform: translate(0px, 0px) scale(1); border-radius: 70% 30% 50% 50% / 30% 60% 40% 70%; }
+          50%       { transform: translate(15px, -20px) scale(1.06); border-radius: 40% 60% 30% 70% / 50% 40% 60% 50%; }
+        }
+        @keyframes driftSlow {
+          0%, 100% { transform: translateY(0px) translateX(0px); opacity: 0.6; }
+          50%       { transform: translateY(-18px) translateX(8px); opacity: 0.75; }
+        }
+        @keyframes panelGlow {
+          0%, 100% { box-shadow: 0 0 60px 0 rgba(0,0,0,0.5); }
+          50%       { box-shadow: 0 0 100px 10px rgba(0,0,0,0.3); }
+        }
+      `}</style>
+
+      <div className="relative min-h-screen bg-background selection:bg-primary/30 selection:text-primary overflow-hidden flex">
+
+        {/* ── CAPA 0: Blobs orgánicos de fondo (detrás de todo) ── */}
+        {/* Solo visibles en el lado del formulario, para darle vida al fondo oscuro */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+          <div
+            className="absolute w-[500px] h-[500px] top-[-100px] left-[-100px] opacity-[0.07]"
+            style={{
+              background: 'hsl(var(--primary))',
+              filter: 'blur(60px)',
+              animation: 'blobFloat1 18s ease-in-out infinite',
+            }}
+          />
+          <div
+            className="absolute w-[400px] h-[400px] bottom-[-80px] left-[15%] opacity-[0.05]"
+            style={{
+              background: 'hsl(var(--primary))',
+              filter: 'blur(80px)',
+              animation: 'blobFloat2 22s ease-in-out infinite 3s',
+            }}
+          />
+          <div
+            className="absolute w-[300px] h-[300px] top-[40%] left-[5%] opacity-[0.04]"
+            style={{
+              background: 'hsl(var(--primary) / 0.6)',
+              filter: 'blur(50px)',
+              animation: 'blobFloat3 15s ease-in-out infinite 1.5s',
+            }}
+          />
         </div>
 
-        <div className="w-full max-w-sm mx-auto mt-12 lg:mt-0 relative">
+        {/* ── Botón Volver ── */}
+        <motion.div
+          initial={{ opacity: 0, x: -16 }}
+          animate={mounted ? { opacity: 1, x: 0 } : {}}
+          transition={{ duration: 0.5, ease: EASE_APPLE }}
+          className={`absolute top-8 left-8 z-50 ${isRegister ? 'lg:text-white' : 'text-muted-foreground'} transition-colors duration-700`}
+        >
+          <Link to="/" className="flex items-center gap-2 text-sm hover:opacity-70 transition-opacity duration-200 py-2 group">
+            <ArrowLeft className="size-4 group-hover:-translate-x-1 transition-transform duration-200 ease-out" />
+            <span>Volver al inicio</span>
+          </Link>
+        </motion.div>
+
+        {/* ── LADO IZQUIERDO: Formulario de Login ── */}
+        <motion.div
+          animate={{
+            opacity: isRegister ? 0 : 1,
+            x: isRegister ? -20 : 0,
+            pointerEvents: isRegister ? 'none' : 'auto',
+          }}
+          transition={{ duration: 0.45, ease: EASE_APPLE }}
+          className="w-full lg:w-1/2 absolute top-0 left-0 h-full flex flex-col justify-center px-8 sm:px-16 md:px-24 py-12 z-10"
+        >
+          <div className="w-full max-w-sm mx-auto">
+            <LoginForm onToggleToRegister={() => setIsRegister(true)} />
+          </div>
+        </motion.div>
+
+        {/* ── LADO DERECHO: Formulario de Registro ── */}
+        <motion.div
+          animate={{
+            opacity: isRegister ? 1 : 0,
+            x: isRegister ? 0 : 20,
+            pointerEvents: isRegister ? 'auto' : 'none',
+          }}
+          transition={{ duration: 0.45, ease: EASE_APPLE, delay: isRegister ? 0.2 : 0 }}
+          className="w-full lg:w-1/2 absolute top-0 right-0 h-full flex flex-col justify-center px-8 sm:px-16 md:px-24 py-12 z-10"
+        >
+          <div className="w-full max-w-sm mx-auto">
+            <RegisterForm onToggleToLogin={() => setIsRegister(false)} />
+          </div>
+        </motion.div>
+
+        {/* ══════════════════════════════════════════════════
+            EL GRAN PANEL DESLIZANTE — La animación principal
+        ══════════════════════════════════════════════════ */}
+        <motion.div
+          ref={panelRef}
+          initial={false}
+          animate={{
+            x: isRegister ? '0%' : '100%',
+            borderTopRightRadius: isRegister ? '0px' : '40px',
+            borderBottomRightRadius: isRegister ? '0px' : '40px',
+            borderTopLeftRadius: isRegister ? '40px' : '0px',
+            borderBottomLeftRadius: isRegister ? '40px' : '0px',
+          }}
+          transition={{ duration: PANEL_DURATION, ease: EASE_APPLE }}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+          className="hidden lg:flex absolute top-0 left-0 w-1/2 h-full flex-col justify-center items-center p-12 bg-black overflow-hidden z-30"
+          style={{
+            boxShadow: '0 0 80px 20px rgba(0,0,0,0.6)',
+            animation: 'panelGlow 6s ease-in-out infinite',
+          }}
+        >
+          {/* ── Capa 1: Imagen de fondo con paralaje suave ── */}
           <AnimatePresence mode="wait">
-            {isRegister ? (
+            <motion.div
+              key={isRegister ? 'bg-register' : 'bg-login'}
+              initial={{ opacity: 0, scale: 1.12 }}
+              animate={{ opacity: 0.65, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 1.4, ease: 'easeInOut' }}
+              style={{ backgroundImage: `url(${isRegister ? heroImage : '/bg-login.png'})`, x: bgX, y: bgY }}
+              className="absolute inset-0 bg-cover bg-center will-change-transform"
+            />
+          </AnimatePresence>
+
+          {/* ── Capa 2: Blobs orgánicos DENTRO del panel (paralaje medio) ── */}
+          <motion.div
+            className="absolute inset-0 overflow-hidden pointer-events-none"
+            style={{ x: blobLayerX, y: blobLayerY }}
+          >
+            <div
+              className="absolute w-96 h-96 bottom-[-60px] right-[-60px] opacity-30"
+              style={{
+                background: 'hsl(var(--primary) / 0.5)',
+                filter: 'blur(70px)',
+                animation: 'blobFloat1 20s ease-in-out infinite 2s',
+              }}
+            />
+            <div
+              className="absolute w-72 h-72 top-[-40px] right-[10%] opacity-20"
+              style={{
+                background: 'hsl(var(--primary) / 0.3)',
+                filter: 'blur(50px)',
+                animation: 'blobFloat3 16s ease-in-out infinite',
+              }}
+            />
+          </motion.div>
+
+          {/* ── Capa 3: Gradientes de legibilidad ── */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/20 to-transparent pointer-events-none" />
+
+          {/* ── Capa 4: Contenido del panel (paralaje lento, estático) ── */}
+          <AnimatePresence mode="wait">
+            {!isRegister ? (
+              /* —— PANEL LOGIN: Tarjeta de tips —— */
               <motion.div
-                key="register-form"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.4, ease: "easeOut" }}
+                key="login-tips"
+                initial={{ opacity: 0, y: 30, filter: 'blur(8px)' }}
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, y: -30, filter: 'blur(8px)' }}
+                transition={{ duration: 0.55, ease: EASE_APPLE }}
+                className="w-full max-w-md relative z-10"
               >
-                <RegisterForm onToggleToLogin={() => setIsRegister(false)} />
+                <motion.div
+                  whileHover={{ scale: 1.02, y: -4 }}
+                  transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+                  className="bg-background/90 backdrop-blur-xl border border-white/10 p-8 rounded-2xl shadow-2xl relative min-h-[250px] flex flex-col justify-between"
+                >
+                  <motion.div
+                    whileHover={{ rotate: 10, scale: 1.1 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 15 }}
+                    className="absolute -top-4 -left-4 bg-primary text-primary-foreground p-3 rounded-xl shadow-lg"
+                  >
+                    <Lightbulb className="size-5" />
+                  </motion.div>
+
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={`log-${currentTip}`}
+                      initial={{ opacity: 0, x: 15, filter: 'blur(4px)' }}
+                      animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                      exit={{ opacity: 0, x: -15, filter: 'blur(4px)' }}
+                      transition={{ duration: 0.45, ease: EASE_APPLE }}
+                      className="flex-1 flex flex-col mt-3"
+                    >
+                      <div className="flex mb-6 ml-4">
+                        <span className="bg-primary/15 text-primary px-3 py-1 text-xs font-bold uppercase tracking-widest rounded-full border border-primary/20">
+                          {LOGIN_TIPS[currentTip % LOGIN_TIPS.length].category}
+                        </span>
+                      </div>
+                      <p className="text-xl leading-relaxed text-foreground mb-6 font-medium">
+                        "{LOGIN_TIPS[currentTip % LOGIN_TIPS.length].text}"
+                      </p>
+                      <div className="flex items-center gap-4 mt-auto">
+                        <div className="size-10 bg-muted/60 rounded-full flex items-center justify-center border border-border/40 backdrop-blur-sm">
+                          <Info className="size-4 text-muted-foreground" />
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-bold text-foreground uppercase tracking-wider">
+                            {LOGIN_TIPS[currentTip % LOGIN_TIPS.length].title}
+                          </h4>
+                          <p className="text-xs text-muted-foreground">Sistema Inteligente</p>
+                        </div>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+
+                  <div className="absolute bottom-5 right-8 flex gap-2">
+                    {LOGIN_TIPS.map((_, idx) => (
+                      <motion.div
+                        key={idx}
+                        animate={{
+                          width: (currentTip % LOGIN_TIPS.length) === idx ? 24 : 6,
+                          opacity: (currentTip % LOGIN_TIPS.length) === idx ? 1 : 0.3,
+                        }}
+                        transition={{ duration: 0.4, ease: EASE_APPLE }}
+                        className="h-1.5 rounded-full bg-primary"
+                      />
+                    ))}
+                  </div>
+                </motion.div>
               </motion.div>
             ) : (
+              /* —— PANEL REGISTER: Bloque de features —— */
               <motion.div
-                key="login-form"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                transition={{ duration: 0.4, ease: "easeOut" }}
+                key="register-features"
+                initial={{ opacity: 0, y: 30, filter: 'blur(8px)' }}
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, y: -30, filter: 'blur(8px)' }}
+                transition={{ duration: 0.55, ease: EASE_APPLE, delay: 0.15 }}
+                className="w-full max-w-lg relative z-10 text-white"
               >
-                <LoginForm onToggleToRegister={() => setIsRegister(true)} />
+                <motion.h2
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, ease: EASE_APPLE, delay: 0.2 }}
+                  className="text-4xl md:text-5xl font-extrabold leading-tight mb-10 drop-shadow-lg"
+                  style={{ animation: 'driftSlow 8s ease-in-out infinite' }}
+                >
+                  El futuro de la movilidad.
+                </motion.h2>
+
+                <div className="flex flex-col gap-5">
+                  {[
+                    {
+                      icon: CheckCircle,
+                      title: 'Sin filas ni barreras',
+                      desc: 'Cruza los peajes a velocidad de autopista sin detenerte.',
+                      delay: 0.3,
+                    },
+                    {
+                      icon: ShieldCheck,
+                      title: 'Control Total',
+                      desc: 'Visualiza todos tus tránsitos y pagos en tiempo real.',
+                      delay: 0.4,
+                    },
+                  ].map(({ icon: Icon, title, desc, delay }) => (
+                    <motion.div
+                      key={title}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.5, ease: EASE_APPLE, delay }}
+                      whileHover={{ scale: 1.03, x: 6 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="group flex items-center gap-5 bg-white/5 backdrop-blur-xl p-5 rounded-2xl border border-white/10 hover:bg-white/10 hover:border-white/25 cursor-default"
+                      style={{ transition: 'background 0.3s ease, border-color 0.3s ease' }}
+                    >
+                      <motion.div
+                        whileHover={{ rotate: 8, scale: 1.15 }}
+                        transition={{ type: 'spring', stiffness: 400, damping: 12 }}
+                        className="size-12 bg-primary/20 rounded-xl flex items-center justify-center shrink-0 border border-primary/30"
+                      >
+                        <Icon className="size-6 text-primary" />
+                      </motion.div>
+                      <div>
+                        <h4 className="font-bold text-lg text-white">{title}</h4>
+                        <p className="text-sm text-gray-300 mt-0.5">{desc}</p>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
-      </motion.div>
-
-      {/* Imagen Visual (Ocupa la otra mitad) */}
-      <motion.div 
-        layout="position"
-        transition={{ type: "spring", bounce: 0, duration: 0.9 }}
-        className="hidden lg:flex w-1/2 flex-col justify-center items-center p-12 bg-black relative border-border/50 overflow-hidden z-10"
-        style={{ borderLeftWidth: isRegister ? '0px' : '1px', borderRightWidth: isRegister ? '1px' : '0px' }}
-      >
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={isRegister ? 'bg-register' : 'bg-login'}
-            initial={{ opacity: 0, scale: 1.05 }}
-            animate={{ opacity: 0.6, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 1.2, ease: "easeInOut" }}
-            className="absolute inset-0 bg-cover bg-center mix-blend-screen"
-            style={{ backgroundImage: `url(${isRegister ? heroImage : '/bg-login.png'})` }}
-          />
-        </AnimatePresence>
-
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent pointer-events-none" />
-        
-        <motion.div 
-          layout
-          transition={{ type: "spring", bounce: 0, duration: 0.9 }}
-          className="w-full max-w-md relative z-10"
-        >
-          <div className="bg-background/95 backdrop-blur-md border border-border/50 p-8 rounded-sm shadow-2xl relative min-h-[250px] flex flex-col justify-between">
-            <div className="absolute -top-3 -left-3 bg-primary text-primary-foreground p-2 rounded-sm shadow-lg">
-              <Lightbulb className="size-5" />
-            </div>
-            
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={isRegister ? `reg-${currentTip}` : `log-${currentTip}`}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.4 }}
-                className="flex-1 flex flex-col"
-              >
-                <div className="flex gap-2 mb-6 ml-4">
-                  <span className="bg-primary/10 text-primary px-2 py-1 text-xs font-mono uppercase tracking-wider rounded-sm">
-                    {activeTips[currentTip % activeTips.length].category}
-                  </span>
-                </div>
-
-                <p className="text-xl leading-relaxed text-foreground mb-6 font-medium">
-                  "{activeTips[currentTip % activeTips.length].text}"
-                </p>
-                
-                <div className="flex items-center gap-4 mt-auto">
-                  <div className="size-10 bg-muted/80 rounded-sm flex items-center justify-center border border-border/50">
-                    <Info className="size-4 text-muted-foreground" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-foreground uppercase tracking-wider">
-                      {activeTips[currentTip % activeTips.length].title}
-                    </h4>
-                    <p className="text-xs text-muted-foreground">Sistema de Autopistas Inteligentes</p>
-                  </div>
-                </div>
-              </motion.div>
-            </AnimatePresence>
-
-            <div className="absolute bottom-4 right-8 flex gap-2">
-              {activeTips.map((_, idx) => (
-                <div 
-                  key={idx} 
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    (currentTip % activeTips.length) === idx ? 'w-6 bg-primary' : 'w-1.5 bg-muted-foreground/30'
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
         </motion.div>
-      </motion.div>
 
-    </div>
+      </div>
+    </>
   );
 }
