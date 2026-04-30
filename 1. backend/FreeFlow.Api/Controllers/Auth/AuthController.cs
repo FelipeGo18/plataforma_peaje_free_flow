@@ -47,11 +47,19 @@ namespace FreeFlow.Api.Controllers.Auth
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new
-                {
-                    message = "Error al autenticar: " + ex.Message,
-                    stackTrace = ex.StackTrace
-                });
+                // Supabase lanza excepción para credenciales inválidas — mapear a 401
+                var msg = ex.Message?.ToLowerInvariant() ?? "";
+                if (msg.Contains("invalid") || msg.Contains("credentials") || msg.Contains("login"))
+                    return Unauthorized(new { error_code = "invalid_credentials" });
+
+                if (msg.Contains("email") && msg.Contains("confirm"))
+                    return BadRequest(new { error_code = "email_not_confirmed" });
+
+                if (msg.Contains("rate") || msg.Contains("limit"))
+                    return BadRequest(new { error_code = "over_request_rate_limit" });
+
+                // Error genuino del servidor
+                return StatusCode(500, new { message = "Error interno. Intenta más tarde." });
             }
         }
 
@@ -91,14 +99,19 @@ namespace FreeFlow.Api.Controllers.Auth
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new
-                {
-                    message = "Error al registrar: " + ex.Message,
-                    stackTrace = ex.StackTrace
-                });
+                var msg = ex.Message?.ToLowerInvariant() ?? "";
+                if (msg.Contains("already") || msg.Contains("exists") || msg.Contains("taken"))
+                    return BadRequest(new { error_code = "user_already_exists" });
+
+                if (msg.Contains("weak") || msg.Contains("password"))
+                    return BadRequest(new { error_code = "weak_password" });
+
+                if (msg.Contains("rate") || msg.Contains("limit"))
+                    return BadRequest(new { error_code = "over_request_rate_limit" });
+
+                return StatusCode(500, new { message = "Error interno. Intenta más tarde." });
             }
 
         }
-
     }
 }

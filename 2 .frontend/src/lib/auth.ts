@@ -2,51 +2,65 @@ import axios from "axios";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5087/api";
 
+/** Convierte códigos de error del backend/Supabase a mensajes amigables en español */
+function mensajeAmigable(error: unknown): string {
+  if (!axios.isAxiosError(error) || !error.response) {
+    return "No se pudo conectar con el servidor. Verifica tu conexión.";
+  }
+
+  const data = error.response.data;
+  const status = error.response.status;
+
+  // Mapa de error_code de Supabase → mensaje legible
+  const ERRORES: Record<string, string> = {
+    invalid_credentials:   "Correo o contraseña incorrectos.",
+    email_not_confirmed:   "Tu correo aún no ha sido confirmado. Revisa tu bandeja de entrada.",
+    user_already_exists:   "Ya existe una cuenta con este correo electrónico.",
+    email_taken:           "Ya existe una cuenta con este correo electrónico.",
+    weak_password:         "La contraseña es muy débil. Usa al menos 6 caracteres.",
+    over_request_rate_limit: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+    user_not_found:        "No encontramos una cuenta con ese correo.",
+    session_not_found:     "La sesión expiró. Vuelve a iniciar sesión.",
+  };
+
+  // Intentar leer el error_code de Supabase
+  const errorCode: string = data?.error_code ?? data?.code ?? "";
+  if (errorCode && ERRORES[errorCode]) {
+    return ERRORES[errorCode];
+  }
+
+  // Fallback por código HTTP
+  if (status === 400) return "Los datos ingresados no son válidos. Revísalos e intenta de nuevo.";
+  if (status === 401) return "No tienes autorización. Verifica tus credenciales.";
+  if (status === 403) return "No tienes permiso para realizar esta acción.";
+  if (status === 404) return "Servicio no encontrado. Contacta al administrador.";
+  if (status >= 500) return "Error en el servidor. Intenta más tarde.";
+
+  return data?.message || "Ocurrió un error inesperado.";
+}
+
 export const authService = {
   login: async (email: string, password: string) => {
     try {
-      const response = await axios.post(`${API_URL}/auth/login`, {
-        email,
-        password,
-      });
-
-      if (response.data && response.data.token) {
-        // Guardamos el token en localStorage para mantener la sesión
+      const response = await axios.post(`${API_URL}/auth/login`, { email, password });
+      if (response.data?.token) {
         localStorage.setItem("auth_token", response.data.token);
       }
-
       return response.data;
     } catch (error) {
-      if (axios.isAxiosError(error) && error.response) {
-        throw new Error(
-          error.response.data?.message || "Error al iniciar sesión",
-        );
-      }
-      throw new Error("No se pudo conectar con el servidor.");
+      throw new Error(mensajeAmigable(error));
     }
   },
 
   register: async (email: string, password: string) => {
     try {
-      
-      const response = await axios.post(`${API_URL}/auth/register`, {
-        email,
-        password,
-      });
-
-      if (response.data && response.data.token) {
+      const response = await axios.post(`${API_URL}/auth/register`, { email, password });
+      if (response.data?.token) {
         localStorage.setItem("auth_token", response.data.token);
       }
-
       return response.data;
-
     } catch (error) {
-      if (axios.isAxiosError(error) && error.response) {
-        throw new Error(
-          error.response.data?.message || "Error al registrar el usuario",
-        );
-      }
-      throw new Error("No se pudo conectar con el servidor");
+      throw new Error(mensajeAmigable(error));
     }
   },
 
