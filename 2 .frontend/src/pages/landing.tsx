@@ -9,7 +9,7 @@ import '@/styles/landing.css'
 // Landing sections
 import { LandingNavbar } from '@/components/landing/LandingNavbar'
 import { HeroSection } from '@/components/landing/HeroSection'
-import { StatsCounter } from '@/components/landing/StatsCounter'
+
 import { PhotoCarousel } from '@/components/landing/PhotoCarousel'
 import { HowItWorks } from '@/components/landing/HowItWorks'
 import { FullWidthPhoto } from '@/components/landing/FullWidthPhoto'
@@ -36,7 +36,7 @@ export function LandingPage() {
       <LandingNavbar />
       <main>
         <HeroSection />
-        <StatsCounter />
+
         <PhotoCarousel />
         <HowItWorks />
         <FullWidthPhoto />

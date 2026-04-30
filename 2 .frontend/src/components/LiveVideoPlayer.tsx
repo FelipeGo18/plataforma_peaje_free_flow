@@ -15,7 +15,9 @@ export function LiveVideoPlayer({ streamId, className = '' }: LiveVideoPlayerPro
     if (!video) return;
 
     // WebRTC URL from MediaMTX
-    const webrtcUrl = `http://localhost:8888/${streamId}`;
+    // Stream URL from MediaMTX — base URL configured via VITE_STREAM_BASE_URL in .env
+    const base = import.meta.env.VITE_STREAM_BASE_URL ?? 'http://localhost:8888';
+    const webrtcUrl = `${base}/${streamId}`;
 
     // Load WebRTC stream
     video.src = webrtcUrl;

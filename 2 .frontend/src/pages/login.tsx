@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { ArrowLeft, Lightbulb, Info, CheckCircle, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Lightbulb, Info } from 'lucide-react';
 import { LoginForm } from '@/components/login-form';
 import { RegisterForm } from '@/components/register-form';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'motion/react';
@@ -13,7 +13,8 @@ const LOGIN_TIPS = [
 
 // Curva de aceleración estilo Apple / iOS — suave con arranque fuerte
 const EASE_APPLE = [0.16, 1, 0.3, 1] as const;
-const PANEL_DURATION = 0.95;
+const PANEL_DURATION = 1.5;
+
 
 export function LoginPage() {
   const location = useLocation();
@@ -86,6 +87,18 @@ export function LoginPage() {
         @keyframes panelGlow {
           0%, 100% { box-shadow: 0 0 60px 0 rgba(0,0,0,0.5); }
           50%       { box-shadow: 0 0 100px 10px rgba(0,0,0,0.3); }
+        }
+        @keyframes lightSweep {
+          0%   { transform: translateX(-120%); opacity: 0; }
+          15%  { opacity: 1; }
+          85%  { opacity: 1; }
+          100% { transform: translateX(120%); opacity: 0; }
+        }
+        @keyframes lightSweepRev {
+          0%   { transform: translateX(120%); opacity: 0; }
+          15%  { opacity: 1; }
+          85%  { opacity: 1; }
+          100% { transform: translateX(-120%); opacity: 0; }
         }
       `}</style>
 
@@ -297,64 +310,82 @@ export function LoginPage() {
                 </motion.div>
               </motion.div>
             ) : (
-              /* —— PANEL REGISTER: Bloque de features —— */
+              /* —— PANEL REGISTER: Highway light trails —— */
               <motion.div
-                key="register-features"
-                initial={{ opacity: 0, y: 30, filter: 'blur(8px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: -30, filter: 'blur(8px)' }}
-                transition={{ duration: 0.55, ease: EASE_APPLE, delay: 0.15 }}
-                className="w-full max-w-lg relative z-10 text-white"
+                key="register-highway"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.8, ease: EASE_APPLE }}
+                className="absolute inset-0 z-10 pointer-events-none overflow-hidden"
               >
-                <motion.h2
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, ease: EASE_APPLE, delay: 0.2 }}
-                  className="text-4xl md:text-5xl font-extrabold leading-tight mb-10 drop-shadow-lg"
-                  style={{ animation: 'driftSlow 8s ease-in-out infinite' }}
-                >
-                  El futuro de la movilidad.
-                </motion.h2>
+                {/* Perspectiva de autopista nocturna: trazos de luz cruzando el panel */}
+                {/* Línea central divisoria de autopista (perspectiva) */}
+                <div className="absolute left-1/2 top-0 bottom-0 w-px bg-white/5 -translate-x-1/2" />
 
-                <div className="flex flex-col gap-5">
-                  {[
-                    {
-                      icon: CheckCircle,
-                      title: 'Sin filas ni barreras',
-                      desc: 'Cruza los peajes a velocidad de autopista sin detenerte.',
-                      delay: 0.3,
-                    },
-                    {
-                      icon: ShieldCheck,
-                      title: 'Control Total',
-                      desc: 'Visualiza todos tus tránsitos y pagos en tiempo real.',
-                      delay: 0.4,
-                    },
-                  ].map(({ icon: Icon, title, desc, delay }) => (
-                    <motion.div
-                      key={title}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.5, ease: EASE_APPLE, delay }}
-                      whileHover={{ scale: 1.03, x: 6 }}
-                      whileTap={{ scale: 0.98 }}
-                      className="group flex items-center gap-5 bg-white/5 backdrop-blur-xl p-5 rounded-2xl border border-white/10 hover:bg-white/10 hover:border-white/25 cursor-default"
-                      style={{ transition: 'background 0.3s ease, border-color 0.3s ease' }}
-                    >
-                      <motion.div
-                        whileHover={{ rotate: 8, scale: 1.15 }}
-                        transition={{ type: 'spring', stiffness: 400, damping: 12 }}
-                        className="size-12 bg-primary/20 rounded-xl flex items-center justify-center shrink-0 border border-primary/30"
-                      >
-                        <Icon className="size-6 text-primary" />
-                      </motion.div>
-                      <div>
-                        <h4 className="font-bold text-lg text-white">{title}</h4>
-                        <p className="text-sm text-gray-300 mt-0.5">{desc}</p>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
+                {/* TRAZOS BLANCOS: faros delanteros (viajan de izq a der, simulan la dirección de entrada al peaje) */}
+                {[
+                  { top: '28%', width: 260, height: 2, delay: '0s',   dur: '3.8s', opacity: 0.55, blur: 4 },
+                  { top: '31%', width: 180, height: 1, delay: '1.4s', dur: '4.2s', opacity: 0.30, blur: 2 },
+                  { top: '44%', width: 300, height: 2, delay: '0.7s', dur: '3.4s', opacity: 0.60, blur: 5 },
+                  { top: '47%', width: 140, height: 1, delay: '2.2s', dur: '4.6s', opacity: 0.25, blur: 2 },
+                  { top: '60%', width: 220, height: 2, delay: '1.8s', dur: '3.6s', opacity: 0.50, blur: 4 },
+                  { top: '63%', width: 160, height: 1, delay: '0.3s', dur: '5.0s', opacity: 0.20, blur: 2 },
+                  { top: '72%', width: 280, height: 3, delay: '2.6s', dur: '3.2s', opacity: 0.45, blur: 6 },
+                ].map((s, i) => (
+                  <div
+                    key={`white-${i}`}
+                    className="absolute rounded-full"
+                    style={{
+                      top: s.top,
+                      left: 0,
+                      width: s.width,
+                      height: s.height,
+                      opacity: s.opacity,
+                      filter: `blur(${s.blur}px)`,
+                      background: 'linear-gradient(to right, transparent, #ffffff, transparent)',
+                      animation: `lightSweep ${s.dur} ease-in-out infinite`,
+                      animationDelay: s.delay,
+                    }}
+                  />
+                ))}
+
+                {/* TRAZOS NARANJAS: luces traseras (viajan de der a izq, autos que ya cruzaron el pórtico) */}
+                {[
+                  { top: '30%', width: 200, height: 2, delay: '0.5s', dur: '4.0s', opacity: 0.65, blur: 5 },
+                  { top: '46%', width: 150, height: 1, delay: '2.0s', dur: '3.5s', opacity: 0.40, blur: 3 },
+                  { top: '62%', width: 240, height: 2, delay: '1.1s', dur: '4.4s', opacity: 0.55, blur: 5 },
+                  { top: '74%', width: 120, height: 1, delay: '3.0s', dur: '3.8s', opacity: 0.30, blur: 2 },
+                ].map((s, i) => (
+                  <div
+                    key={`orange-${i}`}
+                    className="absolute rounded-full"
+                    style={{
+                      top: s.top,
+                      right: 0,
+                      width: s.width,
+                      height: s.height,
+                      opacity: s.opacity,
+                      filter: `blur(${s.blur}px)`,
+                      background: 'linear-gradient(to left, transparent, hsl(var(--primary)), transparent)',
+                      animation: `lightSweepRev ${s.dur} ease-in-out infinite`,
+                      animationDelay: s.delay,
+                    }}
+                  />
+                ))}
+
+                {/* Gradiente oscuro en la parte inferior para dar sensación de asfalto */}
+                <div className="absolute bottom-0 left-0 right-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent" />
+
+                {/* Tagline centrado */}
+                <motion.p
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 1.0, ease: EASE_APPLE, delay: 0.5 }}
+                  className="absolute bottom-14 left-0 right-0 text-center text-white/35 text-[11px] font-bold uppercase tracking-[0.3em]"
+                >
+                  Cruza sin detenerte
+                </motion.p>
               </motion.div>
             )}
           </AnimatePresence>
