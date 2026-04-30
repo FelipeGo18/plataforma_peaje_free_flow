@@ -9,7 +9,6 @@ import { SysadminLayout } from '@/layouts/sysadmin-layout'
 // Public pages
 import { LandingPage } from '@/pages/landing'
 import { LoginPage } from '@/pages/login'
-import { Register } from '@/pages/register'
 import { RegistroPage } from '@/pages/registro'
 
 // Cliente pages
@@ -41,7 +40,7 @@ export const router = createBrowserRouter([
     children: [
       { path: '/', element: <LandingPage /> },
       { path: '/login', element: <LoginPage /> },
-      { path: '/register', element: <Register /> },
+      { path: '/register', element: <LoginPage /> },
       { path: '/registro', element: <RegistroPage /> },
     ],
   },
