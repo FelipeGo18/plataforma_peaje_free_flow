@@ -3,13 +3,30 @@ import threading
 import queue
 import subprocess
 import numpy as np
+import requests
 from ultralytics import YOLO
 from fast_plate_ocr import LicensePlateRecognizer
 
+# ── Configuración del servidor ──────────────────────────────────────────────
+MEDIA_MTX_IP  = "172.16.112.156"
+API_BASE_URL  = "http://172.16.112.156:5087/api"   # C# backend
+CAMARA_ID     = "camara1"
+
+def enviar_deteccion(placa: str, confianza: float | None = None):
+    """Envía la placa detectada al backend C# → Supabase → Frontend (Realtime)."""
+    try:
+        requests.post(
+            f"{API_BASE_URL}/detecciones",
+            json={"camaraId": CAMARA_ID, "placa": placa, "confianza": confianza},
+            timeout=1,   # no bloquear el pipeline de video
+        )
+    except Exception:
+        pass  # si el backend no responde, el stream sigue igual
+# ────────────────────────────────────────────────────────────────────────────
+
 VIDEO_PATH = "/home/labiot/felipe/yolo-alpr/videos_pruebas/placas_muestra_3.mkv"
 MODEL_PATH = "/home/labiot/felipe/yolo-alpr/entrenamiento1280x1280/runs/detect/train6/weights/best.pt"
-MEDIA_MTX_IP = "172.16.112.156"
-RTSP_URL = f"rtsp://{MEDIA_MTX_IP}:8554/camara1"
+RTSP_URL = f"rtsp://{MEDIA_MTX_IP}:8554/{CAMARA_ID}"
 QUEUE_SIZE = 30
 
 class LectorVideo(threading.Thread):
@@ -92,6 +109,9 @@ class ProcesadorOCR(threading.Thread):
                             texto_placa = predicciones[0].plate
                             if texto_placa and len(texto_placa) >= 3:
                                 textos_detectados.append(((x1, y1), texto_placa))
+                                # Enviar al backend para el log en tiempo real
+                                confianza_pct = float(box.conf[0]) * 100
+                                enviar_deteccion(texto_placa, round(confianza_pct, 2))
             try:
                 self.output_queue.put((frame, resultado, textos_detectados), timeout=0.5)
             except queue.Full:
