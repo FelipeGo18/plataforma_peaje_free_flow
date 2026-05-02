@@ -1,3 +1,6 @@
+using FreeFlow.Core.Interfaces;
+using FreeFlow.Infrastructure.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -14,6 +17,10 @@ builder.Services.AddScoped<Supabase.Client>(_ =>
         new Supabase.SupabaseOptions { AutoRefreshToken = true, AutoConnectRealtime = true }
     ));
 
+// Registrar servicios
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IStaffService, StaffService>();
+builder.Services.AddScoped<IRolesService, RolesService>();
 
 builder.Services.AddCors(options =>
 {
@@ -25,7 +32,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-var app =builder.Build();
+var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
@@ -33,7 +40,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 
 app.UseCors("AllowFrontend");
 app.UseAuthentication();

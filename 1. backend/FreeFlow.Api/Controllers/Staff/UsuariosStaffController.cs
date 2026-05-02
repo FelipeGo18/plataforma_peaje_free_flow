@@ -1,69 +1,83 @@
 using Microsoft.AspNetCore.Mvc;
-using FreeFlow.Api.DTOs.Staff;
+using FreeFlow.Core.DTOs.Staff;
+using FreeFlow.Core.Interfaces;
 
 namespace FreeFlow.Api.Controllers.Staff
 {
     [ApiController]
-    [Route("api/[controller]")]
-    public class StaffController : ControllerBase
+    [Route("api/staff/[controller]")]
+    public class UsuariosController : ControllerBase
     {
-        private readonly Supabase.Client _supabaseClient;
+        private readonly IStaffService _staffService;
 
-        //controlador
-        public StaffController(Supabase.Client supabaseClient)
+        public UsuariosController(IStaffService staffService)
         {
-            _supabaseClient = supabaseClient;
+            _staffService = staffService;
         }
-        
-        //endpoint
+
         [HttpGet]
-        public async Task<IActionResult> GetUsers()
+        public async Task<IActionResult> GetUsuarios()
         {
-            var response = await _supabaseClient.From<UsuarioModel>().Get();
-
-            var usuarios = response.Models.Select(u => new StaffUserDto
-            {
-                Id            = u.Id,
-                Nombre        = u.Nombre ?? "",
-                Apellido      = u.Apellido ?? "",
-                Email         = u.Email,
-                Estado        = u.Estado,
-                FechaCreacion = u.FechaCreacion
-            });
-
+            var usuarios = await _staffService.GetUsuariosAsync();
             return Ok(usuarios);
         }
 
         [HttpGet("{id:guid}")]
         public async Task<IActionResult> GetUsuarioById(Guid id)
         {
-            var usuario = await _supabaseClient.From<UsuarioModel>().Where(u => u.Id == id).Single();
+            var usuario = await _staffService.GetUsuarioByIdAsync(id);
 
             if (usuario == null)
                 return NotFound(new { message = "Usuario no encontrado" });
-            
-            return Ok(new StaffUserDto
-            {
-                Id            = usuario.Id,
-                Nombre        = usuario.Nombre ?? "",
-                Apellido      = usuario.Apellido ?? "",
-                Email         = usuario.Email,
-                Estado        = usuario.Estado,
-                FechaCreacion = usuario.FechaCreacion
-            });
+
+            return Ok(usuario);
         }
 
-
-        //endpoint
         [HttpPost]
-        public async Task<IActionResult> CreateUser([FromBody] StaffUserDto request)
+        public async Task<IActionResult> CreateUsuario([FromBody] CreateStaffUserDto request)
         {
-            //logica del post
-            return await Task.FromResult(Ok(request));
+            var newId = await _staffService.CreateUsuarioAsync(request);
+            return CreatedAtAction(nameof(GetUsuarioById), new { id = newId }, new { id = newId });
         }
-        
-           
+
+        [HttpPut("{id:guid}")]
+        public async Task<IActionResult> UpdateUsuario(Guid id, [FromBody] UpdateStaffDto request)
+        {
+            var updated = await _staffService.UpdateUsuarioAsync(id, request);
+
+            if (!updated)
+                return NotFound(new { message = "Usuario no encontrado" });
+
+            return Ok(new { message = "Usuario actualizado correctamente" });
+        }
+
+        [HttpPatch("{id:guid}/bloquear")]
+        public async Task<IActionResult> BloquearUsuario(Guid id)
+        {
+            var result = await _staffService.BloquearUsuarioAsync(id);
+
+            if (!result)
+                return NotFound(new { message = "Usuario no encontrado" });
+
+            return Ok(new { message = "Usuario bloqueado correctamente" });
+        }
+
+        [HttpPatch("{id:guid}/desbloquear")]
+        public async Task<IActionResult> DesbloquearUsuario(Guid id)
+        {
+            var result = await _staffService.DesbloquearUsuarioAsync(id);
+
+            if (!result)
+                return NotFound(new { message = "Usuario no encontrado" });
+
+            return Ok(new { message = "Usuario desbloqueado correctamente" });
+        }
+
+        [HttpDelete("{id:guid}")]
+        public async Task<IActionResult> DeleteUsuario(Guid id)
+        {
+            await _staffService.DeleteUsuarioAsync(id);
+            return NoContent();
+        }
     }
-
-
 }
