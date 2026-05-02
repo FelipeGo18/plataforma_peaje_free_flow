@@ -46,5 +46,41 @@ namespace FreeFlow.Api.Controllers.Auth
                 return StatusCode(500, new { message = "Error al registrar: " + ex.Message });
             }
         }
+
+        [HttpPost("oauth/login")]
+        public async Task<IActionResult> OAuthLogin([FromBody] OAuthRequestDto request)
+        {
+            try
+            {
+                var result = await _authService.OAuthLoginAsync(request.Provider, request.RedirectTo);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Error al iniciar OAuth: " + ex.Message });
+            }
+        }
+
+        [HttpPost("oauth/callback")]
+        public async Task<IActionResult> OAuthCallback([FromBody] OAuthCallbackDto request)
+        {
+            try
+            {
+                var result = await _authService.OAuthCallbackAsync(request.AccessToken, request.RefreshToken);
+                return Ok(result);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Error en callback OAuth: " + ex.Message });
+            }
+        }
     }
 }
