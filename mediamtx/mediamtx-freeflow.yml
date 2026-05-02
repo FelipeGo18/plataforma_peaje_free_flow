@@ -9,13 +9,16 @@ apiAddress: 0.0.0.0:8889
 rtsp: yes
 rtspAddress: 0.0.0.0:8554
 
-# WebRTC (salida al frontend)
-webrtc: yes
-webrtcAddress: 0.0.0.0:8888
-webrtcLocalUDPAddress: :8189
-webrtcAllowOrigin: '*'
+# HLS (salida al frontend — puerto 8888)
+hls: yes
+hlsAddress: 0.0.0.0:8888
+hlsAllowOrigin: '*'
+hlsAlwaysRemux: yes
 
-# Paths de streams (vacios, esperan publisher)
+# WebRTC deshabilitado (usamos HLS)
+webrtc: no
+
+# Paths de streams (vacíos, esperan publisher)
 paths:
   camara1:
     source: publisher
