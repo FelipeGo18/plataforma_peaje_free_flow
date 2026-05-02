@@ -15,4 +15,5 @@ public class RolModel : BaseModel
 
     [Column("created_at")]
     public DateTime FechaCreacion { get; set; }
+    
 }

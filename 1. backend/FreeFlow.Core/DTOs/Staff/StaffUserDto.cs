@@ -1,4 +1,4 @@
-namespace FreeFlow.Api.DTOs.Staff
+namespace FreeFlow.Core.DTOs.Staff
 {
     public class StaffUserDto
     {

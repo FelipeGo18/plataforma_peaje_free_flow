@@ -1,9 +1,9 @@
-namespace FreeFlow.Api.DTOs.Auth
+
+namespace FreeFlow.Core.DTOs.Auth
 {
-    public class RegisterRequestDto
+    public class LoginRequestDto
     {
         public string Email { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
-        public string Rol { get; set; } = "cliente";
     }
 }
