@@ -21,6 +21,7 @@ builder.Services.AddScoped<Supabase.Client>(_ =>
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IStaffService, StaffService>();
 builder.Services.AddScoped<IRolesService, RolesService>();
+builder.Services.AddScoped<IDeteccionesService, DeteccionesService>();
 
 builder.Services.AddCors(options =>
 {
