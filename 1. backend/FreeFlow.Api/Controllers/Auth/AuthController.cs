@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using FreeFlow.Core.DTOs.Auth;
 using FreeFlow.Core.Interfaces;
@@ -86,6 +87,7 @@ namespace FreeFlow.Api.Controllers.Auth
                 return StatusCode(500, new { message = "Error en callback OAuth: " + ex.Message });
             }
         }
+        [Authorize]
         [HttpPut("perfil")]
         public async Task<IActionResult> UpdateProfile([FromBody] ProfileRequestDto request)
         {
@@ -107,6 +109,7 @@ namespace FreeFlow.Api.Controllers.Auth
             }
         }
 
+        [Authorize]
         [HttpGet("perfil")]
         public async Task<IActionResult> GetProfile()
         {

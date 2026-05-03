@@ -93,21 +93,25 @@ export const authService = {
 
   getProfile: async (): Promise<ProfileResponseDto> => {
     const token = localStorage.getItem("auth_token");
-    if (!token) throw new Error("No hay sesión activa");
+    if (!token) throw new Error("No hay sesión activa. Por favor inicia sesión.");
 
     try {
       const response = await axios.get(`${API_URL}/auth/perfil`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
+      // Si es error de conexión, dar mensaje más específico
+      if (!error.response && error.request) {
+        throw new Error("No se pudo conectar con el servidor. Verifica que el backend esté corriendo en http://localhost:5087");
+      }
       throw new Error(mensajeAmigable(error));
     }
   },
 
   updateProfile: async (nombre: string, apellido: string) => {
     const token = localStorage.getItem("auth_token");
-    if (!token) throw new Error("No hay sesión activa");
+    if (!token) throw new Error("No hay sesión activa. Por favor inicia sesión.");
 
     try {
       const response = await axios.put(`${API_URL}/auth/perfil`,
@@ -115,7 +119,10 @@ export const authService = {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
+      if (!error.response && error.request) {
+        throw new Error("No se pudo conectar con el servidor. Verifica que el backend esté corriendo.");
+      }
       throw new Error(mensajeAmigable(error));
     }
   },

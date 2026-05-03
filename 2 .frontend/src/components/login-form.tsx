@@ -50,8 +50,9 @@ export function LoginForm({
     setLoading(true);
 
     try {
-      await authService.login(email, password);
-      navigate('/operador');
+      const data = await authService.login(email, password);
+      const destination = authService.getRedirectByRol(data?.rol ?? authService.getRol());
+      navigate(destination);
     } catch (err: any) {
       setError(err.message || 'Ocurrió un error inesperado. Revisa tu conexión.');
     } finally {

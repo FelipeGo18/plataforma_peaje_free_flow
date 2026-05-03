@@ -21,20 +21,38 @@ export function PerfilPage() {
   const [apellido, setApellido] = useState('')
 
   useEffect(() => {
+    // Verificar si hay sesión activa
+    if (!authService.isAuthenticated()) {
+      navigate('/login')
+      return
+    }
+
     const cargarPerfil = async () => {
       try {
         const data = await authService.getProfile()
         setPerfil(data)
-        setNombre(data.nombre)
-        setApellido(data.apellido)
+        setNombre(data.nombre || '')
+        setApellido(data.apellido || '')
+        
+        // Guardar en localStorage para persistencia
+        if (data.nombre) localStorage.setItem('user_nombre', data.nombre)
+        if (data.apellido) localStorage.setItem('user_apellido', data.apellido)
       } catch (err: any) {
-        setError(err.message)
+        // Si el error es de autenticación, redirigir al login
+        if (err.message.includes('sesión') || err.message.includes('autorización')) {
+          navigate('/login')
+        } else {
+          setError(err.message)
+          // Intentar cargar desde localStorage como fallback
+          setNombre(localStorage.getItem('user_nombre') || '')
+          setApellido(localStorage.getItem('user_apellido') || '')
+        }
       } finally {
         setLoading(false)
       }
     }
     cargarPerfil()
-  }, [])
+  }, [navigate])
 
   const handleSave = async () => {
     setSaving(true)
@@ -44,6 +62,9 @@ export function PerfilPage() {
       const data = await authService.updateProfile(nombre, apellido)
       setPerfil(data)
       setSuccess('Perfil actualizado correctamente')
+      // Guardar en localStorage
+      localStorage.setItem('user_nombre', nombre)
+      localStorage.setItem('user_apellido', apellido)
     } catch (err: any) {
       setError(err.message)
     } finally {
