@@ -7,11 +7,13 @@ import {
   BarChart3,
   DollarSign,
   Cpu,
+  User,
 } from 'lucide-react'
 
 const operadorGroups: NavGroup[] = [
   {
     items: [
+      { label: 'Mi Perfil', to: '/operador/perfil', icon: User },
       { label: 'Monitoreo en Vivo', to: '/operador/monitoreo-vivo', icon: MonitorPlay },
       { label: 'Transacciones', to: '/operador/transacciones', icon: Search },
       { label: 'Infracciones', to: '/operador/infracciones', icon: AlertTriangle },

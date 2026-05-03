@@ -21,7 +21,6 @@ namespace FreeFlow.Api.Controllers.video
         {
             var mediaMtxUrl = _configuration["MediaMTX:Url"] ?? "http://localhost:8888";
             var mediaMtxApiUrl = _configuration["MediaMTX:ApiUrl"] ?? "http://localhost:8889";
-            
             var streamsList = new List<object>();
             bool isOnline = false;
 

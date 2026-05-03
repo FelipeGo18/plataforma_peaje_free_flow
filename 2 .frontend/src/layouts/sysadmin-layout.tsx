@@ -5,8 +5,6 @@ import {
   Plug,
   FileText,
   Settings,
-  ShieldAlert,
-  MonitorSmartphone,
   LayoutDashboard,
   CreditCard,
   Car,
@@ -18,13 +16,15 @@ import {
   AlertTriangle,
   BarChart3,
   DollarSign,
-  Cpu
+  Cpu,
+  User
 } from 'lucide-react'
 
 const sysadminGroups: NavGroup[] = [
   {
     title: 'SuperAdmin',
     items: [
+      { label: 'Mi Perfil', to: '/sysadmin/perfil', icon: User },
       { label: 'Usuarios Staff', to: '/sysadmin/usuarios-staff', icon: Users },
       { label: 'Integraciones', to: '/sysadmin/integraciones', icon: Plug },
       { label: 'Auditoría', to: '/sysadmin/auditoria', icon: FileText },

@@ -7,11 +7,13 @@ import {
   Wallet,
   History,
   HelpCircle,
+  User,
 } from 'lucide-react'
 
 const clienteGroups: NavGroup[] = [
   {
     items: [
+      { label: 'Mi Perfil', to: '/cliente/perfil', icon: User },
       { label: 'Dashboard', to: '/cliente/dashboard', icon: LayoutDashboard },
       { label: 'Pagos Pendientes', to: '/cliente/pagos-pendientes', icon: CreditCard },
       { label: 'Vehículos', to: '/cliente/vehiculos', icon: Car },

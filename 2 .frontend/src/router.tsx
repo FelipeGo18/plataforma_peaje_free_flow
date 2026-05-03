@@ -46,13 +46,12 @@ export const router = createBrowserRouter([
       { path: '/register', element: <LoginPage /> },
       { path: '/auth/callback', element: <AuthCallbackPage /> },
       { path: '/registro', element: <RegistroPage /> },
-      { path: '/perfil', element: <PerfilPage /> },
     ],
   },
 
   // ─── Cliente ───
   {
-    element: <RequireRole allowedRoles={['cliente', 'sysadmin']} />,
+    element: <RequireRole allowedRoles={['cliente']} />,
     children: [
       {
         path: '/cliente',
@@ -65,6 +64,7 @@ export const router = createBrowserRouter([
           { path: 'metodos-pago', element: <MetodosPago /> },
           { path: 'historial', element: <Historial /> },
           { path: 'pqr', element: <Pqr /> },
+          { path: 'perfil', element: <PerfilPage /> },
         ],
       },
     ],
@@ -72,7 +72,7 @@ export const router = createBrowserRouter([
 
   // ─── Operador ───
   {
-    element: <RequireRole allowedRoles={['operador', 'sysadmin']} />,
+    element: <RequireRole allowedRoles={['operador']} />,
     children: [
       {
         path: '/operador',
@@ -85,6 +85,7 @@ export const router = createBrowserRouter([
           { path: 'reportes', element: <Reportes /> },
           { path: 'tarifas', element: <Tarifas /> },
           { path: 'hardware', element: <Hardware /> },
+          { path: 'perfil', element: <PerfilPage /> },
         ],
       },
     ],
@@ -103,6 +104,7 @@ export const router = createBrowserRouter([
           { path: 'integraciones', element: <Integraciones /> },
           { path: 'auditoria', element: <Auditoria /> },
           { path: 'parametros', element: <Parametros /> },
+          { path: 'perfil', element: <PerfilPage /> },
           { path: 'monitoreo-vivo', element: <MonitoreoVivo /> },
           { path: 'transacciones', element: <Transacciones /> },
           { path: 'infracciones', element: <Infracciones /> },
