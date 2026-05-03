@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using FreeFlow.Core.DTOs.Auth;
 using FreeFlow.Core.Interfaces;
@@ -87,38 +86,17 @@ namespace FreeFlow.Api.Controllers.Auth
                 return StatusCode(500, new { message = "Error en callback OAuth: " + ex.Message });
             }
         }
-        [Authorize]
-        [HttpPut("perfil")]
-        public async Task<IActionResult> UpdateProfile([FromBody] ProfileRequestDto request)
-        {
-            try
-            {
-                var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-                    ?? throw new UnauthorizedAccessException("Usuario no autenticado");
 
-                var result = await _authService.UpdateProfileAsync(userId, request);
-                return Ok(result);
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return Unauthorized(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { message = "Error al actualizar perfil: " + ex.Message });
-            }
-        }
-
-        [Authorize]
         [HttpGet("perfil")]
         public async Task<IActionResult> GetProfile()
         {
             try
             {
-                var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-                    ?? throw new UnauthorizedAccessException("Usuario no autenticado");
+                var token = Request.Headers["Authorization"].ToString().Replace("Bearer ", "").Trim();
+                if (string.IsNullOrEmpty(token))
+                    return Unauthorized(new { message = "Token no proporcionado" });
 
-                var result = await _authService.GetProfileAsync(userId);
+                var result = await _authService.GetProfileAsync(token);
                 return Ok(result);
             }
             catch (UnauthorizedAccessException ex)
@@ -128,6 +106,28 @@ namespace FreeFlow.Api.Controllers.Auth
             catch (Exception ex)
             {
                 return StatusCode(500, new { message = "Error al obtener perfil: " + ex.Message });
+            }
+        }
+
+        [HttpPut("perfil")]
+        public async Task<IActionResult> UpdateProfile([FromBody] ProfileRequestDto request)
+        {
+            try
+            {
+                var token = Request.Headers["Authorization"].ToString().Replace("Bearer ", "").Trim();
+                if (string.IsNullOrEmpty(token))
+                    return Unauthorized(new { message = "Token no proporcionado" });
+
+                var result = await _authService.UpdateProfileAsync(token, request);
+                return Ok(result);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Error al actualizar perfil: " + ex.Message });
             }
         }
     }

@@ -41,6 +41,7 @@ export function RegisterForm({
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,9 +49,16 @@ export function RegisterForm({
     setLoading(true);
 
     try {
-      await authService.register(email, password);
-      // Optional: automatically login or just switch to login view
-      onToggleToLogin();
+      const response = await authService.register(email, password);
+      if (response.token) {
+        localStorage.setItem('auth_token', response.token);
+        localStorage.setItem('user_id', response.userId);
+        localStorage.setItem('user_email', response.email);
+        if (response.rol) localStorage.setItem('user_rol', response.rol);
+        window.location.href = '/';
+        return;
+      }
+      navigate('/');
     } catch (err: any) {
       setError(err.message || 'Error al registrar la cuenta.');
     } finally {

@@ -70,9 +70,17 @@ export function Register() {
     setLoading(true)
 
     try {
-      await authService.register(email, password)
-      // Mostrar pantalla de éxito — el usuario debe confirmar su correo
-      setSuccess(true)
+      const response = await authService.register(email, password)
+      // Guardar token y redirigir al inicio
+      if (response.token) {
+        localStorage.setItem('auth_token', response.token)
+        localStorage.setItem('user_id', response.userId)
+        localStorage.setItem('user_email', response.email)
+        if (response.rol) localStorage.setItem('user_rol', response.rol)
+        window.location.href = '/'
+      } else {
+        setSuccess(true)
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al registrar')
     } finally {

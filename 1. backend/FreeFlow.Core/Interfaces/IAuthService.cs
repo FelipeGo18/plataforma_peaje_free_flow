@@ -8,7 +8,7 @@ namespace FreeFlow.Core.Interfaces
         Task<AuthResponseDto> RegisterAsync(RegisterRequestDto request);
         Task<AuthResponseDto> OAuthLoginAsync(string provider, string? redirectTo = null);
         Task<AuthResponseDto> OAuthCallbackAsync(string accessToken, string? refreshToken = null);
-        Task<ProfileResponseDto> GetProfileAsync(string userId);
-        Task<ProfileResponseDto> UpdateProfileAsync(string userId, ProfileRequestDto request);
+        Task<ProfileResponseDto> GetProfileAsync(string token);
+        Task<ProfileResponseDto> UpdateProfileAsync(string token, ProfileRequestDto request);
     }
 }
