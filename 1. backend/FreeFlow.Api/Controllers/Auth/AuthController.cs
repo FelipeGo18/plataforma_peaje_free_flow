@@ -41,6 +41,10 @@ namespace FreeFlow.Api.Controllers.Auth
                 var result = await _authService.RegisterAsync(request);
                 return Ok(result);
             }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
             catch (Exception ex)
             {
                 return StatusCode(500, new { message = "Error al registrar: " + ex.Message });
@@ -80,6 +84,47 @@ namespace FreeFlow.Api.Controllers.Auth
             catch (Exception ex)
             {
                 return StatusCode(500, new { message = "Error en callback OAuth: " + ex.Message });
+            }
+        }
+        [HttpPut("perfil")]
+        public async Task<IActionResult> UpdateProfile([FromBody] ProfileRequestDto request)
+        {
+            try
+            {
+                var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                    ?? throw new UnauthorizedAccessException("Usuario no autenticado");
+
+                var result = await _authService.UpdateProfileAsync(userId, request);
+                return Ok(result);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Error al actualizar perfil: " + ex.Message });
+            }
+        }
+
+        [HttpGet("perfil")]
+        public async Task<IActionResult> GetProfile()
+        {
+            try
+            {
+                var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                    ?? throw new UnauthorizedAccessException("Usuario no autenticado");
+
+                var result = await _authService.GetProfileAsync(userId);
+                return Ok(result);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Error al obtener perfil: " + ex.Message });
             }
         }
     }
