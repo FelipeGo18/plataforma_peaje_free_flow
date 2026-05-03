@@ -83,6 +83,7 @@ export function LoginForm({
         <Button
           variant='outline'
           type='button'
+          onClick={() => authService.oauthLogin('google')}
           className='w-full h-11 font-medium transition-transform duration-200 ease-out active:scale-[0.98]'
         >
           <svg

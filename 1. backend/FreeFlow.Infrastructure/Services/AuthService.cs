@@ -173,6 +173,12 @@ namespace FreeFlow.Infrastructure.Services
             if (string.IsNullOrEmpty(url))
                 throw new Exception("Error al iniciar sesión con OAuth");
 
+            if (!string.IsNullOrWhiteSpace(redirectTo))
+            {
+                var separator = url.Contains('?') ? "&" : "?";
+                url = $"{url}{separator}redirect_to={Uri.EscapeDataString(redirectTo)}";
+            }
+
             return new AuthResponseDto
             {
                 Token = "",
@@ -184,16 +190,52 @@ namespace FreeFlow.Infrastructure.Services
 
         public async Task<AuthResponseDto> OAuthCallbackAsync(string accessToken, string? refreshToken = null)
         {
-            var session = await _supabaseClient.Auth.RetrieveSessionAsync();
-
-            if (session == null || session.User == null)
+            if (string.IsNullOrWhiteSpace(accessToken))
                 throw new UnauthorizedAccessException("Token inválido");
+
+            var user = await _supabaseClient.Auth.GetUser(accessToken);
+
+            if (user == null || string.IsNullOrWhiteSpace(user.Id))
+                throw new UnauthorizedAccessException("Token inválido");
+
+            var userId = Guid.Parse(user.Id);
+            var rolResponse = await _supabaseClient
+                .From<RolModel>()
+                .Filter("nombre", Supabase.Postgrest.Constants.Operator.Equals, "CLIENTE")
+                .Get();
+
+            var rolId = rolResponse.Models.FirstOrDefault()?.Id;
+            var usuarioResponse = await _supabaseClient
+                .From<UsuarioModel>()
+                .Filter("id", Supabase.Postgrest.Constants.Operator.Equals, userId.ToString())
+                .Get();
+
+            if (usuarioResponse.Models.Count == 0)
+            {
+                var usuario = new UsuarioModel
+                {
+                    Id = userId,
+                    Email = user.Email ?? "",
+                    RolId = rolId,
+                    Estado = "activo"
+                };
+                await _supabaseClient.From<UsuarioModel>().Insert(usuario);
+            }
+            else
+            {
+                var usuario = usuarioResponse.Models.First();
+                usuario.Email = user.Email ?? usuario.Email;
+                usuario.RolId = rolId ?? usuario.RolId;
+                usuario.Estado = "activo";
+                await _supabaseClient.From<UsuarioModel>().Update(usuario);
+            }
 
             return new AuthResponseDto
             {
-                Token = session.AccessToken ?? "",
-                UserId = session.User.Id ?? "",
-                Email = session.User.Email ?? "",
+                Token = accessToken,
+                UserId = user.Id ?? "",
+                Email = user.Email ?? "",
+                Rol = "cliente",
                 Message = "Autenticación OAuth exitosa"
             };
         }
