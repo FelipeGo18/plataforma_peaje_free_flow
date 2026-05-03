@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5087/api';
 
 export interface StaffUser {
   id: string;
@@ -14,7 +14,7 @@ export interface StaffUser {
 export const staffService = {
   getUsers: async (): Promise<StaffUser[]> => {
     try {
-      const response = await axios.get(`${API_URL}/staff`, {
+      const response = await axios.get(`${API_URL}/staff/usuarios`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem('auth_token')}`
         }
@@ -28,7 +28,7 @@ export const staffService = {
 
   createUser: async (user: Omit<StaffUser, 'id' | 'fechaCreacion'>): Promise<StaffUser> => {
     try {
-      const response = await axios.post(`${API_URL}/staff`, user, {
+      const response = await axios.post(`${API_URL}/staff/usuarios`, user, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem('auth_token')}`
         }
@@ -42,7 +42,7 @@ export const staffService = {
 
   updateUser: async (id: string, user: Partial<StaffUser>): Promise<StaffUser> => {
     try {
-      const response = await axios.put(`${API_URL}/staff/${id}`, user, {
+      const response = await axios.put(`${API_URL}/staff/usuarios/${id}`, user, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem('auth_token')}`
         }
@@ -56,7 +56,7 @@ export const staffService = {
 
   deleteUser: async (id: string): Promise<void> => {
     try {
-      await axios.delete(`${API_URL}/staff/${id}`, {
+      await axios.delete(`${API_URL}/staff/usuarios/${id}`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem('auth_token')}`
         }

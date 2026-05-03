@@ -1,7 +1,12 @@
-using FreeFlow.core.DTOs.Auth;
+using FreeFlow.Core.DTOs.Auth;
 using FreeFlow.Core.Interfaces;
+using FreeFlow.Infrastructure.Models.Staff;
+using Supabase.Gotrue;
+using System;
+using System.Linq;
+using System.Threading.Tasks;
 
-namespace FreeFlow.Infraestructure.Services
+namespace FreeFlow.Infrastructure.Services
 {
     public class AuthService : IAuthService
     {
@@ -14,43 +19,278 @@ namespace FreeFlow.Infraestructure.Services
 
         public async Task<AuthResponseDto> LoginAsync(LoginRequestDto request)
         {
-            var session = await _supabaseClient.Auth.SingIn(request.Email, request.Password);
+            var session = await _supabaseClient.Auth.SignIn(request.Email, request.Password);
 
-            if(session == null || session.User == null)
+            if (session == null || session.User == null)
                 throw new UnauthorizedAccessException("Credenciales incorrectas");
+
+            var usuarioResponse = await _supabaseClient
+                .From<UsuarioModel>()
+                .Filter("id", Supabase.Postgrest.Constants.Operator.Equals, session.User.Id!)
+                .Get();
+
+            var usuario = usuarioResponse.Models.FirstOrDefault();
+            string? rolNombre = null;
+
+            if (usuario?.RolId != null)
+            {
+                var rolResponse = await _supabaseClient
+                    .From<RolModel>()
+                    .Filter("id", Supabase.Postgrest.Constants.Operator.Equals, usuario.RolId.ToString()!)
+                    .Get();
+                rolNombre = rolResponse.Models.FirstOrDefault()?.Nombre;
+            }
 
             return new AuthResponseDto
             {
-                Token  = session.AccessToken ?? "",
+                Token = session.AccessToken ?? "",
                 UserId = session.User.Id ?? "",
-                Email  = session.User.Email ?? ""
+                Email = session.User.Email ?? "",
+                Rol = rolNombre
             };
         }
 
         public async Task<AuthResponseDto> RegisterAsync(RegisterRequestDto request)
         {
-            var options = new Supabase.Gotrue.SingOptions
+            try
             {
-                Data = new Dictionary<string, object>
+                var session = await _supabaseClient.Auth.SignUp(request.Email, request.Password);
+
+                if (session == null || session.User == null)
+                    throw new Exception("Error al crear usuario");
+
+                // Verificar que tenemos User.Id
+                if (string.IsNullOrEmpty(session.User.Id))
                 {
-                    { "rol", request.Rol }
+                    // Intentar obtener el usuario recién creado
+                    var userResponse = await _supabaseClient.Auth.GetUser(session.AccessToken);
+                    if (userResponse?.Id != null)
+                    {
+                        session.User.Id = userResponse.Id;
+                    }
+                    else
+                    {
+                        throw new Exception("No se pudo obtener el ID del usuario creado");
+                    }
                 }
+
+                var userId = Guid.Parse(session.User.Id);
+
+                // Buscar rol_id para "cliente"
+                var rolNombre = (request.Rol ?? "cliente").ToUpperInvariant();
+                Console.WriteLine($"Buscando rol: {rolNombre}");
+                
+                var rolResponse = await _supabaseClient
+                    .From<RolModel>()
+                    .Where(r => r.Nombre == rolNombre)
+                    .Get();
+
+                var rolId = rolResponse.Models.FirstOrDefault()?.Id;
+                Console.WriteLine($"Rol encontrado: {rolId?.ToString() ?? "NO ENCONTRADO"}");
+
+                // Verificar si el usuario ya existe en la tabla
+                var existingUser = await _supabaseClient
+                    .From<UsuarioModel>()
+                    .Where(u => u.Id == userId)
+                    .Get();
+
+                Console.WriteLine($"Usuario existente en tabla: {existingUser.Models.Count}");
+
+                if (existingUser.Models.Count == 0)
+                {
+                    // Insertar en tabla usuarios solo si no existe
+                    var usuario = new UsuarioModel
+                    {
+                        Id = userId,
+                        Email = session.User.Email ?? "",
+                        RolId = rolId,
+                        Estado = "activo"
+                    };
+                    Console.WriteLine($"Insertando usuario: Id={usuario.Id}, Email={usuario.Email}, RolId={usuario.RolId}");
+                    
+                    try
+                    {
+                        var insertResponse = await _supabaseClient.From<UsuarioModel>().Insert(usuario);
+                        Console.WriteLine($"Usuario insertado exitosamente. Models count: {insertResponse.Models.Count}");
+                    }
+                    catch (Exception insertEx)
+                    {
+                        Console.WriteLine($"ERROR al insertar usuario: {insertEx.Message}");
+                    }
+                }
+                else
+                {
+                    var usuario = existingUser.Models.First();
+                    usuario.Email = session.User.Email ?? usuario.Email;
+                    usuario.RolId = rolId ?? usuario.RolId;
+                    usuario.Estado = "activo";
+                    Console.WriteLine($"Actualizando usuario existente: Id={usuario.Id}, Email={usuario.Email}, RolId={usuario.RolId}");
+
+                    try
+                    {
+                        var updateResponse = await _supabaseClient.From<UsuarioModel>().Update(usuario);
+                        Console.WriteLine($"Usuario actualizado exitosamente. Models count: {updateResponse.Models.Count}");
+                    }
+                    catch (Exception updateEx)
+                    {
+                        Console.WriteLine($"ERROR al actualizar usuario: {updateEx.Message}");
+                    }
+                }
+
+                return new AuthResponseDto
+                {
+                    Token = session.AccessToken ?? "",
+                    UserId = session.User.Id ?? "",
+                    Email = session.User.Email ?? "",
+                    Rol = request.Rol,
+                    Message = "Usuario creado con exito"
+                };
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error en RegisterAsync: {ex.Message}");
+
+                if (ex.Message.Contains("user_already_exists") || ex.Message.Contains("User already registered"))
+                    throw new ArgumentException("El correo electrónico ya se encuentra registrado.");
+
+                throw;
+            }
+        }
+
+        public async Task<AuthResponseDto> OAuthLoginAsync(string provider, string? redirectTo = null)
+        {
+            var providerEnum = provider.ToLower() switch
+            {
+                "google" => Supabase.Gotrue.Constants.Provider.Google,
+                "github" => Supabase.Gotrue.Constants.Provider.Github,
+                "azure" => Supabase.Gotrue.Constants.Provider.Azure,
+                _ => throw new ArgumentException($"Proveedor {provider} no soportado")
             };
 
-            var session = await _supabaseClient.Auth.SingIn(request.Email, request.Password, options);
+            var authState = await _supabaseClient.Auth.SignIn(providerEnum);
+            var url = authState?.Uri?.ToString() ?? "";
 
-            if(session == null || session.User == null)
-                throw new Exeption("Error al crear usuario");
-            
+            if (string.IsNullOrEmpty(url))
+                throw new Exception("Error al iniciar sesión con OAuth");
+
             return new AuthResponseDto
             {
-                Token  = session.AccessToken ?? "",
-                UserId = session.User.Id ?? "",
-                Email  = session.User.Email ?? "",
-                Rol    = request.Rol,
-                Messa  = "Usuario creado con exito"
+                Token = "",
+                UserId = "",
+                Email = "",
+                Message = url
             };
         }
-        
+
+        public async Task<AuthResponseDto> OAuthCallbackAsync(string accessToken, string? refreshToken = null)
+        {
+            var session = await _supabaseClient.Auth.RetrieveSessionAsync();
+
+            if (session == null || session.User == null)
+                throw new UnauthorizedAccessException("Token inválido");
+
+            return new AuthResponseDto
+            {
+                Token = session.AccessToken ?? "",
+                UserId = session.User.Id ?? "",
+                Email = session.User.Email ?? "",
+                Message = "Autenticación OAuth exitosa"
+            };
+        }
+
+        public async Task<ProfileResponseDto> GetProfileAsync(string token)
+        {
+            var user = await _supabaseClient.Auth.GetUser(token);
+
+            if (user == null)
+                throw new UnauthorizedAccessException("Token inválido");
+
+            // Buscar en tabla usuarios para obtener nombre, apellido y rol
+            var usuarioResponse = await _supabaseClient
+                .From<UsuarioModel>()
+                .Where(u => u.Id == Guid.Parse(user.Id))
+                .Get();
+
+            var usuario = usuarioResponse.Models.FirstOrDefault();
+
+            // Buscar el nombre del rol
+            string? rolNombre = null;
+            if (usuario?.RolId != null)
+            {
+                var rolResponse = await _supabaseClient
+                    .From<RolModel>()
+                    .Where(r => r.Id == usuario.RolId)
+                    .Get();
+                rolNombre = rolResponse.Models.FirstOrDefault()?.Nombre;
+            }
+
+            return new ProfileResponseDto
+            {
+                UserId = user.Id ?? "",
+                Email = user.Email ?? "",
+                Nombre = usuario?.Nombre ?? "",
+                Apellido = usuario?.Apellido ?? "",
+                Rol = rolNombre
+            };
+        }
+
+        public async Task<ProfileResponseDto> UpdateProfileAsync(string token, ProfileRequestDto request)
+        {
+            var user = await _supabaseClient.Auth.GetUser(token);
+
+            if (user == null)
+                throw new UnauthorizedAccessException("Token inválido");
+
+            var userId = Guid.Parse(user.Id);
+
+            // Buscar usuario en tabla usuarios
+            var usuarioResponse = await _supabaseClient
+                .From<UsuarioModel>()
+                .Where(u => u.Id == userId)
+                .Get();
+
+            var usuario = usuarioResponse.Models.FirstOrDefault();
+
+            if (usuario == null)
+            {
+                // Si no existe, crearlo
+                usuario = new UsuarioModel
+                {
+                    Id = userId,
+                    Email = user.Email ?? "",
+                    Nombre = request.Nombre,
+                    Apellido = request.Apellido,
+                    Estado = "activo"
+                };
+                await _supabaseClient.From<UsuarioModel>().Insert(usuario);
+            }
+            else
+            {
+                // Actualizar nombre y apellido
+                usuario.Nombre = request.Nombre;
+                usuario.Apellido = request.Apellido;
+                await _supabaseClient.From<UsuarioModel>().Update(usuario);
+            }
+
+            // Buscar el nombre del rol para la respuesta
+            string? rolNombre = null;
+            if (usuario?.RolId != null)
+            {
+                var rolResponse = await _supabaseClient
+                    .From<RolModel>()
+                    .Where(r => r.Id == usuario.RolId)
+                    .Get();
+                rolNombre = rolResponse.Models.FirstOrDefault()?.Nombre;
+            }
+
+            return new ProfileResponseDto
+            {
+                UserId = user.Id ?? "",
+                Email = user.Email ?? "",
+                Nombre = request.Nombre,
+                Apellido = request.Apellido,
+                Rol = rolNombre
+            };
+        }
     }
 }

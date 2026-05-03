@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router'
+import { RequireRole } from '@/components/auth/RequireRole'
 
 // Layouts
 import { PublicLayout } from '@/layouts/public-layout'
@@ -10,6 +11,7 @@ import { SysadminLayout } from '@/layouts/sysadmin-layout'
 import { LandingPage } from '@/pages/landing'
 import { LoginPage } from '@/pages/login'
 import { RegistroPage } from '@/pages/registro'
+import { PerfilPage } from '@/pages/perfil'
 
 // Cliente pages
 import { DashboardCliente } from '@/pages/cliente/dashboard'
@@ -42,64 +44,77 @@ export const router = createBrowserRouter([
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <LoginPage /> },
       { path: '/registro', element: <RegistroPage /> },
+      { path: '/perfil', element: <PerfilPage /> },
     ],
   },
 
   // ─── Cliente ───
   {
-    path: '/cliente',
-    element: <ClienteLayout />,
+    element: <RequireRole allowedRoles={['cliente', 'sysadmin']} />,
     children: [
-      { index: true, element: <Navigate to="dashboard" replace /> },
-      { path: 'dashboard', element: <DashboardCliente /> },
-      { path: 'pagos-pendientes', element: <PagosPendientes /> },
-      { path: 'vehiculos', element: <Vehiculos /> },
-      { path: 'metodos-pago', element: <MetodosPago /> },
-      { path: 'historial', element: <Historial /> },
-      { path: 'pqr', element: <Pqr /> },
+      {
+        path: '/cliente',
+        element: <ClienteLayout />,
+        children: [
+          { index: true, element: <Navigate to="dashboard" replace /> },
+          { path: 'dashboard', element: <DashboardCliente /> },
+          { path: 'pagos-pendientes', element: <PagosPendientes /> },
+          { path: 'vehiculos', element: <Vehiculos /> },
+          { path: 'metodos-pago', element: <MetodosPago /> },
+          { path: 'historial', element: <Historial /> },
+          { path: 'pqr', element: <Pqr /> },
+        ],
+      },
     ],
   },
 
   // ─── Operador ───
   {
-    path: '/operador',
-    element: <OperadorLayout />,
+    element: <RequireRole allowedRoles={['operador', 'sysadmin']} />,
     children: [
-      { index: true, element: <Navigate to="monitoreo-vivo" replace /> },
-      { path: 'monitoreo-vivo', element: <MonitoreoVivo /> },
-      { path: 'transacciones', element: <Transacciones /> },
-      { path: 'infracciones', element: <Infracciones /> },
-      { path: 'reportes', element: <Reportes /> },
-      { path: 'tarifas', element: <Tarifas /> },
-      { path: 'hardware', element: <Hardware /> },
+      {
+        path: '/operador',
+        element: <OperadorLayout />,
+        children: [
+          { index: true, element: <Navigate to="monitoreo-vivo" replace /> },
+          { path: 'monitoreo-vivo', element: <MonitoreoVivo /> },
+          { path: 'transacciones', element: <Transacciones /> },
+          { path: 'infracciones', element: <Infracciones /> },
+          { path: 'reportes', element: <Reportes /> },
+          { path: 'tarifas', element: <Tarifas /> },
+          { path: 'hardware', element: <Hardware /> },
+        ],
+      },
     ],
   },
 
-  // ─── SuperAdmin (acceso unificado a todo) ───
+  // ─── SuperAdmin (solo rol sysadmin) ───
   {
-    path: '/sysadmin',
-    element: <SysadminLayout />,
+    element: <RequireRole allowedRoles={['sysadmin']} />,
     children: [
-      { index: true, element: <Navigate to="usuarios-staff" replace /> },
-      // Propias del sysadmin
-      { path: 'usuarios-staff', element: <UsuariosStaff /> },
-      { path: 'integraciones', element: <Integraciones /> },
-      { path: 'auditoria', element: <Auditoria /> },
-      { path: 'parametros', element: <Parametros /> },
-      // Páginas de operador montadas dentro del layout sysadmin
-      { path: 'monitoreo-vivo', element: <MonitoreoVivo /> },
-      { path: 'transacciones', element: <Transacciones /> },
-      { path: 'infracciones', element: <Infracciones /> },
-      { path: 'reportes', element: <Reportes /> },
-      { path: 'tarifas', element: <Tarifas /> },
-      { path: 'hardware', element: <Hardware /> },
-      // Páginas de cliente montadas dentro del layout sysadmin
-      { path: 'dashboard-cliente', element: <DashboardCliente /> },
-      { path: 'pagos-pendientes', element: <PagosPendientes /> },
-      { path: 'vehiculos', element: <Vehiculos /> },
-      { path: 'metodos-pago', element: <MetodosPago /> },
-      { path: 'historial', element: <Historial /> },
-      { path: 'pqr', element: <Pqr /> },
+      {
+        path: '/sysadmin',
+        element: <SysadminLayout />,
+        children: [
+          { index: true, element: <Navigate to="usuarios-staff" replace /> },
+          { path: 'usuarios-staff', element: <UsuariosStaff /> },
+          { path: 'integraciones', element: <Integraciones /> },
+          { path: 'auditoria', element: <Auditoria /> },
+          { path: 'parametros', element: <Parametros /> },
+          { path: 'monitoreo-vivo', element: <MonitoreoVivo /> },
+          { path: 'transacciones', element: <Transacciones /> },
+          { path: 'infracciones', element: <Infracciones /> },
+          { path: 'reportes', element: <Reportes /> },
+          { path: 'tarifas', element: <Tarifas /> },
+          { path: 'hardware', element: <Hardware /> },
+          { path: 'dashboard-cliente', element: <DashboardCliente /> },
+          { path: 'pagos-pendientes', element: <PagosPendientes /> },
+          { path: 'vehiculos', element: <Vehiculos /> },
+          { path: 'metodos-pago', element: <MetodosPago /> },
+          { path: 'historial', element: <Historial /> },
+          { path: 'pqr', element: <Pqr /> },
+        ],
+      },
     ],
   },
 ])

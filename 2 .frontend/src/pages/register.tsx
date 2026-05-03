@@ -53,6 +53,7 @@ export function Register() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -64,18 +65,26 @@ export function Register() {
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
+    e.preventDefault()
+    setError(null)
+    setLoading(true)
 
     try {
-      await authService.register(email, password);
-      // Después de registrar, ir al login
-      navigate('/login');
-    } catch (err: any) {
-      setError(err.message || 'Error al registrar la cuenta.');
+      const response = await authService.register(email, password)
+      // Guardar token y redirigir al inicio
+      if (response.token) {
+        localStorage.setItem('auth_token', response.token)
+        localStorage.setItem('user_id', response.userId)
+        localStorage.setItem('user_email', response.email)
+        if (response.rol) localStorage.setItem('user_rol', response.rol)
+        window.location.href = '/'
+      } else {
+        setSuccess(true)
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al registrar')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
   };
 
@@ -167,7 +176,38 @@ export function Register() {
         </div>
 
         <div className="w-full max-w-sm mx-auto mt-12 lg:mt-0">
-          <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
+          {success ? (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="text-center"
+            >
+              <div className="flex justify-center mb-6">
+                <div className="size-16 bg-green-500/10 rounded-full flex items-center justify-center">
+                  <svg className="size-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+              </div>
+              <h2 className="text-2xl font-bold mb-3">¡Cuenta creada exitosamente!</h2>
+              <p className="text-muted-foreground mb-6">
+                Hemos enviado un correo de confirmación a <strong>{email}</strong>.<br />
+                Revisa tu bandeja de entrada y sigue las instrucciones para activar tu cuenta.
+              </p>
+              <div className="bg-muted/50 p-4 rounded-sm mb-6 text-sm text-muted-foreground">
+                <p className="font-medium text-foreground mb-1">¿No recibiste el correo?</p>
+                <p>Revisa tu carpeta de spam o correos no deseados.</p>
+              </div>
+              <Button
+                onClick={() => navigate('/login')}
+                className="w-full h-11 font-semibold"
+              >
+                Ir al inicio de sesión
+              </Button>
+            </motion.div>
+          ) : (
+            <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
             <motion.div
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
@@ -244,6 +284,7 @@ export function Register() {
               </p>
             </motion.div>
           </form>
+          )}
         </div>
       </motion.div>
 

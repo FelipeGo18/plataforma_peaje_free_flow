@@ -1,6 +1,7 @@
 // FreeFlow.Infrastructure/Services/StaffService.cs
 using FreeFlow.Core.DTOs.Staff;
 using FreeFlow.Core.Interfaces;
+using FreeFlow.Infrastructure.Models.Staff;
 
 namespace FreeFlow.Infrastructure.Services
 {

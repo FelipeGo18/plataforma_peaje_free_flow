@@ -2,6 +2,14 @@ import axios from "axios";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5087/api";
 
+export interface ProfileResponseDto {
+  userId: string;
+  email: string;
+  nombre: string;
+  apellido: string;
+  rol?: string;
+}
+
 /** Convierte códigos de error del backend/Supabase a mensajes amigables en español */
 function mensajeAmigable(error: unknown): string {
   if (!axios.isAxiosError(error) || !error.response) {
@@ -29,6 +37,9 @@ function mensajeAmigable(error: unknown): string {
     return ERRORES[errorCode];
   }
 
+  // Si el backend envió un mensaje explícito, usarlo directamente
+  if (data?.message) return data.message;
+
   // Fallback por código HTTP
   if (status === 400) return "Los datos ingresados no son válidos. Revísalos e intenta de nuevo.";
   if (status === 401) return "No tienes autorización. Verifica tus credenciales.";
@@ -36,17 +47,19 @@ function mensajeAmigable(error: unknown): string {
   if (status === 404) return "Servicio no encontrado. Contacta al administrador.";
   if (status >= 500) return "Error en el servidor. Intenta más tarde.";
 
-  return data?.message || "Ocurrió un error inesperado.";
+  return "Ocurrió un error inesperado.";
 }
 
 export const authService = {
   login: async (email: string, password: string) => {
     try {
       const response = await axios.post(`${API_URL}/auth/login`, { email, password });
-      if (response.data?.token) {
-        localStorage.setItem("auth_token", response.data.token);
-      }
-      return response.data;
+      const data = response.data;
+      if (data?.token)   localStorage.setItem("auth_token", data.token);
+      if (data?.userId)  localStorage.setItem("user_id", data.userId);
+      if (data?.email)   localStorage.setItem("user_email", data.email);
+      if (data?.rol)     localStorage.setItem("user_rol", data.rol);
+      return data;
     } catch (error) {
       throw new Error(mensajeAmigable(error));
     }
@@ -54,22 +67,73 @@ export const authService = {
 
   register: async (email: string, password: string) => {
     try {
+      console.log('Enviando registro:', { email, password });
       const response = await axios.post(`${API_URL}/auth/register`, { email, password });
-      if (response.data?.token) {
-        localStorage.setItem("auth_token", response.data.token);
-      }
+      console.log('Respuesta del backend:', response.data);
+      // No guardamos token aquí porque el usuario debe confirmar su correo primero
       return response.data;
     } catch (error) {
+      console.error('Error en registro:', error);
       throw new Error(mensajeAmigable(error));
     }
   },
 
   logout: () => {
-    localStorage.removeItem("auth_token");
+    ["auth_token", "user_id", "user_email", "user_rol"].forEach(k =>
+      localStorage.removeItem(k)
+    );
     window.location.href = "/login";
   },
 
-  getToken: () => {
-    return localStorage.getItem("auth_token");
+  getToken: () => localStorage.getItem("auth_token"),
+
+  getRol: () => localStorage.getItem("user_rol"),
+
+  isAuthenticated: () => !!localStorage.getItem("auth_token"),
+
+  getProfile: async (): Promise<ProfileResponseDto> => {
+    const token = localStorage.getItem("auth_token");
+    if (!token) throw new Error("No hay sesión activa. Por favor inicia sesión.");
+
+    try {
+      const response = await axios.get(`${API_URL}/auth/perfil`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      return response.data;
+    } catch (error: any) {
+      // Si es error de conexión, dar mensaje más específico
+      if (!error.response && error.request) {
+        throw new Error("No se pudo conectar con el servidor. Verifica que el backend esté corriendo en http://localhost:5087");
+      }
+      throw new Error(mensajeAmigable(error));
+    }
+  },
+
+  updateProfile: async (nombre: string, apellido: string) => {
+    const token = localStorage.getItem("auth_token");
+    if (!token) throw new Error("No hay sesión activa. Por favor inicia sesión.");
+
+    try {
+      const response = await axios.put(`${API_URL}/auth/perfil`,
+        { nombre, apellido },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return response.data;
+    } catch (error: any) {
+      if (!error.response && error.request) {
+        throw new Error("No se pudo conectar con el servidor. Verifica que el backend esté corriendo.");
+      }
+      throw new Error(mensajeAmigable(error));
+    }
+  },
+
+  /** Devuelve la ruta home según el rol del usuario */
+  getRedirectByRol: (rol: string | null): string => {
+    switch (rol) {
+      case "sysadmin":  return "/sysadmin";
+      case "operador":  return "/operador";
+      case "cliente":   return "/";
+      default:          return "/";
+    }
   },
 };
