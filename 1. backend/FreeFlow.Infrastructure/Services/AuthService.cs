@@ -208,7 +208,7 @@ namespace FreeFlow.Infrastructure.Services
             // Buscar en tabla usuarios para obtener nombre, apellido y rol
             var usuarioResponse = await _supabaseClient
                 .From<UsuarioModel>()
-                .Where(u => u.Id == Guid.Parse(user.Id))
+                .Filter("id", Supabase.Postgrest.Constants.Operator.Equals, user.Id)
                 .Get();
 
             var usuario = usuarioResponse.Models.FirstOrDefault();
@@ -219,7 +219,7 @@ namespace FreeFlow.Infrastructure.Services
             {
                 var rolResponse = await _supabaseClient
                     .From<RolModel>()
-                    .Where(r => r.Id == usuario.RolId)
+                    .Filter("id", Supabase.Postgrest.Constants.Operator.Equals, usuario.RolId.ToString()!)
                     .Get();
                 rolNombre = rolResponse.Models.FirstOrDefault()?.Nombre;
             }
@@ -246,7 +246,7 @@ namespace FreeFlow.Infrastructure.Services
             // Buscar usuario en tabla usuarios
             var usuarioResponse = await _supabaseClient
                 .From<UsuarioModel>()
-                .Where(u => u.Id == userId)
+                .Filter("id", Supabase.Postgrest.Constants.Operator.Equals, userId.ToString())
                 .Get();
 
             var usuario = usuarioResponse.Models.FirstOrDefault();
@@ -278,7 +278,7 @@ namespace FreeFlow.Infrastructure.Services
             {
                 var rolResponse = await _supabaseClient
                     .From<RolModel>()
-                    .Where(r => r.Id == usuario.RolId)
+                    .Filter("id", Supabase.Postgrest.Constants.Operator.Equals, usuario.RolId.ToString()!)
                     .Get();
                 rolNombre = rolResponse.Models.FirstOrDefault()?.Nombre;
             }
