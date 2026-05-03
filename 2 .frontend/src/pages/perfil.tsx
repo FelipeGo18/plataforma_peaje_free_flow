@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { authService } from '@/lib/auth'
 import type { ProfileResponseDto } from '@/lib/auth'
-import { User, Mail, Shield, LogOut, ArrowLeft, Save, Loader2 } from 'lucide-react'
+import { User, Mail, Shield, LogOut, Save, Loader2 } from 'lucide-react'
 
 const ROLES: Record<string, string> = {
   cliente: 'Cliente',
@@ -19,6 +19,7 @@ export function PerfilPage() {
   const [perfil, setPerfil] = useState<ProfileResponseDto | null>(null)
   const [nombre, setNombre] = useState('')
   const [apellido, setApellido] = useState('')
+  const rol = perfil?.rol || localStorage.getItem('user_rol') || ''
 
   useEffect(() => {
     // Verificar si hay sesión activa
@@ -36,7 +37,9 @@ export function PerfilPage() {
         
         // Guardar en localStorage para persistencia
         if (data.nombre) localStorage.setItem('user_nombre', data.nombre)
+        else localStorage.removeItem('user_nombre')
         if (data.apellido) localStorage.setItem('user_apellido', data.apellido)
+        else localStorage.removeItem('user_apellido')
       } catch (err: any) {
         // Si el error es de autenticación, redirigir al login
         if (err.message.includes('sesión') || err.message.includes('autorización')) {
@@ -81,89 +84,74 @@ export function PerfilPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-2xl mx-auto px-4 py-12">
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors"
-        >
-          <ArrowLeft className="size-4" />
-          Volver
-        </button>
+    <div className="flex flex-col gap-6 w-full max-w-4xl mx-auto">
+      <div className="text-center">
+        <h1 className="text-2xl font-bold tracking-tight">Mi Perfil</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Consulta y actualiza los datos básicos de tu cuenta.
+        </p>
+      </div>
 
-        <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden">
-          {/* Header */}
-          <div className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent px-6 py-8">
-            <div className="flex items-center gap-4">
-              <div className="size-16 rounded-full bg-primary/20 flex items-center justify-center">
-                <User className="size-8 text-primary" />
-              </div>
-              <div>
-                <h1 className="text-xl font-semibold text-foreground">Mi Perfil</h1>
-                <p className="text-sm text-muted-foreground">{ROLES[perfil?.rol ?? ''] ?? 'Usuario'}</p>
-              </div>
+      <div className="bg-card border border-border overflow-hidden">
+        <div className="border-b border-border px-6 py-6">
+          <div className="flex flex-col items-center text-center gap-3">
+            <div className="size-16 bg-primary text-primary-foreground flex items-center justify-center">
+              <User className="size-8" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Cuenta autenticada</p>
+              <h2 className="text-xl font-bold text-foreground">Datos del usuario</h2>
+              <p className="text-sm text-muted-foreground font-mono truncate">{perfil?.email}</p>
             </div>
           </div>
+        </div>
 
-          {/* Info */}
-          <div className="px-6 py-6 space-y-5">
-            {/* Email (readonly) */}
-            <div className="flex items-center gap-3">
-              <Mail className="size-5 text-muted-foreground shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted-foreground">Correo electrónico</p>
-                <p className="text-sm font-medium text-foreground truncate">{perfil?.email}</p>
+        <div className="px-6 py-6 space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="border border-border px-4 py-3">
+                <div className="flex items-start gap-3">
+                  <Mail className="size-4 text-muted-foreground mt-0.5 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Correo</p>
+                    <p className="text-sm font-mono text-foreground truncate">{perfil?.email}</p>
+                  </div>
+                </div>
               </div>
-            </div>
-
-            {/* Rol (readonly) */}
-            <div className="flex items-center gap-3">
-              <Shield className="size-5 text-muted-foreground shrink-0" />
-              <div>
-                <p className="text-xs text-muted-foreground">Rol</p>
-                <p className="text-sm font-medium text-foreground capitalize">{ROLES[perfil?.rol ?? ''] ?? 'Sin rol'}</p>
+              <div className="border border-border px-4 py-3">
+                <div className="flex items-start gap-3">
+                  <Shield className="size-4 text-muted-foreground mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Rol</p>
+                    <p className="text-sm font-bold text-foreground">{ROLES[rol] ?? (rol || 'Sin rol')}</p>
+                  </div>
+                </div>
               </div>
-            </div>
+          </div>
 
-            <hr className="border-border" />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <label className="block">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block mb-2">Nombre</span>
+              <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} className="w-full h-11 px-3 border border-border bg-background text-foreground text-sm focus:outline-none focus:border-primary transition-colors" placeholder="Tu nombre" />
+            </label>
 
-            {/* Nombre */}
-            <div>
-              <label className="text-xs text-muted-foreground block mb-1">Nombre</label>
-              <input
-                type="text"
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
-                placeholder="Tu nombre"
-              />
-            </div>
+            <label className="block">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block mb-2">Apellido</span>
+              <input type="text" value={apellido} onChange={(e) => setApellido(e.target.value)} className="w-full h-11 px-3 border border-border bg-background text-foreground text-sm focus:outline-none focus:border-primary transition-colors" placeholder="Tu apellido" />
+            </label>
+          </div>
 
-            {/* Apellido */}
-            <div>
-              <label className="text-xs text-muted-foreground block mb-1">Apellido</label>
-              <input
-                type="text"
-                value={apellido}
-                onChange={(e) => setApellido(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
-                placeholder="Tu apellido"
-              />
-            </div>
-
-            {/* Messages */}
+          <div className="space-y-4">
             {error && (
-              <p className="text-sm text-destructive">{error}</p>
+              <p className="border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
             )}
             {success && (
-              <p className="text-sm text-emerald-600">{success}</p>
+              <p className="border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">{success}</p>
             )}
 
-            {/* Save button */}
             <button
               onClick={handleSave}
               disabled={saving}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-foreground hover:opacity-90 transition-opacity text-sm font-bold disabled:opacity-50"
             >
               {saving ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -173,10 +161,9 @@ export function PerfilPage() {
               Guardar cambios
             </button>
 
-            {/* Logout */}
             <button
               onClick={() => authService.logout()}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors text-sm font-medium"
+              className="w-full flex items-center justify-center gap-2 px-6 py-3 border border-destructive/40 text-destructive hover:bg-destructive/10 transition-colors text-sm font-bold"
             >
               <LogOut className="size-4" />
               Cerrar sesión

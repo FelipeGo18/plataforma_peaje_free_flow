@@ -2,6 +2,12 @@ import axios from "axios";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5087/api";
 
+const SESSION_KEYS = ["auth_token", "user_id", "user_email", "user_rol", "user_nombre", "user_apellido"];
+
+function clearSession() {
+  SESSION_KEYS.forEach((key) => localStorage.removeItem(key));
+}
+
 export interface ProfileResponseDto {
   userId: string;
   email: string;
@@ -55,10 +61,11 @@ export const authService = {
     try {
       const response = await axios.post(`${API_URL}/auth/login`, { email, password });
       const data = response.data;
+      clearSession();
       if (data?.token)   localStorage.setItem("auth_token", data.token);
       if (data?.userId)  localStorage.setItem("user_id", data.userId);
       if (data?.email)   localStorage.setItem("user_email", data.email);
-      if (data?.rol)     localStorage.setItem("user_rol", data.rol);
+      if (data?.rol)     localStorage.setItem("user_rol", String(data.rol).toLowerCase());
       return data;
     } catch (error) {
       throw new Error(mensajeAmigable(error));
@@ -99,10 +106,11 @@ export const authService = {
         refreshToken,
       });
       const data = response.data;
+      clearSession();
       if (data?.token) localStorage.setItem("auth_token", data.token);
       if (data?.userId) localStorage.setItem("user_id", data.userId);
       if (data?.email) localStorage.setItem("user_email", data.email);
-      if (data?.rol) localStorage.setItem("user_rol", data.rol);
+      if (data?.rol) localStorage.setItem("user_rol", String(data.rol).toLowerCase());
       return data;
     } catch (error) {
       throw new Error(mensajeAmigable(error));
@@ -110,9 +118,7 @@ export const authService = {
   },
 
   logout: () => {
-    ["auth_token", "user_id", "user_email", "user_rol"].forEach(k =>
-      localStorage.removeItem(k)
-    );
+    clearSession();
     window.location.href = "/login";
   },
 
@@ -160,10 +166,10 @@ export const authService = {
 
   /** Devuelve la ruta home según el rol del usuario */
   getRedirectByRol: (rol: string | null): string => {
-    switch (rol) {
+    switch (rol?.toLowerCase()) {
       case "sysadmin":  return "/sysadmin";
       case "operador":  return "/operador";
-      case "cliente":   return "/";
+      case "cliente":   return "/cliente";
       default:          return "/";
     }
   },
