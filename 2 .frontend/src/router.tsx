@@ -12,6 +12,7 @@ import { LandingPage } from '@/pages/landing'
 import { LoginPage } from '@/pages/login'
 import { RegistroPage } from '@/pages/registro'
 import { PerfilPage } from '@/pages/perfil'
+import { AuthCallbackPage } from '@/pages/auth-callback'
 
 // Cliente pages
 import { DashboardCliente } from '@/pages/cliente/dashboard'
@@ -43,6 +44,7 @@ export const router = createBrowserRouter([
       { path: '/', element: <LandingPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <LoginPage /> },
+      { path: '/auth/callback', element: <AuthCallbackPage /> },
       { path: '/registro', element: <RegistroPage /> },
       { path: '/perfil', element: <PerfilPage /> },
     ],

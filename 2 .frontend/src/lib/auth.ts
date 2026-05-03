@@ -78,6 +78,37 @@ export const authService = {
     }
   },
 
+  oauthLogin: async (provider: string) => {
+    try {
+      const response = await axios.post(`${API_URL}/auth/oauth/login`, {
+        provider,
+        redirectTo: `${window.location.origin}/auth/callback`,
+      });
+      const url = response.data?.message;
+      if (!url) throw new Error("No se pudo iniciar sesión con Google.");
+      window.location.href = url;
+    } catch (error) {
+      throw new Error(mensajeAmigable(error));
+    }
+  },
+
+  oauthCallback: async (accessToken: string, refreshToken?: string | null) => {
+    try {
+      const response = await axios.post(`${API_URL}/auth/oauth/callback`, {
+        accessToken,
+        refreshToken,
+      });
+      const data = response.data;
+      if (data?.token) localStorage.setItem("auth_token", data.token);
+      if (data?.userId) localStorage.setItem("user_id", data.userId);
+      if (data?.email) localStorage.setItem("user_email", data.email);
+      if (data?.rol) localStorage.setItem("user_rol", data.rol);
+      return data;
+    } catch (error) {
+      throw new Error(mensajeAmigable(error));
+    }
+  },
+
   logout: () => {
     ["auth_token", "user_id", "user_email", "user_rol"].forEach(k =>
       localStorage.removeItem(k)
