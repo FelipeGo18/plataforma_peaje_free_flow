@@ -38,6 +38,7 @@ namespace FreeFlow.Infrastructure.Services
                     .From<RolModel>()
                     .Filter("id", Supabase.Postgrest.Constants.Operator.Equals, usuario.RolId.ToString()!)
                     .Get();
+                
                 rolNombre = rolResponse.Models.FirstOrDefault()?.Nombre;
             }
 
@@ -225,9 +226,26 @@ namespace FreeFlow.Infrastructure.Services
             {
                 var usuario = usuarioResponse.Models.First();
                 usuario.Email = user.Email ?? usuario.Email;
-                usuario.RolId = rolId ?? usuario.RolId;
+                // Mantener el rol actual si ya existe
                 usuario.Estado = "activo";
                 await _supabaseClient.From<UsuarioModel>().Update(usuario);
+            }
+
+            // Buscar el rol real para devolverlo
+            var finalUsuarioResponse = await _supabaseClient
+                .From<UsuarioModel>()
+                .Filter("id", Supabase.Postgrest.Constants.Operator.Equals, userId.ToString())
+                .Get();
+            var finalUsuario = finalUsuarioResponse.Models.FirstOrDefault();
+            
+            string? rolNombre = null;
+            if (finalUsuario?.RolId != null)
+            {
+                var finalRolResponse = await _supabaseClient
+                    .From<RolModel>()
+                    .Filter("id", Supabase.Postgrest.Constants.Operator.Equals, finalUsuario.RolId.ToString()!)
+                    .Get();
+                rolNombre = finalRolResponse.Models.FirstOrDefault()?.Nombre;
             }
 
             return new AuthResponseDto
@@ -235,7 +253,7 @@ namespace FreeFlow.Infrastructure.Services
                 Token = accessToken,
                 UserId = user.Id ?? "",
                 Email = user.Email ?? "",
-                Rol = "cliente",
+                Rol = rolNombre,
                 Message = "Autenticación OAuth exitosa"
             };
         }

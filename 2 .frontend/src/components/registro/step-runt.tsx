@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { VehiclePlateBadge } from '@/components/ui/vehicle-plate';
 import { ArrowRight, ArrowLeft, Loader2, CheckCircle2, XCircle, ShieldCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn } from '@/lib/utils';
 
 interface Props {
   data: RegistroData;

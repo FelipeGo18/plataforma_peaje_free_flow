@@ -5,7 +5,6 @@ import { VehiclePlateBadge } from '@/components/ui/vehicle-plate';
 import { Separator } from '@/components/ui/separator';
 import { ArrowLeft, Loader2, CheckCircle2, User, Car, CreditCard, Shield } from 'lucide-react';
 import { motion } from 'motion/react';
-import { cn } from '@/lib/utils';
 
 interface Props {
   data: RegistroData;

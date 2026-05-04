@@ -17,6 +17,8 @@ namespace FreeFlow.Infrastructure.Services
         public async Task<List<StaffUserDto>> GetUsuariosAsync()
         {
             var response = await _supabaseClient.From<UsuarioModel>().Get();
+            var rolesResponse = await _supabaseClient.From<RolModel>().Get();
+            var rolesById = rolesResponse.Models.ToDictionary(r => r.Id, r => r.Nombre);
 
             return response.Models.Select(u => new StaffUserDto
             {
@@ -24,6 +26,8 @@ namespace FreeFlow.Infrastructure.Services
                 Nombre        = u.Nombre ?? "",
                 Apellido      = u.Apellido ?? "",
                 Email         = u.Email,
+                RolId         = u.RolId,
+                Rol           = u.RolId != null && rolesById.TryGetValue(u.RolId.Value, out var rolNombre) ? rolNombre.ToLowerInvariant() : "",
                 Estado        = u.Estado,
                 FechaCreacion = u.FechaCreacion
             }).ToList();
@@ -38,12 +42,25 @@ namespace FreeFlow.Infrastructure.Services
 
             if (usuario == null) return null;
 
+            string rolNombre = "";
+            if (usuario.RolId != null)
+            {
+                var rolResponse = await _supabaseClient
+                    .From<RolModel>()
+                    .Where(r => r.Id == usuario.RolId.Value)
+                    .Get();
+
+                rolNombre = rolResponse.Models.FirstOrDefault()?.Nombre.ToLowerInvariant() ?? "";
+            }
+
             return new StaffUserDto
             {
                 Id            = usuario.Id,
                 Nombre        = usuario.Nombre ?? "",
                 Apellido      = usuario.Apellido ?? "",
                 Email         = usuario.Email,
+                RolId         = usuario.RolId,
+                Rol           = rolNombre,
                 Estado        = usuario.Estado,
                 FechaCreacion = usuario.FechaCreacion
             };
@@ -51,8 +68,15 @@ namespace FreeFlow.Infrastructure.Services
 
         public async Task<Guid> CreateUsuarioAsync(CreateStaffUserDto request)
         {
+            var session = await _supabaseClient.Auth.SignUp(request.Email, request.Password);
+
+            if (session?.User?.Id == null)
+                throw new Exception("No se pudo crear la cuenta de autenticación del usuario");
+
+            var userId = Guid.Parse(session.User.Id);
             var nuevoUsuario = new UsuarioModel
             {
+                Id       = userId,
                 Nombre   = request.Nombre,
                 Apellido = request.Apellido,
                 Email    = request.Email,
@@ -60,31 +84,49 @@ namespace FreeFlow.Infrastructure.Services
                 Estado   = "activo"
             };
 
-            var response = await _supabaseClient.From<UsuarioModel>().Insert(nuevoUsuario);
-            var creado = response.Models.FirstOrDefault();
+            await _supabaseClient.From<UsuarioModel>().Insert(nuevoUsuario);
 
-            return creado?.Id ?? Guid.Empty;
+            return userId;
         }
 
-        public async Task<bool> UpdateUsuarioAsync(Guid id, UpdateStaffDto request)
+        public async Task<bool> UpdateUsuarioAsync(Guid id, UpdateStaffDto request, string adminToken = "")
         {
+            // Autenticar con el token del admin para satisfacer RLS
+            if (!string.IsNullOrWhiteSpace(adminToken))
+            {
+                var cleanToken = adminToken.Replace("Bearer ", "").Trim();
+                if (!string.IsNullOrEmpty(cleanToken))
+                {
+                    await _supabaseClient.Auth.GetUser(cleanToken);
+                }
+            }
+
             var usuario = await _supabaseClient
                 .From<UsuarioModel>()
                 .Where(u => u.Id == id)
                 .Single();
 
-            if (usuario == null) return false;
+            if (usuario == null)
+                return false;
 
             if (request.Nombre   != null) usuario.Nombre   = request.Nombre;
             if (request.Apellido != null) usuario.Apellido = request.Apellido;
             if (request.RolId    != null) usuario.RolId    = request.RolId;
+            if (request.Estado   != null) usuario.Estado   = request.Estado;
 
             await _supabaseClient.From<UsuarioModel>().Update(usuario);
             return true;
         }
 
-        public async Task<bool> BloquearUsuarioAsync(Guid id)
+        public async Task<bool> BloquearUsuarioAsync(Guid id, string adminToken = "")
         {
+            if (!string.IsNullOrWhiteSpace(adminToken))
+            {
+                var cleanToken = adminToken.Replace("Bearer ", "").Trim();
+                if (!string.IsNullOrEmpty(cleanToken))
+                    await _supabaseClient.Auth.GetUser(cleanToken);
+            }
+
             var usuario = await _supabaseClient
                 .From<UsuarioModel>()
                 .Where(u => u.Id == id)
@@ -97,8 +139,15 @@ namespace FreeFlow.Infrastructure.Services
             return true;
         }
 
-        public async Task<bool> DesbloquearUsuarioAsync(Guid id)
+        public async Task<bool> DesbloquearUsuarioAsync(Guid id, string adminToken = "")
         {
+            if (!string.IsNullOrWhiteSpace(adminToken))
+            {
+                var cleanToken = adminToken.Replace("Bearer ", "").Trim();
+                if (!string.IsNullOrEmpty(cleanToken))
+                    await _supabaseClient.Auth.GetUser(cleanToken);
+            }
+
             var usuario = await _supabaseClient
                 .From<UsuarioModel>()
                 .Where(u => u.Id == id)
@@ -111,8 +160,15 @@ namespace FreeFlow.Infrastructure.Services
             return true;
         }
 
-        public async Task<bool> DeleteUsuarioAsync(Guid id)
+        public async Task<bool> DeleteUsuarioAsync(Guid id, string adminToken = "")
         {
+            if (!string.IsNullOrWhiteSpace(adminToken))
+            {
+                var cleanToken = adminToken.Replace("Bearer ", "").Trim();
+                if (!string.IsNullOrEmpty(cleanToken))
+                    await _supabaseClient.Auth.GetUser(cleanToken);
+            }
+
             await _supabaseClient
                 .From<UsuarioModel>()
                 .Where(u => u.Id == id)
