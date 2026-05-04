@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { 
-  Plus, 
   Search, 
   UserPlus, 
   Shield, 
@@ -24,21 +23,53 @@ import {
   DialogFooter
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { staffService, type StaffUser } from '@/lib/staff';
+import { staffService, type StaffRole, type StaffRoleName, type StaffUser } from '@/lib/staff';
 import { motion, AnimatePresence } from 'framer-motion';
+
+const ALLOWED_ROLES: StaffRoleName[] = ['admin', 'sysadmin', 'operador', 'cliente'];
+const ROLE_LABELS: Record<StaffRoleName, string> = {
+  admin: 'Admin',
+  sysadmin: 'Sysadmin',
+  operador: 'Operador',
+  cliente: 'Cliente',
+};
 
 export function UsuariosStaff() {
   const [users, setUsers] = useState<StaffUser[]>([]);
+  const [roles, setRoles] = useState<StaffRole[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<Partial<StaffUser>>({});
+  const [newUserPassword, setNewUserPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     fetchUsers();
+    fetchRoles();
   }, []);
+
+  const validRoles = roles.filter((role) =>
+    ALLOWED_ROLES.includes(role.nombre.toLowerCase() as StaffRoleName)
+  );
+
+  const defaultRolId = validRoles.find((role) => role.nombre.toLowerCase() === 'operador')?.id ?? validRoles[0]?.id ?? '';
+  const getRoleLabel = (rol?: string, rolId?: string) => {
+    if (rol) {
+      const normalized = rol.toLowerCase() as StaffRoleName | undefined;
+      if (normalized && ROLE_LABELS[normalized]) return ROLE_LABELS[normalized];
+    }
+    if (rolId) {
+      const role = roles.find((r) => r.id === rolId);
+      if (role) {
+        const normalized = role.nombre.toLowerCase() as StaffRoleName | undefined;
+        if (normalized && ROLE_LABELS[normalized]) return ROLE_LABELS[normalized];
+        return role.nombre;
+      }
+    }
+    return 'Sin rol';
+  };
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -52,19 +83,30 @@ export function UsuariosStaff() {
     }
   };
 
+  const fetchRoles = async () => {
+    try {
+      const data = await staffService.getRoles();
+      setRoles(data);
+    } catch (error) {
+      console.error('Error al cargar roles:', error);
+    }
+  };
+
   const handleAddUser = async () => {
-    if (!currentUser.nombre || !currentUser.email) return;
+    if (!currentUser.nombre || !currentUser.email || !currentUser.rolId || !newUserPassword) return;
     
     setIsSubmitting(true);
     try {
       await staffService.createUser({
         nombre: currentUser.nombre,
+        apellido: currentUser.apellido || '',
         email: currentUser.email,
-        rol: currentUser.rol || 'operador',
-        estado: 'activo'
+        password: newUserPassword,
+        rolId: currentUser.rolId,
       });
       setIsAddDialogOpen(false);
       setCurrentUser({});
+      setNewUserPassword('');
       fetchUsers();
     } catch (error) {
       console.error('Error al crear usuario:', error);
@@ -76,13 +118,16 @@ export function UsuariosStaff() {
   const handleUpdateUser = async () => {
     if (!currentUser.id) return;
 
+    const payload = {
+      nombre: currentUser.nombre,
+      apellido: currentUser.apellido,
+      rolId: currentUser.rolId,
+      estado: currentUser.estado
+    };
+
     setIsSubmitting(true);
     try {
-      await staffService.updateUser(currentUser.id, {
-        nombre: currentUser.nombre,
-        rol: currentUser.rol,
-        estado: currentUser.estado
-      });
+      await staffService.updateUser(currentUser.id, payload);
       setIsEditDialogOpen(false);
       setCurrentUser({});
       fetchUsers();
@@ -116,7 +161,7 @@ export function UsuariosStaff() {
           <h1 className="text-2xl font-bold tracking-tight">Usuarios Staff</h1>
           <p className="text-muted-foreground">Gestiona los accesos de administradores y operadores del sistema.</p>
         </div>
-        <Button onClick={() => { setCurrentUser({}); setIsAddDialogOpen(true); }}>
+        <Button onClick={() => { setCurrentUser({ rolId: defaultRolId }); setNewUserPassword(''); setIsAddDialogOpen(true); }}>
           <UserPlus className="mr-2 h-4 w-4" />
           Nuevo Usuario
         </Button>
@@ -195,7 +240,7 @@ export function UsuariosStaff() {
                           ) : (
                             <User className="h-4 w-4 text-muted-foreground" />
                           )}
-                          <span className="capitalize">{user.rol}</span>
+                          <span>{getRoleLabel(user.rol, user.rolId)}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4">
@@ -265,16 +310,27 @@ export function UsuariosStaff() {
               />
             </div>
             <div className="grid gap-2">
+              <Label htmlFor="password">Contraseña temporal</Label>
+              <Input 
+                id="password" 
+                type="password" 
+                placeholder="Mínimo 6 caracteres" 
+                value={newUserPassword}
+                onChange={(e) => setNewUserPassword(e.target.value)}
+              />
+            </div>
+            <div className="grid gap-2">
               <Label htmlFor="role">Rol</Label>
               <select 
                 id="role"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                value={currentUser.rol || 'operador'}
-                onChange={(e) => setCurrentUser({...currentUser, rol: e.target.value as any})}
+                value={currentUser.rolId || defaultRolId}
+                onChange={(e) => setCurrentUser({...currentUser, rolId: e.target.value})}
               >
-                <option value="operador">Operador</option>
-                <option value="tecnico">Técnico</option>
-                <option value="admin">Administrador</option>
+                {validRoles.map((role) => {
+                  const roleName = role.nombre.toLowerCase() as StaffRoleName;
+                  return <option key={role.id} value={role.id}>{ROLE_LABELS[roleName]}</option>;
+                })}
               </select>
             </div>
           </div>
@@ -308,12 +364,13 @@ export function UsuariosStaff() {
               <select 
                 id="edit-role"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                value={currentUser.rol || 'operador'}
-                onChange={(e) => setCurrentUser({...currentUser, rol: e.target.value as any})}
+                value={currentUser.rolId || ''}
+                onChange={(e) => setCurrentUser({...currentUser, rolId: e.target.value})}
               >
-                <option value="operador">Operador</option>
-                <option value="tecnico">Técnico</option>
-                <option value="admin">Administrador</option>
+                {validRoles.map((role) => {
+                  const roleName = role.nombre.toLowerCase() as StaffRoleName;
+                  return <option key={role.id} value={role.id}>{ROLE_LABELS[roleName]}</option>;
+                })}
               </select>
             </div>
             <div className="grid gap-2">

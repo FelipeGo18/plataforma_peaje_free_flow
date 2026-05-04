@@ -37,7 +37,7 @@ export function MotionGrid({
       className={cn('relative overflow-hidden', className)}
       style={{ backgroundColor }}
     >
-      <style jsx>{`
+      <style>{`
         @keyframes diagonalGridMove-${id} {
           0% {
             background-position: 0 0;

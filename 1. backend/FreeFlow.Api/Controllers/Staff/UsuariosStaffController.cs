@@ -43,7 +43,8 @@ namespace FreeFlow.Api.Controllers.Staff
         [HttpPut("{id:guid}")]
         public async Task<IActionResult> UpdateUsuario(Guid id, [FromBody] UpdateStaffDto request)
         {
-            var updated = await _staffService.UpdateUsuarioAsync(id, request);
+            var token = Request.Headers["Authorization"].ToString();
+            var updated = await _staffService.UpdateUsuarioAsync(id, request, token);
 
             if (!updated)
                 return NotFound(new { message = "Usuario no encontrado" });
@@ -54,7 +55,8 @@ namespace FreeFlow.Api.Controllers.Staff
         [HttpPatch("{id:guid}/bloquear")]
         public async Task<IActionResult> BloquearUsuario(Guid id)
         {
-            var result = await _staffService.BloquearUsuarioAsync(id);
+            var token = Request.Headers["Authorization"].ToString();
+            var result = await _staffService.BloquearUsuarioAsync(id, token);
 
             if (!result)
                 return NotFound(new { message = "Usuario no encontrado" });
@@ -65,7 +67,8 @@ namespace FreeFlow.Api.Controllers.Staff
         [HttpPatch("{id:guid}/desbloquear")]
         public async Task<IActionResult> DesbloquearUsuario(Guid id)
         {
-            var result = await _staffService.DesbloquearUsuarioAsync(id);
+            var token = Request.Headers["Authorization"].ToString();
+            var result = await _staffService.DesbloquearUsuarioAsync(id, token);
 
             if (!result)
                 return NotFound(new { message = "Usuario no encontrado" });
@@ -76,7 +79,8 @@ namespace FreeFlow.Api.Controllers.Staff
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> DeleteUsuario(Guid id)
         {
-            await _staffService.DeleteUsuarioAsync(id);
+            var token = Request.Headers["Authorization"].ToString();
+            await _staffService.DeleteUsuarioAsync(id, token);
             return NoContent();
         }
     }
