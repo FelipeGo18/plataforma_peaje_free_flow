@@ -25,9 +25,10 @@ from fast_plate_ocr import LicensePlateRecognizer
 # ── Configuración ─────────────────────────────────────────────────────────────
 VIDEO_PATH   = "/home/labiot/felipe/yolo-alpr/placas_procesado_720p.mp4"
 MODEL_PATH   = "/home/labiot/felipe/yolo-alpr/entrenamiento1280x1280/runs/detect/train6/weights/best.pt"
-MEDIA_MTX_IP = "172.16.112.156"
+MEDIA_MTX_IP = "172.16.112.156" 
 CAMARA_ID    = "camara1"
 RTSP_URL     = f"rtsp://{MEDIA_MTX_IP}:8554/{CAMARA_ID}"
+MEDIAMTX_API = f"http://{MEDIA_MTX_IP}:8889/v3/paths/list"
 
 SUPABASE_URL      = "https://gwmteezsgsswercbmlji.supabase.co"
 SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd3bXRlZXpzZ3Nzd2VyY2JtbGppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcxNjIwODIsImV4cCI6MjA5MjczODA4Mn0.MnFMLhIP8FhGqR05i1Ik9uWPnTu7SwsqFgeEdW4BAF8"
@@ -119,25 +120,44 @@ def detectar_vehiculo(resultado, placa_box: tuple[int, int, int, int]) -> str | 
     return mejor_clase if menor_dist < 500 else None
 
 
-def lanzar_ffmpeg(width: int, height: int, fps: float) -> subprocess.Popen:
-    """Inicia ffmpeg leyendo frames crudos desde stdin y publicando a MediaMTX."""
+def lanzar_ffmpeg_directo() -> subprocess.Popen:
+    """Lanza ffmpeg leyendo el MP4 directamente (sin pasar por Python) en loop infinito."""
     cmd = [
-        "ffmpeg", "-y",
-        "-f", "rawvideo",
-        "-pixel_format", "bgr24",
-        "-video_size", f"{width}x{height}",
-        "-framerate", str(fps),
-        "-i", "pipe:0",          # ← frames vienen de Python (stdin)
+        "ffmpeg",
+        "-re",
+        "-stream_loop", "-1",
+        "-i", VIDEO_PATH,
         "-c:v", "libx264",
+        "-profile:v", "baseline",
         "-preset", "ultrafast",
-        "-tune", "zerolatency",
-        "-pix_fmt", "yuv420p",
         "-f", "rtsp",
         "-rtsp_transport", "tcp",
         RTSP_URL,
     ]
-    print(f"[ffmpeg] {' '.join(cmd)}")
-    return subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    print(f"[ffmpeg] Iniciando stream directo: {' '.join(cmd)}")
+    return subprocess.Popen(cmd, stderr=None)
+
+
+def hay_espectadores() -> bool:
+    """Consulta la API de MediaMTX en el PC para ver si alguien está viendo el stream."""
+    try:
+        # Usamos autenticación básica para acceder a la API del PC
+        resp = requests.get(MEDIAMTX_API, timeout=1)
+        if resp.status_code == 200:
+            data = resp.json()
+            # En esta versión de la API, buscamos la cámara en la lista de 'items'
+            for item in data.get("items", []):
+                if item.get("name") == CAMARA_ID:
+                    readers = item.get("readers", [])
+                    count = len(readers)
+                    if count > 0:
+                        print(f"[DEBUG API] Espectadores detectados: {count}")
+                    return count > 0
+        else:
+            print(f"[DEBUG API] Error {resp.status_code} al consultar API")
+    except Exception as e:
+        print(f"[DEBUG API] No se pudo conectar al PC ({MEDIA_MTX_IP}): {e}")
+    return False
 
 
 def main():
@@ -148,42 +168,41 @@ def main():
     ocr = LicensePlateRecognizer("cct-s-v2-global-model")
 
     ultimo_reporte: dict[str, float] = {}
-    ffmpeg_proc: subprocess.Popen | None = None
 
+    # ── Arrancar ffmpeg leyendo el MP4 directamente (fluido, sin Python) ──────
+    ffmpeg_proc = lanzar_ffmpeg_directo()
+
+    print("[INFO] Stream iniciado. Corriendo YOLO+OCR en paralelo...")
+
+    # ── Bucle YOLO: lee el video en loop para detección solamente ─────────────
+    clases_impresas = False
     while True:
         cap = cv2.VideoCapture(VIDEO_PATH)
         if not cap.isOpened():
-            print("[ERROR] No se pudo abrir el video.")
+            print("[ERROR] No se pudo abrir el video para YOLO.")
             break
 
-        width  = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        fps    = cap.get(cv2.CAP_PROP_FPS) or 25.0
-        frame_interval = 1.0 / fps
-
-        # Lanzar (o relanzar) ffmpeg al inicio de cada loop
-        if ffmpeg_proc is None or ffmpeg_proc.poll() is not None:
-            ffmpeg_proc = lanzar_ffmpeg(width, height, fps)
-            print(f"[INFO] ffmpeg PID={ffmpeg_proc.pid}  →  {RTSP_URL}")
-
-        print(f"[INFO] Procesando: {width}x{height} @ {fps}fps")
+        fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+        # Procesar solo 1 de cada N frames para no sobrecargar
+        YOLO_SKIP = 3  # analiza 1 frame de cada 3
+        frame_count = 0
 
         while cap.isOpened():
-            t0 = time.time()
             ret, frame = cap.read()
             if not ret:
-                break  # fin del archivo → reiniciar loop
+                break
 
-            # ── YOLO ──────────────────────────────────────────────────────────
-            resultados = model.predict(frame, verbose=False)
+            frame_count += 1
+            if frame_count % YOLO_SKIP != 0:
+                continue
+
+            resultados = model.predict(frame, verbose=False, iou=0.3, conf=0.5)
             resultado  = resultados[0]
 
-            # DEBUG (solo primer frame) — muestra las clases que detecta el modelo
-            if not hasattr(main, '_clases_impresas'):
-                main._clases_impresas = True
+            if not clases_impresas:
+                clases_impresas = True
                 clases_frame = set(resultado.names[int(b.cls[0])] for b in resultado.boxes)
-                print(f"[DEBUG] Clases detectadas en primer frame: {clases_frame}")
-                print(f"[DEBUG] Todas las clases del modelo: {list(resultado.names.values())}")
+                print(f"[DEBUG] Clases detectadas: {clases_frame}")
 
             for box in resultado.boxes:
                 clase = resultado.names[int(box.cls[0])]
@@ -193,10 +212,6 @@ def main():
                 x1, y1, x2, y2 = map(int, box.xyxy[0])
                 conf = float(box.conf[0])
 
-                # Dibujar anotación en el frame
-                cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
-
-                # ── OCR ───────────────────────────────────────────────────────
                 recorte = frame[max(0, y1-5):y2+5, max(0, x1-5):x2+5]
                 if recorte.size == 0:
                     continue
@@ -209,41 +224,23 @@ def main():
                 if len(texto) < 3:
                     continue
 
-                # Anotar placa en frame
-                cv2.putText(
-                    frame, texto,
-                    (x1, max(y1 - 8, 0)),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2,
-                )
-
-                # ── Enviar a Supabase (con cooldown) ─────────────────────────
                 ahora = time.time()
                 if ahora - ultimo_reporte.get(texto, 0) >= COOLDOWN_SEG:
                     ultimo_reporte[texto] = ahora
-                    tipo      = detectar_vehiculo(resultado, (x1, y1, x2, y2))
-                    conf_pct  = round(conf * 100, 2)
+                    tipo     = detectar_vehiculo(resultado, (x1, y1, x2, y2))
+                    conf_pct = round(conf * 100, 2)
                     print(f"[DETECCIÓN] {texto}  conf={conf_pct}%  tipo={tipo}")
                     enviar_deteccion(texto, conf_pct, tipo)
 
-            # ── Escribir frame a ffmpeg ────────────────────────────────────────
-            try:
-                ffmpeg_proc.stdin.write(frame.tobytes())
-            except BrokenPipeError:
-                print("[WARN] ffmpeg cerró el pipe — relanzando...")
-                ffmpeg_proc = lanzar_ffmpeg(width, height, fps)
-
-            # Mantener el ritmo real del video
-            elapsed = time.time() - t0
-            sleep_t = frame_interval - elapsed
-            if sleep_t > 0:
-                time.sleep(sleep_t)
+            # Rearrancar ffmpeg si murió
+            if ffmpeg_proc.poll() is not None:
+                print("[STREAM] ffmpeg murió, relanzando...")
+                ffmpeg_proc = lanzar_ffmpeg_directo()
 
         cap.release()
-        print("[INFO] Video terminado — reiniciando bucle...")
+        print("[INFO] Loop YOLO reiniciando...")
 
-    if ffmpeg_proc:
-        ffmpeg_proc.stdin.close()
-        ffmpeg_proc.wait()
+    ffmpeg_proc.terminate()
 
 
 if __name__ == "__main__":

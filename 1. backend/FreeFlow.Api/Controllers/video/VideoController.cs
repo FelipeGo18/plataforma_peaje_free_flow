@@ -73,6 +73,27 @@ namespace FreeFlow.Api.Controllers.video
             return Ok(streamsList);
         }
 
+        [HttpGet("hls/{id}/{file}")]
+        public async Task ProxyHls(string id, string file)
+        {
+            var mediaMtxUrl = _configuration["MediaMTX:Url"] ?? "http://localhost:8888";
+            var url = $"{mediaMtxUrl}/{id}/{file}";
+            try
+            {
+                var response = await _httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+                var contentType = response.Content.Headers.ContentType?.ToString() ?? "application/octet-stream";
+                Response.Headers["Access-Control-Allow-Origin"] = "*";
+                Response.Headers["Cache-Control"] = "no-cache";
+                Response.ContentType = contentType;
+                Response.StatusCode = (int)response.StatusCode;
+                await response.Content.CopyToAsync(Response.Body);
+            }
+            catch
+            {
+                Response.StatusCode = 404;
+            }
+        }
+
         [HttpGet("stream/{id}")]
         public async Task<IActionResult> GetStream(string id)
         {

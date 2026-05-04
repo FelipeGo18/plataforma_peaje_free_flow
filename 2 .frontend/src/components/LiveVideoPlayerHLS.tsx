@@ -14,8 +14,8 @@ export function LiveVideoPlayerHLS({ streamId, className = '' }: LiveVideoPlayer
   const [error, setError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
 
-  const base = import.meta.env.VITE_STREAM_BASE_URL ?? 'http://localhost:8888';
-  const hlsUrl = `${base}/${streamId}/index.m3u8`;
+  const apiBase = (import.meta.env.VITE_API_URL ?? 'http://localhost:5087/api').replace(/\/+$/, '');
+  const hlsUrl = `${apiBase}/video/hls/${streamId}/index.m3u8`;
 
   const initHls = useCallback(() => {
     const video = videoRef.current;
@@ -39,9 +39,17 @@ export function LiveVideoPlayerHLS({ streamId, className = '' }: LiveVideoPlayer
       return;
     }
 
-    const hls = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 90 });
+    const hls = new Hls({
+      enableWorker: true,
+      lowLatencyMode: true,
+      backBufferLength: 30,
+      maxBufferLength: 15,
+      liveSyncDurationCount: 3,
+      liveMaxLatencyDurationCount: 6,
+    });
     hlsRef.current = hls;
 
+    console.log('[HLS] Cargando URL:', hlsUrl);
     hls.loadSource(hlsUrl);
     hls.attachMedia(video);
 
