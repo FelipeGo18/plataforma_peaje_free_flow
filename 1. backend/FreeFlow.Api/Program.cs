@@ -1,3 +1,4 @@
+using FreeFlow.Api.Hubs;
 using FreeFlow.Core.Interfaces;
 using FreeFlow.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -11,6 +12,7 @@ builder.Services.AddControllers()
     {
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
     });
+builder.Services.AddSignalR();
 builder.Services.AddOpenApi();
 builder.Services.AddHttpClient("MediaMTX");
 
@@ -29,18 +31,25 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IStaffService, StaffService>();
 builder.Services.AddScoped<IRolesService, RolesService>();
 builder.Services.AddScoped<IDeteccionesService, DeteccionesService>();
+builder.Services.AddScoped<IVehiculosService, VehiculosService>();
+builder.Services.AddScoped<ICuentaService, CuentaService>();
+builder.Services.AddScoped<ITarifasService, TarifasService>();
+builder.Services.AddScoped<ITransitosService, TransitosService>();
+builder.Services.AddScoped<IInfraccionesService, InfraccionesService>();
 
 // Configurar autenticación JWT
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        // Usar el endpoint de Supabase para validar tokens automáticamente (soporta ECC/HS256)
+        options.Authority = supabaseUrl + "/auth/v1";
         options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidateIssuer = false,
-            ValidateAudience = false,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(supabaseKey!))
+            ValidateIssuer = true,
+            ValidIssuer = supabaseUrl + "/auth/v1",
+            ValidateAudience = true,
+            ValidAudience = "authenticated",
+            ValidateLifetime = true
         };
     });
 
@@ -71,5 +80,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<TransitosHub>(TransitosHub.HubUrl);
 
 app.Run();
