@@ -64,28 +64,45 @@ VEHICULO_CLASES = {
 }
 
 
-def enviar_deteccion(placa: str, confianza: float | None, tipo: str | None) -> None:
-    """POST a Supabase en hilo separado — nunca bloquea el loop de video."""
-    def _post():
-        try:
-            resp = requests.post(
-                f"{SUPABASE_URL}/rest/v1/detecciones",
-                headers=SUPABASE_HEADERS,
-                json={
-                    "camara_id":     CAMARA_ID,
-                    "placa":         placa,
-                    "confianza":     confianza,
-                    "tipo_vehiculo": tipo,
-                },
-                timeout=3,
-            )
-            estado = "✓" if resp.status_code in (200, 201) else f"✗ {resp.status_code}"
-            tipo_str = f" [{tipo}]" if tipo else ""
-            print(f"  → Supabase {estado}  {placa}{tipo_str}  {confianza}%")
-        except Exception as e:
-            print(f"  → Supabase ERROR: {e}")
+# Configuración del Backend
+BACKEND_URL = "http://172.16.112.156:5087/api/transitos"
+PORTICO_ID = "P-PRINCIPAL"
 
-    threading.Thread(target=_post, daemon=True).start()
+def post_to_backend(placa, confianza, tipo_vehiculo, imagen_url=None):
+    """
+    Envía la detección al backend para procesar el tránsito y cobro.
+    """
+    import uuid
+    from datetime import datetime
+    
+    payload = {
+        "transitoId": str(uuid.uuid4()),
+        "porticoId": PORTICO_ID,
+        "timestamp": datetime.utcnow().isoformat(),
+        "placa": {
+            "texto": placa,
+            "confianza": float(confianza),
+            "imagenUrl": imagen_url
+        },
+        "categoriaVehicular": tipo_vehiculo
+    }
+
+    try:
+        response = requests.post(
+            BACKEND_URL,
+            json=payload,
+            timeout=10
+        )
+        if response.status_code in [200, 201]:
+            print(f"  → Backend ✓ {placa} (Estado: {response.json().get('estado')})")
+        else:
+            print(f"  → Error Backend: {response.status_code} - {response.text}")
+    except Exception as e:
+        print(f"  → Error de conexión al Backend: {e}")
+
+# Mantengo el nombre anterior para no romper el bucle principal, pero llamo al backend
+def enviar_deteccion(placa, confianza, tipo) -> None:
+    threading.Thread(target=post_to_backend, args=(placa, confianza, tipo), daemon=True).start()
 
 
 def detectar_vehiculo(resultado, placa_box: tuple[int, int, int, int]) -> str | None:
