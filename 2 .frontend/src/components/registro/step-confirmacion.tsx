@@ -1,10 +1,13 @@
 import { useState } from 'react';
+import axios from 'axios';
 import type { RegistroData } from '@/pages/registro';
 import { Button } from '@/components/ui/button';
 import { VehiclePlateBadge } from '@/components/ui/vehicle-plate';
 import { Separator } from '@/components/ui/separator';
-import { ArrowLeft, Loader2, CheckCircle2, User, Car, CreditCard, Shield } from 'lucide-react';
+import { ArrowLeft, Loader2, CheckCircle2, User, Car, CreditCard, Shield, AlertCircle } from 'lucide-react';
 import { motion } from 'motion/react';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5087/api';
 
 interface Props {
   data: RegistroData;
@@ -15,11 +18,35 @@ interface Props {
 export function StepConfirmacion({ data, onPrev, onComplete }: Props) {
   const [accepted, setAccepted] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
 
   const handleCreate = async () => {
     setCreating(true);
-    await new Promise((r) => setTimeout(r, 2000));
-    onComplete();
+    setApiError(null);
+    try {
+      const token = localStorage.getItem('auth_token');
+      await axios.post(
+        `${API_URL}/registro/completar`,
+        {
+          tipoPersona: data.tipoPersona,
+          nombre: data.nombre,
+          documento: data.documento,
+          telefono: data.telefono,
+          vehiculos: data.vehiculos.map(v => ({
+            placa: v.placa,
+            marca: v.marca,
+            modelo: v.modelo,
+            anio: Number(v.anio),
+            categoria: v.categoria,
+          })),
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      onComplete();
+    } catch (e: any) {
+      setApiError(e?.response?.data?.message ?? 'Error al completar el registro. Intenta de nuevo.');
+      setCreating(false);
+    }
   };
 
   return (
@@ -82,6 +109,12 @@ export function StepConfirmacion({ data, onPrev, onComplete }: Props) {
           <span className="text-sm text-success font-semibold">Validación RUNT aprobada</span>
         </motion.div>
       </div>
+
+      {apiError && (
+        <div className="flex items-center gap-2 border border-destructive/50 bg-destructive/10 text-destructive px-3 py-2 text-sm">
+          <AlertCircle className="size-4 shrink-0" /> {apiError}
+        </div>
+      )}
 
       {/* Terms */}
       <label className="flex items-start gap-3 cursor-pointer group">

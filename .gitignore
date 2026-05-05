@@ -42,3 +42,11 @@ package-lock.json
 # OS
 .DS_Store
 Thumbs.db
+
+# Config files with secrets
+**/appsettings.json
+**/appsettings.*.json
+!**/appsettings.Example.json
+
+# Test files
+test_*.py

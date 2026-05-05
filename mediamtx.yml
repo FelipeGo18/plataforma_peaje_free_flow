@@ -1,7 +1,14 @@
+###############################################
+# CONFIGURACIÓN PARA EL PC (WINDOWS) - DEFINITIVA
+###############################################
+
 logLevel: info
 
-# Escucha en todas las interfaces (incluye tu WiFi)
+# API (Puerto 8889)
+api: yes
 apiAddress: 0.0.0.0:8889
+
+# CONFIGURACIÓN DE RED
 rtspAddress: 0.0.0.0:8554
 webrtcAddress: 0.0.0.0:8888
 
@@ -9,12 +16,12 @@ webrtcAddress: 0.0.0.0:8888
 webrtc: yes
 webrtcLocalUDPAddress: :8189
 
-# CORS
+# Servidor HTTP y CORS
 httpServer: yes
 httpAddress: 0.0.0.0:8888
 httpAllowOrigin: "*"
 
-# Paths de streams (vacios, esperan publisher)
+# Rutas de stream
 paths:
   camara1:
     source: publisher
