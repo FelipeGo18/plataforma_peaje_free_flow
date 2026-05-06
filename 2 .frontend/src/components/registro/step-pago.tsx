@@ -219,9 +219,11 @@ export function StepPago({ data, update, onNext, onPrev }: Props) {
                 </div>
               </div>
 
-              <Button onClick={simulatePayment} disabled={!cardValid} className="w-full h-11 font-semibold active:scale-[0.98] transition-transform">
-                Verificar Tarjeta
-              </Button>
+              <div className="flex justify-end">
+                <Button onClick={simulatePayment} disabled={!cardValid} className="px-8 h-11 text-xs font-bold uppercase tracking-wider">
+                  Verificar Tarjeta
+                </Button>
+              </div>
             </motion.div>
           )}
 
@@ -234,10 +236,10 @@ export function StepPago({ data, update, onNext, onPrev }: Props) {
           )}
 
           {payState === 'success' && (
-            <motion.div key="success" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="border border-success/20 bg-success/5 p-6 flex items-start gap-3">
-              <CheckCircle2 className="size-5 text-success shrink-0" />
+            <motion.div key="success" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="border border-primary/20 bg-primary/5 p-6 flex items-start gap-3">
+              <CheckCircle2 className="size-5 text-primary shrink-0" />
               <div>
-                <p className="text-sm font-semibold text-success">Tarjeta verificada exitosamente</p>
+                <p className="text-sm font-semibold text-primary">Tarjeta verificada exitosamente</p>
                 <p className="text-xs text-muted-foreground mt-1">
                   Terminada en {tarjeta.numero.slice(-4)} — Se realizará débito automático al cruzar el peaje
                 </p>
@@ -263,12 +265,13 @@ export function StepPago({ data, update, onNext, onPrev }: Props) {
         </div>
       )}
 
-      <div className="flex gap-3">
-        <Button variant="outline" onClick={onPrev} className="h-11 active:scale-[0.98] transition-transform">
-          <ArrowLeft className="size-4 mr-1" /> Atrás
+      <div className="flex flex-col sm:flex-row-reverse gap-3 pt-4">
+        <Button onClick={onNext} disabled={!data.pagoAprobado} className="px-8 h-11 text-xs font-bold uppercase tracking-wider transition-all hover:translate-y-[-1px]">
+          Continuar
+          <ArrowRight className="size-3.5 ml-1" />
         </Button>
-        <Button onClick={onNext} disabled={!data.pagoAprobado} className="flex-1 h-11 font-semibold active:scale-[0.98] transition-transform">
-          Continuar <ArrowRight className="size-4 ml-1" />
+        <Button variant="outline" onClick={onPrev} className="px-6 h-11 text-xs font-bold uppercase tracking-wider border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-all">
+          <ArrowLeft className="size-3.5 mr-1" /> Atrás
         </Button>
       </div>
     </div>

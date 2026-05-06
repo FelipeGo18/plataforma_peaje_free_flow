@@ -104,16 +104,17 @@ export function StepConfirmacion({ data, onPrev, onComplete }: Props) {
         </motion.div>
 
         {/* RUNT */}
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="border border-success/20 bg-success/5 p-4 flex items-center gap-2">
-          <CheckCircle2 className="size-4 text-success shrink-0" />
-          <span className="text-sm text-success font-semibold">Validación RUNT aprobada</span>
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="border-l-4 border-primary bg-primary/5 p-4 flex items-center gap-3">
+          <CheckCircle2 className="size-4 text-primary shrink-0" />
+          <span className="text-sm text-primary font-semibold">Validación RUNT aprobada</span>
         </motion.div>
       </div>
 
       {apiError && (
-        <div className="flex items-center gap-2 border border-destructive/50 bg-destructive/10 text-destructive px-3 py-2 text-sm">
-          <AlertCircle className="size-4 shrink-0" /> {apiError}
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription>{apiError}</AlertDescription>
+        </Alert>
       )}
 
       {/* Terms */}
@@ -131,26 +132,26 @@ export function StepConfirmacion({ data, onPrev, onComplete }: Props) {
       </label>
 
       {/* Actions */}
-      <div className="flex gap-3">
-        <Button variant="outline" onClick={onPrev} disabled={creating} className="h-11 active:scale-[0.98] transition-transform">
-          <ArrowLeft className="size-4 mr-1" /> Atrás
-        </Button>
+      <div className="flex flex-col sm:flex-row-reverse gap-3 pt-2">
         <Button
           onClick={handleCreate}
           disabled={!accepted || creating}
-          className="flex-1 h-11 font-semibold active:scale-[0.98] transition-transform"
+          className="px-8 h-11 text-xs font-bold uppercase tracking-wider transition-all hover:translate-y-[-1px]"
         >
           {creating ? (
             <>
-              <Loader2 className="size-4 mr-2 animate-spin" />
+              <Loader2 className="size-3.5 mr-2 animate-spin" />
               Creando cuenta...
             </>
           ) : (
             <>
-              <Shield className="size-4 mr-1" />
+              <Shield className="size-3.5 mr-1" />
               Crear Cuenta
             </>
           )}
+        </Button>
+        <Button variant="outline" onClick={onPrev} disabled={creating} className="px-6 h-11 text-xs font-bold uppercase tracking-wider border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-all">
+          <ArrowLeft className="size-3.5 mr-1" /> Atrás
         </Button>
       </div>
     </div>
