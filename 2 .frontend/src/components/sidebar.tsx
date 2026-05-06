@@ -24,14 +24,18 @@ export function Sidebar({ groups, title, compact = false }: SidebarProps) {
   return (
     <aside className="fixed top-0 left-0 h-screen w-60 bg-sidebar border-r border-sidebar-border flex flex-col z-40">
       {/* Header */}
-      <div className="h-14 flex items-center gap-2 px-4 border-b border-sidebar-border">
-        <div className="size-7 bg-primary flex items-center justify-center">
+      {/* Header */}
+      <NavLink
+        to="/"
+        className="h-14 flex items-center gap-2 px-4 border-b border-sidebar-border hover:bg-sidebar-accent/50 transition-colors duration-150 group"
+      >
+        <div className="size-7 bg-primary flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
           <span className="text-primary-foreground font-bold text-xs font-mono">FF</span>
         </div>
         <span className="text-sm font-bold text-sidebar-foreground uppercase tracking-wider">
           {title}
         </span>
-      </div>
+      </NavLink>
 
       {/* Nav */}
       <nav className="flex-1 py-4 overflow-y-auto custom-scrollbar">
