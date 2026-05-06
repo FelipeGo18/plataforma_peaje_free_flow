@@ -11,5 +11,6 @@ namespace FreeFlow.Core.Interfaces
         Task<bool> BloquearUsuarioAsync(Guid id, string adminToken = "");
         Task<bool> DesbloquearUsuarioAsync(Guid id, string adminToken = "");
         Task<bool> DeleteUsuarioAsync(Guid id, string adminToken = "");
+        Task<List<StaffUserDto>> GetUsuariosFiltradosAsync(string? nombre, string? estado, Guid? rolId, DateTime? fechaDesde, DateTime? fechaHasta);
     }
 }
