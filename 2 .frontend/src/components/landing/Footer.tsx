@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Mail } from 'lucide-react'
+
 
 // Brand icons were removed in Lucide 1.0. Defining custom SVG components.
 const Github = ({ className }: { className?: string }) => (
