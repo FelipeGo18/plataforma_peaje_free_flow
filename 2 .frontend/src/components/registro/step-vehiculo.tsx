@@ -136,12 +136,13 @@ export function StepVehiculo({ data, update, onNext, onPrev }: Props) {
         Agregar otro vehículo
       </button>
 
-      <div className="flex gap-3">
-        <Button variant="outline" onClick={onPrev} className="h-11 active:scale-[0.98] transition-transform">
-          <ArrowLeft className="size-4 mr-1" /> Atrás
+      <div className="flex flex-col sm:flex-row-reverse gap-3 pt-2">
+        <Button onClick={onNext} disabled={!isValid} className="px-8 h-11 text-xs font-bold uppercase tracking-wider transition-all hover:translate-y-[-1px]">
+          Continuar
+          <ArrowRight className="size-3.5 ml-1" />
         </Button>
-        <Button onClick={onNext} disabled={!isValid} className="flex-1 h-11 font-semibold active:scale-[0.98] transition-transform">
-          Continuar <ArrowRight className="size-4 ml-1" />
+        <Button variant="outline" onClick={onPrev} className="px-6 h-11 text-xs font-bold uppercase tracking-wider border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-all">
+          <ArrowLeft className="size-3.5 mr-1" /> Atrás
         </Button>
       </div>
     </div>
