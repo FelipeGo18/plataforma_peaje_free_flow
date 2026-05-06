@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router'
-import { Sidebar, type NavGroup } from '@/components/sidebar'
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
+import { AppSidebar, type NavGroup } from '@/components/app-sidebar'
 import {
   Users,
   Plug,
@@ -57,11 +58,13 @@ const sysadminGroups: NavGroup[] = [
 
 export function SysadminLayout() {
   return (
-    <div className="min-h-screen bg-background">
-      <Sidebar groups={sysadminGroups} title="Free-Flow" compact={true} />
-      <main className="ml-60 p-6">
-        <Outlet />
-      </main>
-    </div>
+    <SidebarProvider>
+      <AppSidebar groups={sysadminGroups} title="Free-Flow" />
+      <SidebarInset className="bg-background">
+        <main className="p-6">
+          <Outlet />
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }

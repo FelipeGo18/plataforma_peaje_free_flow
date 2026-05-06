@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router'
-import { Sidebar, type NavGroup } from '@/components/sidebar'
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
+import { AppSidebar, type NavGroup } from '@/components/app-sidebar'
 import {
   LayoutDashboard,
   CreditCard,
@@ -26,11 +27,13 @@ const clienteGroups: NavGroup[] = [
 
 export function ClienteLayout() {
   return (
-    <div className="min-h-screen bg-background">
-      <Sidebar groups={clienteGroups} title="Free-Flow" />
-      <main className="ml-60 p-6">
-        <Outlet />
-      </main>
-    </div>
+    <SidebarProvider>
+      <AppSidebar groups={clienteGroups} title="Free-Flow" />
+      <SidebarInset className="bg-background">
+        <main className="p-6">
+          <Outlet />
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }

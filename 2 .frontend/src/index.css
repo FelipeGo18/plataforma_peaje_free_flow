@@ -155,6 +155,28 @@
   }
 }
 
+/* ─── Sidebar Scrollbar (Always Visible) ─── */
+.sidebar-scrollbar {
+  overflow-y: scroll !important;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #71717a transparent; /* Neutral-500 */
+}
+
+.sidebar-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  background: transparent;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar-thumb {
+  background: #71717a; /* Neutral-500 */
+  border-radius: 10px;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa; /* Neutral-400 */
+}
+
 /* ─── Custom Scrollbar ─── */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
