@@ -33,6 +33,60 @@ namespace FreeFlow.Infrastructure.Services
             }).ToList();
         }
 
+        public async Task<List<StaffUserDto>> GetUsuariosFiltradosAsync(string? nombre, string? estado, Guid? rolId, DateTime? fechaDesde, DateTime? fechaHasta)
+        {
+            Console.WriteLine($"[StaffService] Filtrando -> Nombre: {nombre}, Estado: {estado}, RolId: {rolId}, Desde: {fechaDesde}, Hasta: {fechaHasta}");
+            
+            var query = _supabaseClient.From<UsuarioModel>().Select("*");
+
+            if (!string.IsNullOrWhiteSpace(nombre))
+            {
+                query = query.Filter("nombre", Supabase.Postgrest.Constants.Operator.ILike, $"%{nombre}%");
+            }
+
+            if (!string.IsNullOrWhiteSpace(estado))
+            {
+                query = query.Filter("estado", Supabase.Postgrest.Constants.Operator.Equals, estado.ToLower());
+            }
+
+            if (rolId.HasValue && rolId != Guid.Empty)
+            {
+                // Usamos la cadena del GUID para asegurar compatibilidad en el filtro
+                query = query.Filter("rol_id", Supabase.Postgrest.Constants.Operator.Equals, rolId.Value.ToString());
+            }
+
+            if (fechaDesde.HasValue)
+            {
+                // Desde el inicio del día seleccionado
+                var desde = fechaDesde.Value.Date;
+                query = query.Filter("created_at", Supabase.Postgrest.Constants.Operator.GreaterThanOrEqual, desde.ToUniversalTime());
+            }
+
+            if (fechaHasta.HasValue)
+            {
+                // Hasta el final del día seleccionado (23:59:59)
+                var hasta = fechaHasta.Value.Date.AddDays(1).AddTicks(-1);
+                query = query.Filter("created_at", Supabase.Postgrest.Constants.Operator.LessThanOrEqual, hasta.ToUniversalTime());
+            }
+
+            var response = await query.Get();
+            Console.WriteLine($"[StaffService] Resultados encontrados: {response.Models.Count}");
+            var rolesResponse = await _supabaseClient.From<RolModel>().Get();
+            var rolesById = rolesResponse.Models.ToDictionary(r => r.Id, r => r.Nombre);
+
+            return response.Models.Select(u => new StaffUserDto
+            {
+                Id            = u.Id,
+                Nombre        = u.Nombre ?? "",
+                Apellido      = u.Apellido ?? "",
+                Email         = u.Email,
+                RolId         = u.RolId,
+                Rol           = u.RolId != null && rolesById.TryGetValue(u.RolId.Value, out var rolNombre) ? rolNombre.ToLowerInvariant() : "",
+                Estado        = u.Estado,
+                FechaCreacion = u.FechaCreacion
+            }).ToList();
+        }
+
         public async Task<StaffUserDto?> GetUsuarioByIdAsync(Guid id)
         {
             var usuario = await _supabaseClient
