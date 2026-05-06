@@ -101,21 +101,31 @@ namespace FreeFlow.Infrastructure.Services
                 }
             }
 
-            var usuario = await _supabaseClient
-                .From<UsuarioModel>()
-                .Where(u => u.Id == id)
-                .Single();
+            try
+            {
+                var query = _supabaseClient.From<UsuarioModel>().Where(u => u.Id == id);
+                
+                // Realizar actualización parcial para evitar pisar datos o errores de validación
+                var updateData = new Dictionary<string, object>();
+                if (request.Nombre != null) updateData["nombre"] = request.Nombre;
+                if (request.Apellido != null) updateData["apellido"] = request.Apellido;
+                if (request.RolId != null) updateData["rol_id"] = request.RolId;
+                if (request.Estado != null) updateData["estado"] = request.Estado;
 
-            if (usuario == null)
+                if (updateData.Count == 0) return true;
+
+                var response = await _supabaseClient
+                    .From<UsuarioModel>()
+                    .Where(u => u.Id == id)
+                    .Update(updateData);
+
+                return response.ResponseMessage.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error en UpdateUsuarioAsync: {ex.Message}");
                 return false;
-
-            if (request.Nombre   != null) usuario.Nombre   = request.Nombre;
-            if (request.Apellido != null) usuario.Apellido = request.Apellido;
-            if (request.RolId    != null) usuario.RolId    = request.RolId;
-            if (request.Estado   != null) usuario.Estado   = request.Estado;
-
-            await _supabaseClient.From<UsuarioModel>().Update(usuario);
-            return true;
+            }
         }
 
         public async Task<bool> BloquearUsuarioAsync(Guid id, string adminToken = "")
