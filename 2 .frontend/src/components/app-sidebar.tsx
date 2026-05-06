@@ -93,29 +93,16 @@ export function AppSidebar({ groups, title, ...props }: AppSidebarProps) {
           </SidebarGroup>
         ))}
       </SidebarContent>
-      <SidebarFooter className="p-3 border-t border-sidebar-border gap-2">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <NavLink to="/" end className="flex items-center gap-3">
-                <Home className="size-4" />
-                <span>Volver a la Web</span>
-              </NavLink>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton 
-              onClick={() => authService.logout()}
-              className="text-muted-foreground hover:text-destructive hover:bg-destructive/5 transition-colors"
-            >
-              <LogOut className="size-4" />
-              <span>Cerrar Sesión</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-        <SidebarSeparator className="my-1" />
-        <div className="flex items-center justify-between px-2">
-          <span className="text-[10px] text-muted-foreground font-mono font-bold uppercase tracking-tighter">v0.1.0</span>
+      <SidebarFooter className="p-4 border-t border-sidebar-border">
+        <div className="flex items-center justify-between w-full">
+          <NavLink 
+            to="/" 
+            end 
+            className="flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground/80 hover:text-sidebar-foreground transition-all duration-200"
+          >
+            <Home className="size-3.5 shrink-0" />
+            <span>Volver a la Web</span>
+          </NavLink>
           <ThemeToggle />
         </div>
       </SidebarFooter>
