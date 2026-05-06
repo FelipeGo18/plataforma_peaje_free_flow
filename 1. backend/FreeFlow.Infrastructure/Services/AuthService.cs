@@ -64,7 +64,7 @@ namespace FreeFlow.Infrastructure.Services
                 if (string.IsNullOrEmpty(session.User.Id))
                 {
                     // Intentar obtener el usuario recién creado
-                    var userResponse = await _supabaseClient.Auth.GetUser(session.AccessToken);
+                    var userResponse = await _supabaseClient.Auth.GetUser(session.AccessToken ?? "");
                     if (userResponse?.Id != null)
                     {
                         session.User.Id = userResponse.Id;
@@ -301,7 +301,7 @@ namespace FreeFlow.Infrastructure.Services
             if (user == null)
                 throw new UnauthorizedAccessException("Token inválido");
 
-            var userId = Guid.Parse(user.Id);
+            var userId = Guid.Parse(user.Id!);
 
             // Buscar usuario en tabla usuarios
             var usuarioResponse = await _supabaseClient

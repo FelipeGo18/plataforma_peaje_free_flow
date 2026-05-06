@@ -103,23 +103,23 @@ namespace FreeFlow.Infrastructure.Services
 
             try
             {
-                var query = _supabaseClient.From<UsuarioModel>().Where(u => u.Id == id);
-                
-                // Realizar actualización parcial para evitar pisar datos o errores de validación
-                var updateData = new Dictionary<string, object>();
-                if (request.Nombre != null) updateData["nombre"] = request.Nombre;
-                if (request.Apellido != null) updateData["apellido"] = request.Apellido;
-                if (request.RolId != null) updateData["rol_id"] = request.RolId;
-                if (request.Estado != null) updateData["estado"] = request.Estado;
+                var usuario = await _supabaseClient
+                    .From<UsuarioModel>()
+                    .Where(u => u.Id == id)
+                    .Single();
 
-                if (updateData.Count == 0) return true;
+                if (usuario == null) return false;
+
+                if (request.Nombre != null) usuario.Nombre = request.Nombre;
+                if (request.Apellido != null) usuario.Apellido = request.Apellido;
+                if (request.RolId != null) usuario.RolId = request.RolId;
+                if (request.Estado != null) usuario.Estado = request.Estado;
 
                 var response = await _supabaseClient
                     .From<UsuarioModel>()
-                    .Where(u => u.Id == id)
-                    .Update(updateData);
+                    .Update(usuario);
 
-                return response.ResponseMessage.IsSuccessStatusCode;
+                return response.ResponseMessage?.IsSuccessStatusCode ?? false;
             }
             catch (Exception ex)
             {
