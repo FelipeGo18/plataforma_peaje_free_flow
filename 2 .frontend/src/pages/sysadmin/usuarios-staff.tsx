@@ -14,7 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+
 import { 
   Dialog, 
   DialogContent, 
@@ -244,9 +244,16 @@ export function UsuariosStaff() {
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <Badge variant={user.estado === 'activo' ? 'default' : 'secondary'} className="rounded-full px-2.5 py-0.5">
-                          {user.estado}
-                        </Badge>
+                        <div className="flex items-center gap-2.5">
+                          <div className={`size-1.5 rounded-full ${
+                            user.estado === 'activo' 
+                              ? 'bg-primary shadow-[0_0_6px_rgba(234,68,0,0.4)]' 
+                              : 'bg-muted-foreground/30'
+                          }`} />
+                          <span className="text-xs font-medium uppercase tracking-wider">
+                            {user.estado}
+                          </span>
+                        </div>
                       </td>
                       <td className="px-6 py-4 text-muted-foreground">
                         {new Date(user.fechaCreacion).toLocaleDateString()}
