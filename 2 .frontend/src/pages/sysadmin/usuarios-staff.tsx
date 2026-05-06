@@ -118,12 +118,17 @@ export function UsuariosStaff() {
   const handleUpdateUser = async () => {
     if (!currentUser.id) return;
 
-    const payload = {
-      nombre: currentUser.nombre,
-      apellido: currentUser.apellido,
-      rolId: currentUser.rolId,
-      estado: currentUser.estado
-    };
+    const payload: any = {};
+    if (currentUser.nombre) payload.nombre = currentUser.nombre;
+    if (currentUser.apellido !== undefined) payload.apellido = currentUser.apellido;
+    
+    // Solo enviar rolId si es un UUID válido
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (currentUser.rolId && uuidRegex.test(currentUser.rolId)) {
+      payload.rolId = currentUser.rolId;
+    }
+    
+    if (currentUser.estado) payload.estado = currentUser.estado;
 
     setIsSubmitting(true);
     try {
@@ -131,8 +136,9 @@ export function UsuariosStaff() {
       setIsEditDialogOpen(false);
       setCurrentUser({});
       fetchUsers();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error al actualizar usuario:', error);
+      alert('Error al actualizar el usuario. Revisa la consola o los datos ingresados.');
     } finally {
       setIsSubmitting(false);
     }
@@ -389,7 +395,7 @@ export function UsuariosStaff() {
                 onChange={(e) => setCurrentUser({...currentUser, estado: e.target.value as any})}
               >
                 <option value="activo">Activo</option>
-                <option value="inactivo">Inactivo</option>
+                <option value="bloqueado">Bloqueado</option>
               </select>
             </div>
           </div>
