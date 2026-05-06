@@ -57,16 +57,16 @@ namespace FreeFlow.Infrastructure.Services
 
             if (fechaDesde.HasValue)
             {
-                // Desde el inicio del día seleccionado
-                var desde = fechaDesde.Value.Date;
-                query = query.Filter("created_at", Supabase.Postgrest.Constants.Operator.GreaterThanOrEqual, desde.ToUniversalTime());
+                // Desde el primer segundo del día (00:00:00)
+                string desdeStr = fechaDesde.Value.ToString("yyyy-MM-ddT00:00:00Z");
+                query = query.Filter("created_at", Supabase.Postgrest.Constants.Operator.GreaterThanOrEqual, desdeStr);
             }
 
             if (fechaHasta.HasValue)
             {
-                // Hasta el final del día seleccionado (23:59:59)
-                var hasta = fechaHasta.Value.Date.AddDays(1).AddTicks(-1);
-                query = query.Filter("created_at", Supabase.Postgrest.Constants.Operator.LessThanOrEqual, hasta.ToUniversalTime());
+                // Hasta el último segundo del día (23:59:59)
+                string hastaStr = fechaHasta.Value.ToString("yyyy-MM-ddT23:59:59Z");
+                query = query.Filter("created_at", Supabase.Postgrest.Constants.Operator.LessThanOrEqual, hastaStr);
             }
 
             var response = await query.Get();
