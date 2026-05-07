@@ -30,9 +30,23 @@ namespace FreeFlow.Infrastructure.Services
                 .Get();
 
             var usuario = usuarioResponse.Models.FirstOrDefault();
+
+            // Verificar si el usuario está bloqueado
+            if (usuario?.Estado?.ToLower() == "bloqueado")
+                throw new UnauthorizedAccessException("user_blocked");
+
+            // Si no encontramos el registro del usuario (podría ser bloqueado y oculto por RLS),
+            // verificamos directamente con Supabase Auth si el usuario tiene acceso
+            // En cualquier caso, si no hay registro en la tabla de usuarios, denegamos
+            if (usuario == null)
+            {
+                Console.WriteLine($"[AuthService] LoginAsync: usuario {session.User.Id} no encontrado en tabla usuarios — acceso denegado");
+                throw new UnauthorizedAccessException("user_blocked");
+            }
+
             string? rolNombre = null;
 
-            if (usuario?.RolId != null)
+            if (usuario.RolId != null)
             {
                 var rolResponse = await _supabaseClient
                     .From<RolModel>()
@@ -50,6 +64,7 @@ namespace FreeFlow.Infrastructure.Services
                 Rol = rolNombre
             };
         }
+
 
         public async Task<AuthResponseDto> RegisterAsync(RegisterRequestDto request)
         {
@@ -225,10 +240,23 @@ namespace FreeFlow.Infrastructure.Services
             else
             {
                 var usuario = usuarioResponse.Models.First();
-                usuario.Email = user.Email ?? usuario.Email;
-                // Mantener el rol actual si ya existe
-                usuario.Estado = "activo";
-                await _supabaseClient.From<UsuarioModel>().Update(usuario);
+                Console.WriteLine($"[AuthService] OAuthCallback: usuario encontrado id={userId}, estado={usuario.Estado}");
+
+                // Verificar si el usuario está bloqueado antes de permitir el login OAuth
+                if (usuario.Estado?.ToLower() == "bloqueado")
+                {
+                    Console.WriteLine($"[AuthService] OAuthCallback: BLOQUEADO — denegando acceso a {user.Email}");
+                    throw new UnauthorizedAccessException("user_blocked");
+                }
+
+                // Solo actualizar si el email cambió — evitar disparar triggers innecesarios
+                var emailActual = user.Email ?? "";
+                if (!string.Equals(usuario.Email, emailActual, StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.WriteLine($"[AuthService] OAuthCallback: actualizando email {usuario.Email} -> {emailActual}");
+                    usuario.Email = emailActual;
+                    await _supabaseClient.From<UsuarioModel>().Update(usuario);
+                }
             }
 
             // Buscar el rol real para devolverlo
