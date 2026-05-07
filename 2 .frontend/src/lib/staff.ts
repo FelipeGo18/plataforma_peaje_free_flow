@@ -105,5 +105,26 @@ export const staffService = {
       console.error('Error deleting staff user:', error);
       throw error;
     }
+  },
+
+  getFilteredUsers: async (filters: { 
+    nombre?: string, 
+    estado?: string, 
+    rolId?: string, 
+    fechaDesde?: string, 
+    fechaHasta?: string 
+  }): Promise<StaffUser[]> => {
+    try {
+      const response = await axios.get(`${API_URL}/staff/usuarios/filter`, {
+        params: filters,
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('auth_token')}`
+        }
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error filtering staff users:', error);
+      throw error;
+    }
   }
 };

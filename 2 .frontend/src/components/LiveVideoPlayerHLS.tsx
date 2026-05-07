@@ -96,9 +96,9 @@ export function LiveVideoPlayerHLS({ streamId, className = '' }: LiveVideoPlayer
   const ErrorPanel = ({ type }: { type: string }) => {
     const isNetwork = type === 'network';
     return (
-      <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-10 p-6 text-center gap-4">
-        <div className="size-12 rounded-full bg-red-500/15 flex items-center justify-center">
-          <svg className="size-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+      <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/95 z-10 p-6 text-center gap-4">
+        <div className="size-12 rounded-full bg-destructive/10 flex items-center justify-center">
+          <svg className="size-6 text-destructive" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round"
               d={isNetwork
                 ? "M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
@@ -109,41 +109,41 @@ export function LiveVideoPlayerHLS({ streamId, className = '' }: LiveVideoPlayer
 
         {isNetwork ? (
           <>
-            <p className="text-white font-semibold text-sm">Sin señal de cámara</p>
-            <div className="text-left text-xs text-white/50 space-y-1.5 bg-white/5 rounded-lg p-4 w-full max-w-xs">
-              <p className="text-white/70 font-medium mb-2">Verifica lo siguiente:</p>
+            <p className="text-foreground font-semibold text-sm">Sin señal de cámara</p>
+            <div className="text-left text-xs text-muted-foreground space-y-1.5 bg-muted/30 rounded-md p-4 w-full max-w-xs border border-border">
+              <p className="text-foreground/80 font-medium mb-2">Verifica lo siguiente:</p>
               <p>① MediaMTX está corriendo en el servidor</p>
               <p>② La Jetson está transmitiendo el stream</p>
               <p>③ Estás conectado a Tailscale</p>
             </div>
             {retrying && (
-              <p className="text-white/40 text-xs animate-pulse">Reintentando conexión...</p>
+              <p className="text-muted-foreground/60 text-xs">Reintentando conexión...</p>
             )}
             <button
               onClick={() => { setError(null); setRetrying(false); initHls(); }}
-              className="text-xs bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-md transition-colors"
+              className="text-xs bg-primary text-primary-foreground font-medium px-5 py-2 rounded-md hover:opacity-90 transition-opacity"
             >
               Reintentar ahora
             </button>
           </>
         ) : type === 'unsupported' ? (
-          <p className="text-red-400 text-sm">Tu navegador no soporta HLS. Usa Chrome o Edge.</p>
+          <p className="text-destructive text-sm font-medium">Tu navegador no soporta HLS. Usa Chrome o Edge.</p>
         ) : (
-          <p className="text-red-400 text-sm">Error de reproducción. Recarga la página.</p>
+          <p className="text-destructive text-sm font-medium">Error de reproducción. Recarga la página.</p>
         )}
       </div>
     );
   };
 
   return (
-    <div className={`relative bg-black rounded-lg overflow-hidden ${className}`}>
+    <div className={`relative bg-black rounded-md overflow-hidden ${className}`}>
       {error && <ErrorPanel type={error} />}
 
       {!isConnected && !error && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-900 z-10">
+        <div className="absolute inset-0 flex items-center justify-center bg-muted/20 z-10">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-orange-500 mx-auto mb-3" />
-            <p className="text-gray-400 text-sm">Conectando al stream...</p>
+            <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent mx-auto mb-3" />
+            <p className="text-muted-foreground text-xs font-medium">Conectando al stream...</p>
           </div>
         </div>
       )}
@@ -158,9 +158,11 @@ export function LiveVideoPlayerHLS({ streamId, className = '' }: LiveVideoPlayer
       />
 
       {isConnected && (
-        <div className="absolute top-2 right-2 bg-red-600 text-white text-xs px-2 py-1 rounded flex items-center gap-1.5 z-10">
-          <span className="size-2 bg-white rounded-full animate-pulse" />
-          EN VIVO
+        <div className="absolute top-3 right-3 flex items-center gap-2 z-10">
+          <div className="flex items-center gap-1.5 bg-background/80 backdrop-blur-sm px-2.5 py-1 rounded border border-border shadow-sm">
+             <div className="size-2 bg-destructive rounded-full" />
+             <span className="text-[10px] font-bold text-foreground tracking-tight uppercase">En Vivo</span>
+          </div>
         </div>
       )}
     </div>

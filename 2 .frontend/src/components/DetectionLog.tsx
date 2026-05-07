@@ -9,6 +9,7 @@ interface Deteccion {
   monto: number
   timestamp: string
   estado: string
+  tipo_vehiculo?: string | null
 }
 
 interface DetectionLogProps {
@@ -24,9 +25,13 @@ function formatTime(iso: string) {
   })
 }
 
-function VehiculoIcon({ tipo, className = '' }: { tipo: string | null; className?: string }) {
+function VehiculoIcon({ tipo, className = '' }: { tipo: string | null | undefined; className?: string }) {
   const cls = `shrink-0 ${className}`
-  // En la tabla transitos no siempre tenemos el tipo mapeado, usamos Carro por defecto o segun categoria
+  const t = tipo?.toLowerCase() || ''
+  
+  if (t.includes('truck') || t.includes('camion')) return <Truck className={cls} />
+  if (t.includes('bus')) return <Bus className={cls} />
+  if (t.includes('moto') || t.includes('bike')) return <Bike className={cls} />
   return <Car className={cls} />
 }
 
@@ -110,29 +115,29 @@ export function DetectionLog({ camaraId, maxItems = 15 }: DetectionLogProps) {
   const latest = detecciones[0]
 
   return (
-    <div className="flex flex-col h-full bg-card border border-border rounded-xl overflow-hidden">
+    <div className="flex flex-col h-full bg-card border border-border rounded-lg overflow-hidden">
 
       {/* ── Header ── */}
-      <div className="px-3 py-2.5 border-b border-border bg-muted/20 shrink-0">
+      <div className="px-3 py-2.5 border-b border-border bg-muted/30 shrink-0">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-1.5">
-            <ShieldCheck className="size-3.5 text-primary" />
-            <span className="text-xs font-bold tracking-widest uppercase text-foreground">
-              Detecciones
+            <ShieldCheck className="size-4 text-primary" />
+            <span className="text-xs font-bold uppercase tracking-tight text-foreground">
+              Historial de Detecciones
             </span>
           </div>
-          <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+          <span className="text-[10px] font-medium text-muted-foreground bg-muted/50 px-2 py-0.5 rounded">
             {totalHoy} hoy
           </span>
         </div>
 
         {/* Última detección destacada */}
         {latest ? (
-          <div className="flex items-center gap-2 p-2 rounded-lg bg-primary/8 border border-primary/15">
-            <VehiculoIcon tipo={latest.tipo_vehiculo} className="size-4 text-primary" />
+          <div className="flex items-center gap-3 p-3 rounded-md bg-accent/40 border border-border">
+            <VehiculoIcon tipo={latest.tipo_vehiculo} className="size-5 text-foreground/70" />
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-mono font-black text-base text-primary tracking-widest leading-none">
+              <div className="flex items-center justify-between">
+                <span className="font-sans font-bold text-lg text-foreground tracking-tight leading-none">
                   {latest.placa}
                 </span>
                 <ConfBadge v={latest.estado} />
@@ -141,13 +146,9 @@ export function DetectionLog({ camaraId, maxItems = 15 }: DetectionLogProps) {
                 {latest.portico_id} · {formatTime(latest.timestamp)}
               </span>
             </div>
-            {/* Indicador "NUEVO" */}
-            <span className="text-[9px] font-bold bg-primary text-primary-foreground px-1.5 py-0.5 rounded animate-pulse">
-              ÚLT
-            </span>
           </div>
         ) : (
-          <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/30 text-muted-foreground">
+          <div className="flex items-center gap-2 p-2 rounded-md bg-muted/20 text-muted-foreground">
             <ShieldCheck className="size-4" />
             <span className="text-xs">Esperando detecciones...</span>
           </div>
@@ -155,22 +156,34 @@ export function DetectionLog({ camaraId, maxItems = 15 }: DetectionLogProps) {
       </div>
 
       {/* ── Lista de historial (últimas N) ── */}
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div className="flex-1 overflow-y-auto min-h-0 custom-scrollbar">
         {loading ? (
           <div className="flex justify-center items-center h-full">
             <p className="text-xs text-muted-foreground animate-pulse">Cargando...</p>
           </div>
-        ) : detecciones.length <= 1 ? null : (
-          <div className="divide-y divide-border/50">
+        ) : detecciones.length <= 1 ? (
+          <div className="flex flex-col items-center justify-center h-full p-4 text-center opacity-40">
+             <Car className="size-8 mb-2" />
+             <p className="text-[10px]">No hay detecciones recientes</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-border">
             {detecciones.slice(1).map((d) => (
               <div
                 key={d.id}
-                className="flex items-center gap-2.5 px-3 py-2 hover:bg-muted/30 transition-colors"
+                className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50 transition-colors"
               >
-                <VehiculoIcon tipo={null} className="size-3.5 text-muted-foreground" />
-                <span className="font-mono font-bold text-sm text-foreground tracking-wider flex-1">
-                  {d.placa}
-                </span>
+                <VehiculoIcon tipo={d.tipo_vehiculo} className="size-3.5 text-muted-foreground" />
+                <div className="flex-1 min-w-0">
+                  <span className="font-mono font-bold text-sm text-foreground tracking-wider block">
+                    {d.placa}
+                  </span>
+                  {d.tipo_vehiculo && (
+                    <span className="text-[9px] text-muted-foreground uppercase">
+                      {d.tipo_vehiculo}
+                    </span>
+                  )}
+                </div>
                 <div className="text-right shrink-0">
                   <ConfBadge v={d.estado} />
                   <p className="text-[10px] text-muted-foreground mt-0.5">
@@ -185,9 +198,9 @@ export function DetectionLog({ camaraId, maxItems = 15 }: DetectionLogProps) {
 
       {/* ── Footer con contador visible ── */}
       {detecciones.length > 0 && (
-        <div className="px-3 py-1.5 border-t border-border bg-muted/10 shrink-0">
-          <p className="text-[10px] text-muted-foreground text-center">
-            Mostrando las últimas {detecciones.length} · {totalHoy} total hoy
+        <div className="px-3 py-2 border-t border-border bg-muted/20 shrink-0">
+          <p className="text-[10px] text-muted-foreground text-center font-medium">
+            Mostrando las últimas {detecciones.length} detecciones
           </p>
         </div>
       )}

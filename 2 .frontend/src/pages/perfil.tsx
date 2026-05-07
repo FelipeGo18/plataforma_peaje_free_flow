@@ -2,7 +2,10 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { authService } from '@/lib/auth'
 import type { ProfileResponseDto } from '@/lib/auth'
-import { User, Mail, Shield, LogOut, Save, Loader2 } from 'lucide-react'
+import { User, Mail, Shield, LogOut, Save, Loader2, CheckCircle, AlertCircle } from 'lucide-react'
+import { motion, AnimatePresence } from 'motion/react'
+import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 
 const ROLES: Record<string, string> = {
   cliente: 'Cliente',
@@ -140,34 +143,61 @@ export function PerfilPage() {
             </label>
           </div>
 
-          <div className="space-y-4">
-            {error && (
-              <p className="border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
-            )}
-            {success && (
-              <p className="border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">{success}</p>
-            )}
-
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-foreground hover:opacity-90 transition-opacity text-sm font-bold disabled:opacity-50"
-            >
-              {saving ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Save className="size-4" />
+          <div className="space-y-6 pt-2">
+            <AnimatePresence mode="wait">
+              {error && (
+                <motion.div
+                  key="error"
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <Alert variant="destructive">
+                    <AlertCircle className="size-4" />
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                </motion.div>
               )}
-              Guardar cambios
-            </button>
+              {success && (
+                <motion.div
+                  key="success"
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <Alert variant="success">
+                    <CheckCircle className="size-4" />
+                    <AlertDescription>{success}</AlertDescription>
+                  </Alert>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-            <button
-              onClick={() => authService.logout()}
-              className="w-full flex items-center justify-center gap-2 px-6 py-3 border border-destructive/40 text-destructive hover:bg-destructive/10 transition-colors text-sm font-bold"
-            >
-              <LogOut className="size-4" />
-              Cerrar sesión
-            </button>
+            <div className="flex flex-col sm:flex-row-reverse gap-3 pt-2">
+              <Button
+                onClick={handleSave}
+                disabled={saving}
+                className="px-8 h-11 text-xs font-bold uppercase tracking-wider transition-all hover:translate-y-[-1px]"
+              >
+                {saving ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Save className="size-3.5" />
+                )}
+                Guardar cambios
+              </Button>
+
+              <Button
+                variant="outline"
+                onClick={() => authService.logout()}
+                className="px-6 h-11 text-xs font-bold uppercase tracking-wider border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-all"
+              >
+                <LogOut className="size-3.5" />
+                Cerrar sesión
+              </Button>
+            </div>
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { LiveVideoPlayerHLS } from '@/components/LiveVideoPlayerHLS'
 import { DetectionLog } from '@/components/DetectionLog'
-import { Maximize2, X, Radio } from 'lucide-react'
+import { Maximize2, X, MonitorPlay } from 'lucide-react'
 
 const CAMERAS = [
   { id: 'camara1', label: 'Cámara 1 — Pórtico Principal' },
@@ -16,14 +16,16 @@ export function MonitoreoVivo() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Monitoreo en Vivo</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Monitoreo en Vivo</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Streaming en tiempo real con detección automática de placas
+            Visualización de flujos de video y registro de eventos en tiempo real.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/50 px-3 py-1.5 rounded-full">
-          <Radio className="size-3 text-red-500 animate-pulse" />
-          {CAMERAS.length} cámara{CAMERAS.length !== 1 ? 's' : ''} activa{CAMERAS.length !== 1 ? 's' : ''}
+        <div className="flex items-center gap-2.5 px-3 py-1.5 rounded border border-border bg-card shadow-sm">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-foreground/80 uppercase tracking-tight">
+            <div className="size-2 rounded-full bg-primary" />
+            {CAMERAS.length} {CAMERAS.length === 1 ? 'Flujo Activo' : 'Flujos Activos'}
+          </div>
         </div>
       </div>
 
@@ -32,9 +34,12 @@ export function MonitoreoVivo() {
         {CAMERAS.map((cam) => (
           <div key={cam.id} className="flex flex-col lg:flex-row lg:items-start gap-4">
             {/* Video — se ajusta a su aspect ratio, no se estira */}
-            <div className="flex-1 min-w-0 bg-card border border-border rounded-xl overflow-hidden shadow-sm">
+            <div className="flex-1 min-w-0 bg-card border border-border rounded-lg overflow-hidden shadow-sm">
               <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-muted/30">
-                <span className="text-xs font-semibold text-foreground">{cam.label}</span>
+                <div className="flex items-center gap-2">
+                   <MonitorPlay className="size-3.5 text-primary" />
+                   <span className="text-xs font-bold text-foreground uppercase tracking-tight">{cam.label}</span>
+                </div>
                 <button
                   onClick={() => setExpanded(cam.id)}
                   className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
@@ -49,7 +54,7 @@ export function MonitoreoVivo() {
             </div>
 
             {/* Log — altura fija equivalente al video 16:9 + header */}
-            <div className="w-full lg:w-72 xl:w-80 shrink-0 lg:h-[calc(56.25%_*_1px)] flex flex-col" style={{ height: 'auto', maxHeight: '420px', minHeight: '300px' }}>
+            <div className="w-full lg:w-72 xl:w-80 shrink-0 flex flex-col" style={{ height: 'auto', maxHeight: '450px', minHeight: '300px' }}>
               <DetectionLog camaraId={cam.id} />
             </div>
           </div>
@@ -59,22 +64,25 @@ export function MonitoreoVivo() {
       {/* Modal pantalla completa */}
       {expanded && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur-sm p-4"
           onClick={() => setExpanded(null)}
         >
           <div
-            className="relative w-full max-w-6xl rounded-xl overflow-hidden shadow-2xl flex flex-col lg:flex-row"
+            className="relative w-full max-w-6xl rounded-lg border border-border bg-card overflow-hidden shadow-2xl flex flex-col lg:flex-row"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Video grande */}
             <div className="flex-1 min-w-0 bg-black">
-              <div className="flex items-center justify-between px-4 py-2.5 bg-black/80">
-                <span className="text-sm font-medium text-white">
-                  {CAMERAS.find((c) => c.id === expanded)?.label}
-                </span>
+              <div className="flex items-center justify-between px-4 py-2.5 bg-background border-b border-border">
+                <div className="flex items-center gap-2">
+                   <MonitorPlay className="size-4 text-primary" />
+                   <span className="text-sm font-bold text-foreground uppercase tracking-tight">
+                     {CAMERAS.find((c) => c.id === expanded)?.label}
+                   </span>
+                </div>
                 <button
                   onClick={() => setExpanded(null)}
-                  className="p-1.5 rounded-md hover:bg-white/10 text-white/70 hover:text-white transition-colors"
+                  className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors border border-border"
                 >
                   <X className="size-4" />
                 </button>
@@ -85,7 +93,7 @@ export function MonitoreoVivo() {
             </div>
 
             {/* Log en el modal también */}
-            <div className="w-full lg:w-80 shrink-0 max-h-[60vh] lg:max-h-none">
+            <div className="w-full lg:w-80 shrink-0 max-h-[60vh] lg:max-h-none border-l border-border">
               <DetectionLog camaraId={expanded} />
             </div>
           </div>

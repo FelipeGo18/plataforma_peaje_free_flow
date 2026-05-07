@@ -14,7 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+
 import { 
   Dialog, 
   DialogContent, 
@@ -44,6 +44,14 @@ export function UsuariosStaff() {
   const [currentUser, setCurrentUser] = useState<Partial<StaffUser>>({});
   const [newUserPassword, setNewUserPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [filterValues, setFilterValues] = useState({
+    nombre: '',
+    estado: '',
+    rolId: '',
+    fechaDesde: '',
+    fechaHasta: '',
+  });
 
   useEffect(() => {
     fetchUsers();
@@ -118,12 +126,17 @@ export function UsuariosStaff() {
   const handleUpdateUser = async () => {
     if (!currentUser.id) return;
 
-    const payload = {
-      nombre: currentUser.nombre,
-      apellido: currentUser.apellido,
-      rolId: currentUser.rolId,
-      estado: currentUser.estado
-    };
+    const payload: any = {};
+    if (currentUser.nombre) payload.nombre = currentUser.nombre;
+    if (currentUser.apellido !== undefined) payload.apellido = currentUser.apellido;
+    
+    // Solo enviar rolId si es un UUID válido
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (currentUser.rolId && uuidRegex.test(currentUser.rolId)) {
+      payload.rolId = currentUser.rolId;
+    }
+    
+    if (currentUser.estado) payload.estado = currentUser.estado;
 
     setIsSubmitting(true);
     try {
@@ -131,8 +144,9 @@ export function UsuariosStaff() {
       setIsEditDialogOpen(false);
       setCurrentUser({});
       fetchUsers();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error al actualizar usuario:', error);
+      alert('Error al actualizar el usuario. Revisa la consola o los datos ingresados.');
     } finally {
       setIsSubmitting(false);
     }
@@ -153,6 +167,33 @@ export function UsuariosStaff() {
     user.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const handleApplyFilters = async () => {
+    setLoading(true);
+    try {
+      // Limpiar filtros vacíos
+      const activeFilters = Object.fromEntries(
+        Object.entries(filterValues).filter(([_, v]) => v !== '')
+      );
+      const data = await staffService.getFilteredUsers(activeFilters);
+      setUsers(data);
+    } catch (error) {
+      console.error('Error al filtrar usuarios:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetFilters = () => {
+    setFilterValues({
+      nombre: '',
+      estado: '',
+      rolId: '',
+      fechaDesde: '',
+      fechaHasta: '',
+    });
+    fetchUsers();
+  };
 
   return (
     <div className="p-6 space-y-6">
@@ -178,10 +219,88 @@ export function UsuariosStaff() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <Button variant="outline" size="icon">
+          <Button 
+            variant={isFilterOpen ? "default" : "outline"} 
+            size="icon"
+            onClick={() => setIsFilterOpen(!isFilterOpen)}
+          >
             <Filter className="h-4 w-4" />
           </Button>
         </div>
+
+        <AnimatePresence>
+          {isFilterOpen && (
+            <motion.div 
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden border-b border-border/50 bg-muted/20"
+            >
+              <div className="p-4 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Nombre</Label>
+                  <Input 
+                    placeholder="Filtrar por nombre..." 
+                    className="h-8 text-xs bg-background"
+                    value={filterValues.nombre}
+                    onChange={(e) => setFilterValues({...filterValues, nombre: e.target.value})}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Estado</Label>
+                  <select 
+                    className="flex h-8 w-full rounded-md border border-input bg-background px-3 py-1 text-xs ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                    value={filterValues.estado}
+                    onChange={(e) => setFilterValues({...filterValues, estado: e.target.value})}
+                  >
+                    <option value="">Todos</option>
+                    <option value="activo">Activo</option>
+                    <option value="bloqueado">Bloqueado</option>
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Rol</Label>
+                  <select 
+                    className="flex h-8 w-full rounded-md border border-input bg-background px-3 py-1 text-xs ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                    value={filterValues.rolId}
+                    onChange={(e) => setFilterValues({...filterValues, rolId: e.target.value})}
+                  >
+                    <option value="">Cualquiera</option>
+                    {validRoles.map((role) => (
+                      <option key={role.id} value={role.id}>{role.nombre}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Desde</Label>
+                  <Input 
+                    type="date" 
+                    className="h-8 text-xs bg-background"
+                    value={filterValues.fechaDesde}
+                    onChange={(e) => setFilterValues({...filterValues, fechaDesde: e.target.value})}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] uppercase font-bold text-muted-foreground">Hasta</Label>
+                  <Input 
+                    type="date" 
+                    className="h-8 text-xs bg-background"
+                    value={filterValues.fechaHasta}
+                    onChange={(e) => setFilterValues({...filterValues, fechaHasta: e.target.value})}
+                  />
+                </div>
+                <div className="flex items-end gap-2">
+                  <Button size="sm" className="h-8 flex-1" onClick={handleApplyFilters}>
+                    Aplicar
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-8 px-2" onClick={handleResetFilters}>
+                    Limpiar
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
@@ -244,9 +363,16 @@ export function UsuariosStaff() {
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <Badge variant={user.estado === 'activo' ? 'default' : 'secondary'} className="rounded-full px-2.5 py-0.5">
-                          {user.estado}
-                        </Badge>
+                        <div className="flex items-center gap-2.5">
+                          <div className={`size-1.5 rounded-full ${
+                            user.estado === 'activo' 
+                              ? 'bg-primary shadow-[0_0_6px_rgba(234,68,0,0.4)]' 
+                              : 'bg-muted-foreground/30'
+                          }`} />
+                          <span className="text-xs font-medium uppercase tracking-wider">
+                            {user.estado}
+                          </span>
+                        </div>
                       </td>
                       <td className="px-6 py-4 text-muted-foreground">
                         {new Date(user.fechaCreacion).toLocaleDateString()}
@@ -382,7 +508,7 @@ export function UsuariosStaff() {
                 onChange={(e) => setCurrentUser({...currentUser, estado: e.target.value as any})}
               >
                 <option value="activo">Activo</option>
-                <option value="inactivo">Inactivo</option>
+                <option value="bloqueado">Bloqueado</option>
               </select>
             </div>
           </div>

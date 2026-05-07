@@ -142,10 +142,12 @@ export function StepDatos({ data, update, onNext }: Props) {
         </div>
       </div>
 
-      <Button onClick={handleNext} className="w-full h-11 font-semibold active:scale-[0.98] transition-transform">
-        Continuar
-        <ArrowRight className="size-4 ml-1" />
-      </Button>
+      <div className="flex justify-end pt-2">
+        <Button onClick={handleNext} className="px-8 h-11 text-xs font-bold uppercase tracking-wider transition-all hover:translate-y-[-1px]">
+          Continuar
+          <ArrowRight className="size-3.5 ml-1" />
+        </Button>
+      </div>
     </div>
   );
 }

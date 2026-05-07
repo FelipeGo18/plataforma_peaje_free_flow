@@ -22,6 +22,18 @@ namespace FreeFlow.Api.Controllers.Staff
             return Ok(usuarios);
         }
 
+        [HttpGet("filter")]
+        public async Task<IActionResult> GetUsuariosFiltrados(
+            [FromQuery(Name = "nombre")] string? nombre, 
+            [FromQuery(Name = "estado")] string? estado, 
+            [FromQuery(Name = "rolId")] Guid? rolId, 
+            [FromQuery(Name = "fechaDesde")] DateTime? fechaDesde, 
+            [FromQuery(Name = "fechaHasta")] DateTime? fechaHasta)
+        {
+            var usuarios = await _staffService.GetUsuariosFiltradosAsync(nombre, estado, rolId, fechaDesde, fechaHasta);
+            return Ok(usuarios);
+        }
+
         [HttpGet("{id:guid}")]
         public async Task<IActionResult> GetUsuarioById(Guid id)
         {

@@ -113,11 +113,11 @@ export function StepRunt({ data, update, onNext, onPrev }: Props) {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="border border-success/20 bg-success/5 p-6 flex flex-col gap-3"
+            className="border border-primary/20 bg-primary/5 p-6 flex flex-col gap-3"
           >
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="size-5 text-success" />
-              <span className="text-sm font-semibold text-success">Vehículo verificado exitosamente</span>
+              <CheckCircle2 className="size-5 text-primary" />
+              <span className="text-sm font-semibold text-primary">Vehículo verificado exitosamente</span>
             </div>
             {data.vehiculos.map((v, i) => (
               <div key={i} className="flex items-center gap-3 ml-7 text-sm">
@@ -148,12 +148,13 @@ export function StepRunt({ data, update, onNext, onPrev }: Props) {
         )}
       </AnimatePresence>
 
-      <div className="flex gap-3">
-        <Button variant="outline" onClick={onPrev} className="h-11 active:scale-[0.98] transition-transform">
-          <ArrowLeft className="size-4 mr-1" /> Atrás
+      <div className="flex flex-col sm:flex-row-reverse gap-3 pt-2">
+        <Button onClick={onNext} disabled={!data.runtValidado} className="px-8 h-11 text-xs font-bold uppercase tracking-wider transition-all hover:translate-y-[-1px]">
+          Continuar
+          <ArrowRight className="size-3.5 ml-1" />
         </Button>
-        <Button onClick={onNext} disabled={!data.runtValidado} className="flex-1 h-11 font-semibold active:scale-[0.98] transition-transform">
-          Continuar <ArrowRight className="size-4 ml-1" />
+        <Button variant="outline" onClick={onPrev} className="px-6 h-11 text-xs font-bold uppercase tracking-wider border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-all">
+          <ArrowLeft className="size-3.5 mr-1" /> Atrás
         </Button>
       </div>
     </div>
