@@ -62,7 +62,7 @@ export function UsuariosStaff() {
     ALLOWED_ROLES.includes(role.nombre.toLowerCase() as StaffRoleName)
   );
 
-  const defaultRolId = validRoles.find((role) => role.nombre.toLowerCase() === 'operador')?.id ?? validRoles[0]?.id ?? '';
+  const defaultRolId = validRoles.find((role) => role.nombre.toLowerCase() === 'cliente')?.id ?? validRoles[0]?.id ?? '';
   const getRoleLabel = (rol?: string, rolId?: string) => {
     if (rol) {
       const normalized = rol.toLowerCase() as StaffRoleName | undefined;
@@ -202,7 +202,13 @@ export function UsuariosStaff() {
           <h1 className="text-2xl font-bold tracking-tight">Usuarios Staff</h1>
           <p className="text-muted-foreground">Gestiona los accesos de administradores y operadores del sistema.</p>
         </div>
-        <Button onClick={() => { setCurrentUser({ rolId: defaultRolId }); setNewUserPassword(''); setIsAddDialogOpen(true); }}>
+        <Button onClick={() => {
+          // Calcular el rol cliente en el momento del click (roles ya cargados)
+          const clienteRolId = validRoles.find((r) => r.nombre.toLowerCase() === 'cliente')?.id ?? validRoles[0]?.id ?? '';
+          setCurrentUser({ rolId: clienteRolId });
+          setNewUserPassword('');
+          setIsAddDialogOpen(true);
+        }}>
           <UserPlus className="mr-2 h-4 w-4" />
           Nuevo Usuario
         </Button>

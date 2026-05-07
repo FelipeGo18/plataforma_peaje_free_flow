@@ -35,12 +35,18 @@ function mensajeAmigable(error: unknown): string {
     over_request_rate_limit: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
     user_not_found:        "No encontramos una cuenta con ese correo.",
     session_not_found:     "La sesión expiró. Vuelve a iniciar sesión.",
+    user_blocked:          "Tu cuenta ha sido bloqueada. Contacta al administrador.",
   };
 
   // Intentar leer el error_code de Supabase
   const errorCode: string = data?.error_code ?? data?.code ?? "";
   if (errorCode && ERRORES[errorCode]) {
     return ERRORES[errorCode];
+  }
+
+  // Si el mensaje del backend es una clave conocida (ej: "user_blocked"), traducirlo
+  if (data?.message && ERRORES[data.message]) {
+    return ERRORES[data.message];
   }
 
   // Si el backend envió un mensaje explícito, usarlo directamente
