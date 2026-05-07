@@ -15,7 +15,14 @@ export function LiveVideoPlayerHLS({ streamId, className = '' }: LiveVideoPlayer
   const [retrying, setRetrying] = useState(false);
 
   const apiBase = (import.meta.env.VITE_API_URL ?? 'http://localhost:5087/api').replace(/\/+$/, '');
-  const hlsUrl = `${apiBase}/video/hls/${streamId}/index.m3u8`;
+  const streamBase = (import.meta.env.VITE_STREAM_BASE_URL ?? apiBase).replace(/\/+$/, '');
+  
+  // Si la URL del stream es distinta a la del API, la usamos directamente (como Tailscale o Jetson Directo)
+  const isDirectStream = streamBase !== apiBase.replace(/\/api$/, '');
+  
+  const hlsUrl = isDirectStream
+    ? `${streamBase}/${streamId}/index.m3u8`
+    : `${apiBase}/video/hls/${streamId}/index.m3u8`;
 
   const initHls = useCallback(() => {
     const video = videoRef.current;

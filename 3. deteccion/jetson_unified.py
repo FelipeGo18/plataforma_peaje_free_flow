@@ -25,7 +25,7 @@ from fast_plate_ocr import LicensePlateRecognizer
 # ── Configuración ─────────────────────────────────────────────────────────────
 VIDEO_PATH   = "/home/labiot/felipe/yolo-alpr/placas_procesado_720p.mp4"
 MODEL_PATH   = "/home/labiot/felipe/yolo-alpr/entrenamiento1280x1280/runs/detect/train6/weights/best.pt"
-MEDIA_MTX_IP = "172.16.112.156" 
+MEDIA_MTX_IP = "100.105.1.63" 
 CAMARA_ID    = "camara1"
 RTSP_URL     = f"rtsp://{MEDIA_MTX_IP}:8554/{CAMARA_ID}"
 MEDIAMTX_API = f"http://{MEDIA_MTX_IP}:8889/v3/paths/list"
@@ -64,8 +64,8 @@ VEHICULO_CLASES = {
 }
 
 
-# Configuración del Backend
-BACKEND_URL = "http://172.16.112.156:5087/api/transitos"
+# Configuración del Backend (Acceso Global vía Cloudflare)
+BACKEND_URL = "https://passage-flights-agents-exercises.trycloudflare.com/api/transitos"
 PORTICO_ID = "P-PRINCIPAL"
 
 def post_to_backend(placa, confianza, tipo_vehiculo, imagen_url=None):
@@ -144,9 +144,7 @@ def lanzar_ffmpeg_directo() -> subprocess.Popen:
         "-re",
         "-stream_loop", "-1",
         "-i", VIDEO_PATH,
-        "-c:v", "libx264",
-        "-profile:v", "baseline",
-        "-preset", "ultrafast",
+        "-c:v", "copy",          # NO procesamos nada, solo copiamos los datos
         "-f", "rtsp",
         "-rtsp_transport", "tcp",
         RTSP_URL,
