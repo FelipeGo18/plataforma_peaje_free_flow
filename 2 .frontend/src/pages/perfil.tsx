@@ -6,6 +6,8 @@ import { User, Mail, Shield, LogOut, Save, Loader2, CheckCircle, AlertCircle } f
 import { motion, AnimatePresence } from 'motion/react'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import bgLight from '@/assets/bg/perfil-light.png'
+import bgDark from '@/assets/bg/perfil-dark.png'
 
 const ROLES: Record<string, string> = {
   cliente: 'Cliente',
@@ -87,7 +89,15 @@ export function PerfilPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6 w-full max-w-4xl mx-auto">
+    <div className="relative min-h-[calc(100vh-3rem)] -m-6 p-6 flex flex-col justify-center">
+      {/* Background container */}
+      <div className="absolute inset-0 z-0 overflow-hidden">
+        <div className="absolute inset-0 bg-background/80 dark:bg-background/80 z-10 mix-blend-multiply dark:mix-blend-overlay"></div>
+        <img src={bgLight} alt="Background" className="w-full h-full object-cover dark:hidden opacity-40" />
+        <img src={bgDark} alt="Background" className="w-full h-full object-cover hidden dark:block opacity-40" />
+      </div>
+
+      <div className="relative z-10 flex flex-col gap-6 w-full max-w-4xl mx-auto">
       <div className="text-center">
         <h1 className="text-2xl font-bold tracking-tight">Mi Perfil</h1>
         <p className="text-sm text-muted-foreground mt-1">
@@ -200,6 +210,7 @@ export function PerfilPage() {
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   )
