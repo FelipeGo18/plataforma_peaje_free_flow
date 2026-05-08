@@ -6,7 +6,6 @@ import {
   Plug,
   FileText,
   Settings,
-  LayoutDashboard,
   CreditCard,
   Car,
   Wallet,
@@ -18,7 +17,7 @@ import {
   BarChart3,
   DollarSign,
   Cpu,
-  User
+  User,
 } from 'lucide-react'
 
 const sysadminGroups: NavGroup[] = [
@@ -46,7 +45,6 @@ const sysadminGroups: NavGroup[] = [
   {
     title: 'Cliente',
     items: [
-      { label: 'Dashboard', to: '/sysadmin/dashboard-cliente', icon: LayoutDashboard },
       { label: 'Pagos Pendientes', to: '/sysadmin/pagos-pendientes', icon: CreditCard },
       { label: 'Vehículos', to: '/sysadmin/vehiculos', icon: Car },
       { label: 'Métodos de Pago', to: '/sysadmin/metodos-pago', icon: Wallet },
