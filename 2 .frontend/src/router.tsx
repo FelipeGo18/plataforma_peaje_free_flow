@@ -15,7 +15,6 @@ import { PerfilPage } from '@/pages/perfil'
 import { AuthCallbackPage } from '@/pages/auth-callback'
 
 // Cliente pages
-import { DashboardCliente } from '@/pages/cliente/dashboard'
 import { PagosPendientes } from '@/pages/cliente/pagos-pendientes'
 import { Vehiculos } from '@/pages/cliente/vehiculos'
 import { MetodosPago } from '@/pages/cliente/metodos-pago'
@@ -57,8 +56,7 @@ export const router = createBrowserRouter([
         path: '/cliente',
         element: <ClienteLayout />,
         children: [
-          { index: true, element: <Navigate to="dashboard" replace /> },
-          { path: 'dashboard', element: <DashboardCliente /> },
+          { index: true, element: <Navigate to="vehiculos" replace /> },
           { path: 'pagos-pendientes', element: <PagosPendientes /> },
           { path: 'vehiculos', element: <Vehiculos /> },
           { path: 'metodos-pago', element: <MetodosPago /> },
@@ -111,7 +109,6 @@ export const router = createBrowserRouter([
           { path: 'reportes', element: <Reportes /> },
           { path: 'tarifas', element: <Tarifas /> },
           { path: 'hardware', element: <Hardware /> },
-          { path: 'dashboard-cliente', element: <DashboardCliente /> },
           { path: 'pagos-pendientes', element: <PagosPendientes /> },
           { path: 'vehiculos', element: <Vehiculos /> },
           { path: 'metodos-pago', element: <MetodosPago /> },
