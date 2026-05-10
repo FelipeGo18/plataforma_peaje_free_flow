@@ -109,8 +109,8 @@ namespace FreeFlow.Infrastructure.Services
             }
             catch (StripeException ex)
             {
-                // Aquí capturamos si la tarjeta es declinada (fondos insuficientes, etc)
-                Console.WriteLine($"Error cobrando peaje con Stripe: {ex.Message}");
+                // Log más detallado para debugging
+                Console.WriteLine($"[Stripe Error] UserId: {userId}, Monto: {monto}, Code: {ex.StripeError?.Code}, Message: {ex.Message}");
                 return false;
             }
             catch (Exception ex)

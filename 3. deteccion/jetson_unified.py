@@ -19,19 +19,27 @@ import subprocess
 import threading
 import time
 import requests
+import os
 from ultralytics import YOLO
 from fast_plate_ocr import LicensePlateRecognizer
 
+# Cargar variables de entorno si existe archivo .env
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass  # dotenv no instalado, usar valores por defecto
+
 # ── Configuración ─────────────────────────────────────────────────────────────
-VIDEO_PATH   = "/home/labiot/felipe/yolo-alpr/placas_procesado_720p.mp4"
-MODEL_PATH   = "/home/labiot/felipe/yolo-alpr/entrenamiento1280x1280/runs/detect/train6/weights/best.pt"
-MEDIA_MTX_IP = "100.105.1.63" 
-CAMARA_ID    = "camara1"
+VIDEO_PATH   = os.getenv("VIDEO_PATH", "/home/labiot/felipe/yolo-alpr/placas_procesado_720p.mp4")
+MODEL_PATH   = os.getenv("MODEL_PATH", "/home/labiot/felipe/yolo-alpr/entrenamiento1280x1280/runs/detect/train6/weights/best.pt")
+MEDIA_MTX_IP = os.getenv("MEDIA_MTX_IP", "100.105.1.63")
+CAMARA_ID    = os.getenv("CAMARA_ID", "camara1")
 RTSP_URL     = f"rtsp://{MEDIA_MTX_IP}:8554/{CAMARA_ID}"
 MEDIAMTX_API = f"http://{MEDIA_MTX_IP}:8889/v3/paths/list"
 
-SUPABASE_URL      = "https://gwmteezsgsswercbmlji.supabase.co"
-SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd3bXRlZXpzZ3Nzd2VyY2JtbGppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcxNjIwODIsImV4cCI6MjA5MjczODA4Mn0.MnFMLhIP8FhGqR05i1Ik9uWPnTu7SwsqFgeEdW4BAF8"
+SUPABASE_URL      = os.getenv("SUPABASE_URL", "https://gwmteezsgsswercbmlji.supabase.co")
+SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd3bXRlZXpzZ3Nzd2VyY2JtbGppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcxNjIwODIsImV4cCI6MjA5MjczODA4Mn0.MnFMLhIP8FhGqR05i1Ik9uWPnTu7SwsqFgeEdW4BAF8")
 SUPABASE_HEADERS  = {
     "apikey":        SUPABASE_ANON_KEY,
     "Authorization": f"Bearer {SUPABASE_ANON_KEY}",
@@ -40,7 +48,7 @@ SUPABASE_HEADERS  = {
 }
 
 # Cooldown: segundos mínimos entre reportes de la misma placa
-COOLDOWN_SEG  = 5
+COOLDOWN_SEG  = int(os.getenv("COOLDOWN_SEG", "5"))
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Clases de vehículos del modelo YOLO (entrenado con etiquetas en español)
@@ -63,28 +71,50 @@ VEHICULO_CLASES = {
     "bicicleta":   "Bicicleta",
 }
 
+# Mapeo de tipo de vehículo a categoría tarifaria (Clasificación oficial Colombia)
+# NOTA: La clasificación real I-V se basa en:
+#   - Cat I: Eje trasero llanta SENCILLA (requiere inspección física)
+#   - Cat II: Eje trasero llanta DOBLE
+# Como la cámara no puede detectar tipo de llanta confiablemente,
+# usamos aproximaciones por tipo de vehículo:
+CATEGORIA_TARIFARIA = {
+    "Moto": "MOTO",       # Exenta (Ley 769/2002)
+    "Carro": "I",         # Asumimos llanta sencilla (mayoría de autos)
+    "Taxi": "I",          # Llanta sencilla
+    "Vehículo": "I",      # Default llanta sencilla
+    "Bus": "II",          # Siempre doble llanta
+    "Camión": "II",       # Camiones 2 ejes con doble llanta
+    "Bicicleta": "MOTO"   # Exenta
+}
 
-# Configuración del Backend (Acceso Global vía Cloudflare)
-BACKEND_URL = "https://passage-flights-agents-exercises.trycloudflare.com/api/transitos"
-PORTICO_ID = "P-PRINCIPAL"
+# Configuración del Backend
+BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:5087/api/transitos")
+PORTICO_ID = os.getenv("PORTICO_ID", "P-PRINCIPAL")
 
 def post_to_backend(placa, confianza, tipo_vehiculo, imagen_url=None):
     """
     Envía la detección al backend para procesar el tránsito y cobro.
+
+    NOTA: La categoría enviada es solo una ESTIMACIÓN visual para infracciones.
+    Para vehículos registrados, el backend usará la categoría de la BD.
     """
     import uuid
     from datetime import datetime
-    
+
+    # Mapear tipo de vehículo detectado a categoría tarifaria (solo para infracciones)
+    # Para vehículos registrados, el backend ignora esto y usa la categoría de la BD
+    categoria_estimada = CATEGORIA_TARIFARIA.get(tipo_vehiculo, "II")  # Default categoría II
+
     payload = {
         "transitoId": str(uuid.uuid4()),
         "porticoId": PORTICO_ID,
-        "timestamp": datetime.utcnow().isoformat(),
+        "timestamp": datetime.utcnow().isoformat() + "Z",
         "placa": {
             "texto": placa,
             "confianza": float(confianza),
             "imagenUrl": imagen_url
         },
-        "categoriaVehicular": tipo_vehiculo
+        "categoriaVehicular": categoria_estimada  # Estimación visual (solo para infracciones)
     }
 
     try:
@@ -94,11 +124,12 @@ def post_to_backend(placa, confianza, tipo_vehiculo, imagen_url=None):
             timeout=10
         )
         if response.status_code in [200, 201]:
-            print(f"  → Backend ✓ {placa} (Estado: {response.json().get('estado')})")
+            data = response.json()
+            print(f"  ✓ Backend: {placa} → Estado: {data.get('estado')} | Monto: ${data.get('monto')} | User: {data.get('userId', 'NO REGISTRADO')} | Categoría: {categoria}")
         else:
-            print(f"  → Error Backend: {response.status_code} - {response.text}")
+            print(f"  ✗ Error Backend [{response.status_code}]: {response.text}")
     except Exception as e:
-        print(f"  → Error de conexión al Backend: {e}")
+        print(f"  ✗ Error de conexión al Backend: {e}")
 
 # Mantengo el nombre anterior para no romper el bucle principal, pero llamo al backend
 def enviar_deteccion(placa, confianza, tipo) -> None:
