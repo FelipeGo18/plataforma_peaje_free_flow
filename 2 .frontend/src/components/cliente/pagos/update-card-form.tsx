@@ -4,6 +4,7 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import gsap from 'gsap';
+import { useTheme } from '@/providers/theme-provider';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5087/api';
 function authHeaders() { return { Authorization: `Bearer ${localStorage.getItem('auth_token')}` }; }
@@ -13,6 +14,8 @@ export function UpdateCardForm({ onCancel, onSuccess }: { onCancel: () => void, 
   const elements = useElements();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -82,12 +85,12 @@ export function UpdateCardForm({ onCancel, onSuccess }: { onCancel: () => void, 
           style: {
             base: {
               fontSize: '16px',
-              color: '#1C1917', 
-              '::placeholder': { color: '#6B7280' },
+              color: isDark ? '#E5E5E5' : '#1C1917', 
+              '::placeholder': { color: isDark ? '#A3A3A3' : '#6B7280' },
               fontFamily: 'monospace',
-              iconColor: '#C2410C',
+              iconColor: '#EA580C',
             },
-            invalid: { color: '#991B1B', iconColor: '#991B1B' },
+            invalid: { color: isDark ? '#FCA5A5' : '#991B1B', iconColor: isDark ? '#FCA5A5' : '#991B1B' },
           },
         }} />
       </div>
