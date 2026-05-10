@@ -12,14 +12,16 @@ namespace FreeFlow.Infrastructure.Services
         private readonly Client _supabase;
         private readonly ITarifasService _tarifasService;
         private readonly ICuentaService _cuentaService;
+        private readonly IStripePagosService _stripePagosService;
 
         private static readonly TimeSpan VENTANA_DEDUP = TimeSpan.FromSeconds(30);
 
-        public TransitosService(Client supabase, ITarifasService tarifasService, ICuentaService cuentaService)
+        public TransitosService(Client supabase, ITarifasService tarifasService, ICuentaService cuentaService, IStripePagosService stripePagosService)
         {
             _supabase = supabase;
             _tarifasService = tarifasService;
             _cuentaService = cuentaService;
+            _stripePagosService = stripePagosService;
         }
 
         public async Task<TransitoResponseDto> ProcesarAsync(TransitoRequestDto dto)
@@ -57,18 +59,32 @@ namespace FreeFlow.Infrastructure.Services
             }
             else
             {
-                // Con cuenta → intentar débito
-                var cuenta = await _cuentaService.GetSaldoAsync(userId!);
-                if (cuenta.Saldo >= monto)
+                // 1. Intentar cobro automático con Stripe (Off-Session)
+                var descripcion = $"Peaje {dto.PorticoId} — placa {placa}";
+                bool cobroStripeExitoso = await _stripePagosService.CobrarPeajeAsync(userId!, monto, descripcion);
+
+                if (cobroStripeExitoso)
                 {
-                    await _cuentaService.DebitarAsync(userId!, monto);
-                    await _cuentaService.RegistrarMovimientoAsync(
-                        userId!, "debito", monto, $"Peaje {dto.PorticoId} — placa {placa}");
                     estado = "cobrado";
+                    // Registrar el movimiento en la cuenta para que el usuario lo vea
+                    await _cuentaService.RegistrarMovimientoAsync(
+                        userId!, "debito_tarjeta", monto, $"Cargo en Tarjeta: {descripcion}");
                 }
                 else
                 {
-                    estado = "pendiente";
+                    // 2. Fallback: intentar débito de saldo prepago
+                    var cuenta = await _cuentaService.GetSaldoAsync(userId!);
+                    if (cuenta.Saldo >= monto)
+                    {
+                        await _cuentaService.DebitarAsync(userId!, monto);
+                        await _cuentaService.RegistrarMovimientoAsync(
+                            userId!, "debito", monto, descripcion);
+                        estado = "cobrado";
+                    }
+                    else
+                    {
+                        estado = "pendiente";
+                    }
                 }
             }
             var transito = new TransitoModel
@@ -126,6 +142,30 @@ namespace FreeFlow.Infrastructure.Services
                 .Range((page - 1) * pageSize, page * pageSize - 1)
                 .Get();
             return response.Models.Select(MapToDto).ToList();
+        }
+
+        public async Task<bool> PagarPendienteAsync(string userId, string transitoId)
+        {
+            var response = await _supabase.From<TransitoModel>().Where(t => t.Id == transitoId).Get();
+            var transito = response.Models.FirstOrDefault();
+
+            if (transito == null || transito.UserId != userId || transito.Estado != "pendiente")
+                return false;
+
+            var descripcion = $"Cobro manual: Peaje {transito.PorticoId} — placa {transito.Placa}";
+            bool cobroStripeExitoso = await _stripePagosService.CobrarPeajeAsync(userId, transito.Monto, descripcion);
+
+            if (cobroStripeExitoso)
+            {
+                transito.Estado = "cobrado";
+                await _supabase.From<TransitoModel>().Update(transito);
+                
+                await _cuentaService.RegistrarMovimientoAsync(
+                    userId, "debito_tarjeta", transito.Monto, $"Cargo en Tarjeta (Manual): {descripcion}");
+                return true;
+            }
+
+            return false;
         }
 
         private async Task CrearInfraccionAsync(string transitoId, string placa, string? imagenUrl)

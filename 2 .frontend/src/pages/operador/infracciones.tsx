@@ -91,6 +91,7 @@ export function Infracciones() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/40">
+                <th className="px-4 py-3 text-left font-mono text-xs uppercase tracking-wider text-muted-foreground">Foto</th>
                 <th className="px-4 py-3 text-left font-mono text-xs uppercase tracking-wider text-muted-foreground">Placa</th>
                 <th className="px-4 py-3 text-left font-mono text-xs uppercase tracking-wider text-muted-foreground">Tránsito ID</th>
                 <th className="px-4 py-3 text-left font-mono text-xs uppercase tracking-wider text-muted-foreground">Fecha</th>
@@ -101,6 +102,17 @@ export function Infracciones() {
             <tbody>
               {infracciones.map((inf, i) => (
                 <tr key={inf.id} className={`border-b border-border last:border-0 ${i % 2 === 0 ? '' : 'bg-muted/20'}`}>
+                  <td className="px-4 py-3">
+                    {inf.imagenUrl ? (
+                      <a href={inf.imagenUrl} target="_blank" rel="noreferrer">
+                        <img src={inf.imagenUrl} alt={`Foto placa ${inf.placa}`} className="h-10 w-16 object-cover border border-border rounded opacity-90 hover:opacity-100 transition-opacity" />
+                      </a>
+                    ) : (
+                      <div className="h-10 w-16 bg-muted/50 border border-border border-dashed rounded flex items-center justify-center text-[10px] text-muted-foreground">
+                        Sin foto
+                      </div>
+                    )}
+                  </td>
                   <td className="px-4 py-3 font-mono font-bold tracking-widest">{inf.placa}</td>
                   <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{inf.transitoId.slice(0, 8)}…</td>
                   <td className="px-4 py-3 text-xs text-muted-foreground">{new Date(inf.creadoEn).toLocaleString('es-CO')}</td>
