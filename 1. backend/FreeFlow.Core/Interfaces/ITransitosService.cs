@@ -8,5 +8,6 @@ namespace FreeFlow.Core.Interfaces
         Task<List<TransitoResponseDto>> GetAllAsync(string? estado = null, string? placa = null, int page = 1, int pageSize = 50);
         Task<TransitoResponseDto?> GetByIdAsync(string id);
         Task<List<TransitoResponseDto>> GetByUserAsync(string userId, int page = 1, int pageSize = 50);
+        Task<bool> PagarPendienteAsync(string userId, string transitoId);
     }
 }

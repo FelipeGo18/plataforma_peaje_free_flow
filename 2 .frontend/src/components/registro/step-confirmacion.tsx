@@ -39,6 +39,7 @@ export function StepConfirmacion({ data, onPrev, onComplete }: Props) {
             anio: Number(v.anio),
             categoria: v.categoria,
           })),
+          stripePaymentMethodId: (data.tarjeta as any)?.paymentMethodId
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -111,10 +112,10 @@ export function StepConfirmacion({ data, onPrev, onComplete }: Props) {
       </div>
 
       {apiError && (
-        <Alert variant="destructive">
+        <div className="border border-error/20 bg-error/5 text-error p-4 rounded flex items-center gap-2">
           <AlertCircle className="size-4" />
-          <AlertDescription>{apiError}</AlertDescription>
-        </Alert>
+          <span>{apiError}</span>
+        </div>
       )}
 
       {/* Terms */}

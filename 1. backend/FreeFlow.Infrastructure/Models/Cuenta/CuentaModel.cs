@@ -17,6 +17,12 @@ namespace FreeFlow.Infrastructure.Models.Cuenta
 
         [Column("actualizado_en")]
         public DateTime ActualizadoEn { get; set; }
+
+        [Column("stripe_customer_id")]
+        public string? StripeCustomerId { get; set; }
+
+        [Column("stripe_payment_method_id")]
+        public string? StripePaymentMethodId { get; set; }
     }
 
     [Table("movimientos")]

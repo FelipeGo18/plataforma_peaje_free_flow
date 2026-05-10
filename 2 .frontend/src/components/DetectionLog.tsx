@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { ShieldCheck, Car, Truck, Bus, Bike, CircleHelp } from 'lucide-react'
+import { ShieldCheck, Car, Truck, Bus, Bike } from 'lucide-react'
 
 interface Deteccion {
   id: string

@@ -4,6 +4,7 @@ using FreeFlow.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Stripe;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,6 +37,10 @@ builder.Services.AddScoped<ICuentaService, CuentaService>();
 builder.Services.AddScoped<ITarifasService, TarifasService>();
 builder.Services.AddScoped<ITransitosService, TransitosService>();
 builder.Services.AddScoped<IInfraccionesService, InfraccionesService>();
+builder.Services.AddScoped<IStripePagosService, StripePagosService>();
+
+// Configurar Stripe API Key
+StripeConfiguration.ApiKey = builder.Configuration["Stripe:SecretKey"];
 
 // Configurar autenticación JWT
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
