@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router';
-import { LogOut, User, Activity, Search, AlertTriangle, BarChart3, DollarSign, Cpu, Settings, Users, Plug, FileText, ChevronDown, Home, Car } from 'lucide-react';
+import { scrollToSection } from '@/pages/hub/command-hub';
+import { LogOut, User, Search, AlertTriangle, BarChart3, DollarSign, Cpu, Settings, Users, Plug, FileText, ChevronDown, Home, Car, CreditCard, Clock, MessageSquare, Activity } from 'lucide-react';
 import { authService } from '@/lib/auth';
 import { ThemeToggle } from '@/components/theme-toggle';
 import {
@@ -16,9 +17,28 @@ export function TopNavBar() {
   const rol = authService.getRol();
   const [scrolled, setScrolled] = useState(false);
 
+  const isOnHub = location.pathname === `/${rol}` || location.pathname === `/${rol}/hub`;
+
+  const handleNavItem = (id: string) => {
+    performance.mark?.(`nav-${id}-start`);
+    if (isOnHub) {
+      window.history.replaceState(null, '', `#${id}`);
+      scrollToSection(id);
+    } else {
+      navigate(`/${rol}/hub#${id}`);
+      requestAnimationFrame(() => scrollToSection(id));
+    }
+  };
+
   useEffect(() => {
+    let ticking = false;
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        setScrolled(window.scrollY > 20);
+        ticking = false;
+      });
     };
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
@@ -38,6 +58,7 @@ export function TopNavBar() {
             { label: 'Transacciones', icon: Search, id: 'transacciones' },
             { label: 'Infracciones', icon: AlertTriangle, id: 'infracciones' },
             { label: 'Tarifas', icon: DollarSign, id: 'tarifas' },
+            { label: 'Reportes', icon: BarChart3, id: 'reportes' },
           ]
         },
         {
@@ -52,9 +73,20 @@ export function TopNavBar() {
         {
           title: 'Monitoreo',
           items: [
+            { label: 'Monitoreo Vivo', icon: Activity, id: 'monitoreo-vivo' },
             { label: 'Hardware', icon: Cpu, id: 'hardware' },
           ]
-        }
+        },
+        {
+          title: 'Clientes',
+          items: [
+            { label: 'Vehículos', icon: Car, id: 'vehiculos' },
+            { label: 'Pagos Pendientes', icon: DollarSign, id: 'pagos-pendientes' },
+            { label: 'Métodos de Pago', icon: CreditCard, id: 'metodos-pago' },
+            { label: 'Historial', icon: Clock, id: 'historial' },
+            { label: 'PQR', icon: MessageSquare, id: 'pqr' },
+          ]
+        },
       ];
     }
     if (rol === 'operador') {
@@ -100,8 +132,8 @@ export function TopNavBar() {
     >
       <div className="max-w-[1920px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
         
-        {/* Logo */}
-        <NavLink to={`/${rol}/hub`} className="flex items-center gap-3 group">
+        {/* Logo → página inicial (landing) */}
+        <NavLink to="/" className="flex items-center gap-3 group">
           <div className="size-8 bg-primary text-primary-foreground flex items-center justify-center font-black tracking-tighter rounded-sm group-hover:scale-105 transition-transform">
             FF
           </div>
@@ -113,21 +145,6 @@ export function TopNavBar() {
         {/* Links (Pills & Dropdowns) */}
         <div className="hidden lg:flex items-center gap-1 bg-muted/30 p-1 rounded-full border border-border/50">
           
-          {/* Main Hub Link */}
-          <NavLink
-            to={`/${rol}/hub`}
-            className={({ isActive }) =>
-              `px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all ${
-                isActive 
-                  ? 'bg-background text-foreground shadow-sm' 
-                  : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-              }`
-            }
-          >
-            <Activity className="size-3.5" />
-            Hub
-          </NavLink>
-
           {/* Categories Dropdowns */}
           {categories.map((cat) => (
             <DropdownMenu key={cat.title}>
@@ -142,7 +159,7 @@ export function TopNavBar() {
                   return (
                     <DropdownMenuItem 
                       key={item.id} 
-                      onClick={() => navigate(`/${rol}/${item.id}`)}
+                      onClick={() => handleNavItem(item.id)}
                       className={`flex items-center gap-2 w-full cursor-pointer transition-colors ${
                         isActive ? 'bg-primary/10 text-primary font-bold focus:bg-primary/20 focus:text-primary' : 'text-foreground focus:bg-muted'
                       }`}
@@ -159,18 +176,24 @@ export function TopNavBar() {
 
         {/* Actions */}
         <div className="flex items-center gap-4 shrink-0">
-          
-          {/* Volver a la Web */}
+
+          <ThemeToggle />
+
+          {/* Inicio del Panel */}
           <button
-            onClick={() => navigate('/')}
+            onClick={() => {
+              if (isOnHub) {
+                scrollToSection('hero');
+              } else {
+                navigate(`/${rol}`);
+              }
+            }}
             className="size-8 rounded-full bg-transparent flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted-foreground/20 transition-all"
-            title="Volver a la Web (Home)"
+            title="Ir al inicio del panel"
           >
             <Home className="size-4" />
           </button>
 
-          <ThemeToggle />
-          
           {/* Perfil */}
           <button
             onClick={() => navigate(`/${rol}/perfil`)}

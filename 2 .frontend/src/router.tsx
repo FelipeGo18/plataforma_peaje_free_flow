@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter } from 'react-router'
 import { RequireRole } from '@/components/auth/RequireRole'
 
 // Layouts
@@ -7,15 +7,15 @@ import { ClienteLayout } from '@/layouts/cliente-layout'
 import { OperadorLayout } from '@/layouts/operador-layout'
 import { SysadminLayout } from '@/layouts/sysadmin-layout'
 
+// Hub
+import { CommandHub } from '@/pages/hub/command-hub'
+
 // Public pages
 import { LandingPage } from '@/pages/landing'
 import { LoginPage } from '@/pages/login'
 import { RegistroPage } from '@/pages/registro'
 import { PerfilPage } from '@/pages/perfil'
 import { AuthCallbackPage } from '@/pages/auth-callback'
-
-// Hub
-import { CommandHub } from '@/pages/hub/command-hub'
 
 // Cliente pages
 import { PagosPendientes } from '@/pages/cliente/pagos-pendientes'
@@ -59,7 +59,7 @@ export const router = createBrowserRouter([
         path: '/cliente',
         element: <ClienteLayout />,
         children: [
-          { index: true, element: <Navigate to="hub" replace /> },
+          { index: true, element: <CommandHub /> },
           { path: 'hub', element: <CommandHub /> },
           { path: 'pagos-pendientes', element: <PagosPendientes /> },
           { path: 'vehiculos', element: <Vehiculos /> },
@@ -80,7 +80,7 @@ export const router = createBrowserRouter([
         path: '/operador',
         element: <OperadorLayout />,
         children: [
-          { index: true, element: <Navigate to="hub" replace /> },
+          { index: true, element: <CommandHub /> },
           { path: 'hub', element: <CommandHub /> },
           { path: 'monitoreo-vivo', element: <MonitoreoVivo /> },
           { path: 'transacciones', element: <Transacciones /> },
@@ -102,7 +102,7 @@ export const router = createBrowserRouter([
         path: '/sysadmin',
         element: <SysadminLayout />,
         children: [
-          { index: true, element: <Navigate to="hub" replace /> },
+          { index: true, element: <CommandHub /> },
           { path: 'hub', element: <CommandHub /> },
           { path: 'usuarios-staff', element: <UsuariosStaff /> },
           { path: 'integraciones', element: <Integraciones /> },

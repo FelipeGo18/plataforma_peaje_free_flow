@@ -1,12 +1,14 @@
 import axios from "axios";
+import {
+  clearSessionStorage,
+  expireSession,
+  installAxiosSessionInterceptors,
+  isTokenExpired,
+} from "@/lib/session";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5087/api";
 
-const SESSION_KEYS = ["auth_token", "user_id", "user_email", "user_rol", "user_nombre", "user_apellido"];
-
-function clearSession() {
-  SESSION_KEYS.forEach((key) => localStorage.removeItem(key));
-}
+installAxiosSessionInterceptors(axios, API_URL);
 
 export interface ProfileResponseDto {
   userId: string;
@@ -67,8 +69,9 @@ export const authService = {
     try {
       const response = await axios.post(`${API_URL}/auth/login`, { email, password });
       const data = response.data;
-      clearSession();
+      clearSessionStorage();
       if (data?.token)   localStorage.setItem("auth_token", data.token);
+      if (data?.refreshToken) localStorage.setItem("refresh_token", data.refreshToken);
       if (data?.userId)  localStorage.setItem("user_id", data.userId);
       if (data?.email)   localStorage.setItem("user_email", data.email);
       if (data?.rol)     localStorage.setItem("user_rol", String(data.rol).toLowerCase());
@@ -112,8 +115,9 @@ export const authService = {
         refreshToken,
       });
       const data = response.data;
-      clearSession();
+      clearSessionStorage();
       if (data?.token) localStorage.setItem("auth_token", data.token);
+      if (data?.refreshToken) localStorage.setItem("refresh_token", data.refreshToken);
       if (data?.userId) localStorage.setItem("user_id", data.userId);
       if (data?.email) localStorage.setItem("user_email", data.email);
       if (data?.rol) localStorage.setItem("user_rol", String(data.rol).toLowerCase());
@@ -124,7 +128,7 @@ export const authService = {
   },
 
   logout: () => {
-    clearSession();
+    clearSessionStorage();
     window.location.href = "/login";
   },
 
@@ -132,7 +136,15 @@ export const authService = {
 
   getRol: () => localStorage.getItem("user_rol"),
 
-  isAuthenticated: () => !!localStorage.getItem("auth_token"),
+  isAuthenticated: () => {
+    const token = localStorage.getItem("auth_token");
+    if (!token) return false;
+    if (isTokenExpired(token)) {
+      expireSession();
+      return false;
+    }
+    return true;
+  },
 
   getProfile: async (): Promise<ProfileResponseDto> => {
     const token = localStorage.getItem("auth_token");

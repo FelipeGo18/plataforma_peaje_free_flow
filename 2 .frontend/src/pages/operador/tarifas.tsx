@@ -39,7 +39,7 @@ const CATEGORIAS_DESC: Record<string, { nombre: string; descripcion: string; tip
 
 const TIPO_META = {
   estandar: { label: 'Estándar', color: 'text-foreground bg-muted border-border' },
-  especial:  { label: 'Especial', color: 'text-amber-600 bg-amber-500/10 border-amber-500/30' },
+  especial:  { label: 'Especial', color: 'text-foreground bg-muted border-border' },
   exenta:    { label: 'Exenta',   color: 'text-muted-foreground bg-muted/50 border-border' },
 } as const;
 
@@ -265,20 +265,20 @@ export function TarifasV2() {
                     key={tarifa.id}
                     ref={isEditing ? editRef : null}
                     className={cn(
-                      "group grid grid-cols-[160px_1fr_200px_80px] gap-4 items-center px-4 py-4 border-b border-border last:border-0 transition-all",
+                      "group grid grid-cols-[160px_1fr_200px_80px] gap-4 items-center px-4 py-2 border-b border-border last:border-0 transition-all",
                       isEditing ? "bg-primary/5 ring-2 ring-primary/20 z-10 relative" : "hover:bg-muted/30"
                     )}
                   >
                     {/* Código */}
-                    <div className="font-mono text-xs text-muted-foreground/60 group-hover:text-primary/70 transition-colors truncate" title={tarifa.categoria}>
+                    <div className="font-mono text-[11px] text-muted-foreground/60 group-hover:text-primary/70 transition-colors truncate" title={tarifa.categoria}>
                       {tarifa.categoria}
                     </div>
 
                     {/* Nombre + descripción */}
                     <div>
-                      <p className="font-bold text-foreground text-sm leading-tight">{info.nombre}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed truncate">{info.descripcion}</p>
-                      <p className="text-[10px] text-muted-foreground/50 mt-1">
+                      <p className="font-bold text-foreground text-[13px] leading-tight">{info.nombre}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed truncate">{info.descripcion}</p>
+                      <p className="text-[9px] text-muted-foreground/50 mt-1">
                         Vigente desde {new Date(tarifa.vigencia_desde).toLocaleDateString('es-CO', { year: 'numeric', month: 'short' })}
                       </p>
                     </div>
@@ -332,10 +332,10 @@ export function TarifasV2() {
                       ) : (
                         <>
                           <div className="text-right">
-                            <p className={`text-lg font-black tracking-tighter ${isExenta ? 'text-muted-foreground/50' : 'text-foreground'}`}>
+                            <p className={`text-base font-bold tracking-tight ${isExenta ? 'text-muted-foreground/50' : 'text-foreground'}`}>
                               {formatCOP(tarifa.valor)}
                             </p>
-                            {!isExenta && <p className="text-[10px] text-muted-foreground/50">COP</p>}
+                            {!isExenta && <p className="text-[9px] text-muted-foreground/50 leading-none">COP</p>}
                           </div>
                           <button
                             onClick={() => handleEdit(tarifa)}
