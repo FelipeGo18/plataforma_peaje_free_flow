@@ -15,7 +15,7 @@ export function RequireRole({ allowedRoles }: RequireRoleProps) {
   const token = authService.getToken();
   const rol   = authService.getRol();
 
-  if (!token) {
+  if (!token || !authService.isAuthenticated()) {
     return <Navigate to="/login" replace />;
   }
 

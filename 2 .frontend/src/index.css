@@ -1,15 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/space-grotesk";
-@import "@fontsource/jetbrains-mono";
+@import "@fontsource-variable/outfit";
+@import "@fontsource/ibm-plex-mono";
 
 @custom-variant dark (&:is(.dark *));
 
 /* ─── Theme Tokens (Tailwind v4) ─── */
 @theme inline {
-  --font-sans: "Space Grotesk Variable", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "Outfit Variable", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --font-heading: var(--font-sans);
 
   /* Radii — Industrial: near-zero */
@@ -58,6 +58,18 @@
   --color-info: var(--info);
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
+
+  --animate-spotlight: spotlight 2s ease .75s 1 forwards;
+  @keyframes spotlight {
+    0% {
+      opacity: 0;
+      transform: translate(-72%, -62%) scale(0.5);
+    }
+    100% {
+      opacity: 1;
+      transform: translate(-50%,-40%) scale(1);
+    }
+  }
 }
 
 /* ─── Light Theme: "Concreto Diurno" (default) ─── */

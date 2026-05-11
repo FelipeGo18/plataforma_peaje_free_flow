@@ -1,71 +1,73 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { ReceiptText, AlertCircle, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5087/api';
 function authHeaders() { return { Authorization: `Bearer ${localStorage.getItem('auth_token')}` }; }
 
 interface Transito {
   id: string; porticoId: string; placa: string;
-  categoria: string; monto: number; estado: string; timestamp: string; userId?: string;
+  categoria: string; monto: number; estado: string; timestamp: string;
 }
 
-const ESTADO_BADGE: Record<string, string> = {
-  cobrado:    'bg-green-500/10 text-green-600 border-green-500/30',
-  pendiente:  'bg-amber-500/10 text-amber-600 border-amber-500/30',
-  infraccion: 'bg-destructive/10 text-destructive border-destructive/30',
+const ESTADO_LABEL: Record<string, string> = {
+  cobrado:    'Cobrado',
+  pendiente:  'Pendiente',
+  infraccion: 'Infracción',
 };
 
+const fmt = (v: number) =>
+  new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(v);
+
 export function Transacciones() {
-  const [transitos, setTransitos] = useState<Transito[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [placaFiltro, setPlacaFiltro] = useState('');
-  const [estadoFiltro, setEstadoFiltro] = useState('');
-  const [page, setPage] = useState(1);
-  const PAGE_SIZE = 50;
+  const [transitos, setTransitos]         = useState<Transito[]>([]);
+  const [loading, setLoading]             = useState(true);
+  const [error, setError]                 = useState<string | null>(null);
+  const [placaFiltro, setPlacaFiltro]     = useState('');
+  const [estadoFiltro, setEstadoFiltro]   = useState('');
+  const [page, setPage]                   = useState(1);
+  const PAGE_SIZE = 10; // 10 registros por página según preferencia
 
   const load = async (p: number) => {
-    setLoading(true);
-    setError(null);
+    setLoading(true); setError(null);
     try {
-      const res = await axios.get(`${API_URL}/transitos`, {
+      const { data } = await axios.get(`${API_URL}/transitos`, {
         headers: authHeaders(),
-        params: {
-          page: p,
-          pageSize: PAGE_SIZE,
-          placa: placaFiltro || undefined,
-          estado: estadoFiltro || undefined,
-        },
+        params: { page: p, pageSize: PAGE_SIZE, placa: placaFiltro || undefined, estado: estadoFiltro || undefined },
       });
-      setTransitos(res.data);
-    } catch { setError('No se pudieron cargar las transacciones.'); }
-    finally { setLoading(false); }
+      setTransitos(data);
+    } catch { setError('No se pudo conectar con el servidor.'); }
+    finally   { setLoading(false); }
   };
 
   useEffect(() => { setPage(1); load(1); }, [placaFiltro, estadoFiltro]);
   useEffect(() => { load(page); }, [page]);
 
-  const formatCOP = (v: number) => `$${v.toLocaleString('es-CO')}`;
-  const totalCobrado = transitos.filter(t => t.estado === 'cobrado').reduce((s, t) => s + t.monto, 0);
+  const cobrados    = transitos.filter(t => t.estado === 'cobrado');
+  const pendientes  = transitos.filter(t => t.estado === 'pendiente').length;
+  const infracciones= transitos.filter(t => t.estado === 'infraccion').length;
+  const totalMonto  = cobrados.reduce((s, t) => s + t.monto, 0);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="border border-border bg-card">
-        <div className="border-b border-border px-5 py-3 flex items-center gap-3">
-          <div className="size-9 bg-primary text-primary-foreground flex items-center justify-center">
-            <ReceiptText className="size-5" />
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Operador</p>
-            <h1 className="text-2xl font-bold tracking-tight">Transacciones</h1>
-          </div>
+    <div className="flex flex-col lg:flex-row gap-8 h-full items-start">
+      
+      {/* ==================================
+          PANEL LATERAL (Filtros y Métricas)
+          ================================== */}
+      <div className="w-full lg:w-72 flex flex-col gap-6 shrink-0">
+        
+        {/* Título */}
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">Transacciones</h1>
+          <p className="text-sm text-muted-foreground mt-1">Registro de tránsitos</p>
         </div>
-        <div className="px-5 py-3 flex items-center gap-3 flex-wrap">
-          <div className="relative flex-1 min-w-[160px]">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+
+        {/* Filtros */}
+        <div className="flex flex-col gap-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
             <input
-              className="w-full border border-border bg-background pl-8 pr-3 py-2 text-sm font-mono uppercase focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full h-10 rounded-md border border-border bg-background pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all uppercase tracking-wide"
               placeholder="Buscar placa..."
               value={placaFiltro}
               onChange={e => setPlacaFiltro(e.target.value.toUpperCase())}
@@ -74,7 +76,7 @@ export function Transacciones() {
           <select
             value={estadoFiltro}
             onChange={e => setEstadoFiltro(e.target.value)}
-            className="border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full h-10 rounded-md border border-border bg-background px-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all appearance-none cursor-pointer"
           >
             <option value="">Todos los estados</option>
             <option value="cobrado">Cobrado</option>
@@ -82,74 +84,148 @@ export function Transacciones() {
             <option value="infraccion">Infracción</option>
           </select>
         </div>
+
+        {/* Separador */}
+        <div className="h-px bg-border w-full"></div>
+
+        {/* Métricas (Verticales) */}
+        {transitos.length > 0 && (
+          <div className="flex flex-col gap-4">
+            <div className="flex justify-between items-end">
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Recaudado</p>
+              <div className="text-right">
+                <p className="text-2xl font-semibold text-foreground leading-none tabular-nums">{fmt(totalMonto)}</p>
+                <p className="text-[11px] text-muted-foreground mt-1.5">{cobrados.length} cobrados en esta pág.</p>
+              </div>
+            </div>
+            <div className="flex justify-between items-end">
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Pendientes</p>
+              <div className="text-right">
+                <p className="text-2xl font-semibold text-foreground leading-none tabular-nums">{pendientes}</p>
+                <p className="text-[11px] text-muted-foreground mt-1.5">Sin procesar</p>
+              </div>
+            </div>
+            <div className="flex justify-between items-end">
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Infracciones</p>
+              <div className="text-right">
+                <p className="text-2xl font-semibold text-foreground leading-none tabular-nums">{infracciones}</p>
+                <p className="text-[11px] text-muted-foreground mt-1.5">Requieren acción</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Error */}
+        {error && (
+          <p className="text-sm text-muted-foreground border border-border rounded-md px-4 py-3">{error}</p>
+        )}
       </div>
 
-      {transitos.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          <div className="border border-border bg-card p-4">
-            <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Tránsitos</p>
-            <p className="text-2xl font-bold font-mono">{transitos.length}</p>
-          </div>
-          <div className="border border-border bg-card p-4">
-            <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Cobrado (página)</p>
-            <p className="text-2xl font-bold font-mono text-green-600">{formatCOP(totalCobrado)}</p>
-          </div>
-          <div className="border border-border bg-card p-4">
-            <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Infracciones</p>
-            <p className="text-2xl font-bold font-mono text-destructive">{transitos.filter(t => t.estado === 'infraccion').length}</p>
-          </div>
+      {/* ==================================
+          ÁREA PRINCIPAL (Lista de Registros)
+          ================================== */}
+      <div className="flex-1 w-full flex flex-col min-h-[500px]">
+        
+        {/* Cabecera */}
+        <div className="flex justify-between items-end mb-4 px-1">
+          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+            Registros (Página {page})
+          </p>
+          <span className="text-[11px] text-muted-foreground border border-border px-2.5 py-1 rounded-md font-medium">
+            {transitos.length} resultados
+          </span>
         </div>
-      )}
 
-      {error && <div className="flex items-center gap-2 border border-destructive/50 bg-destructive/10 text-destructive px-4 py-3 text-sm"><AlertCircle className="size-4" /> {error}</div>}
+        {/* Contenido Tabla (Lista de Cards) */}
+        {loading ? (
+          <div className="flex-1 flex items-center justify-center bg-card border border-border rounded-lg min-h-[400px]">
+            <p className="text-sm text-muted-foreground animate-pulse">Cargando…</p>
+          </div>
+        ) : transitos.length === 0 ? (
+          <div className="flex-1 flex items-center justify-center bg-card border border-border rounded-lg min-h-[400px]">
+            <p className="text-sm text-muted-foreground">Sin resultados con los filtros aplicados.</p>
+          </div>
+        ) : (
+          <div className="flex-1 flex flex-col min-h-0">
+            {/* Header de la lista */}
+            <div className="grid grid-cols-[140px_1fr_80px_100px_120px] gap-4 px-5 py-2 mb-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest border-b border-border/50">
+              <span>Fecha / Hora</span>
+              <span>Placa</span>
+              <span>Cat.</span>
+              <span className="text-right">Monto</span>
+              <span className="text-right">Estado</span>
+            </div>
 
-      {loading ? (
-        <div className="border border-border bg-card px-5 py-10 text-center text-sm text-muted-foreground">Cargando transacciones...</div>
-      ) : transitos.length === 0 ? (
-        <div className="border border-border bg-card px-5 py-12 text-center text-sm text-muted-foreground">
-          No hay transacciones con los filtros seleccionados.
-        </div>
-      ) : (
-        <div className="border border-border bg-card">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted/40">
-                <th className="px-4 py-3 text-left font-mono text-xs uppercase tracking-wider text-muted-foreground">Fecha</th>
-                <th className="px-4 py-3 text-left font-mono text-xs uppercase tracking-wider text-muted-foreground">Placa</th>
-                <th className="px-4 py-3 text-left font-mono text-xs uppercase tracking-wider text-muted-foreground">Pórtico</th>
-                <th className="px-4 py-3 text-left font-mono text-xs uppercase tracking-wider text-muted-foreground">Cat.</th>
-                <th className="px-4 py-3 text-right font-mono text-xs uppercase tracking-wider text-muted-foreground">Monto</th>
-                <th className="px-4 py-3 text-right font-mono text-xs uppercase tracking-wider text-muted-foreground">Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {transitos.map((t, i) => (
-                <tr key={t.id} className={`border-b border-border last:border-0 ${i % 2 === 0 ? '' : 'bg-muted/20'}`}>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{new Date(t.timestamp).toLocaleString('es-CO')}</td>
-                  <td className="px-4 py-3 font-mono font-bold tracking-widest">{t.placa}</td>
-                  <td className="px-4 py-3 font-mono text-xs">{t.porticoId}</td>
-                  <td className="px-4 py-3"><span className="border border-border px-1.5 py-0.5 text-xs font-mono">{t.categoria}</span></td>
-                  <td className="px-4 py-3 text-right font-mono font-bold">{formatCOP(t.monto)}</td>
-                  <td className="px-4 py-3 text-right">
-                    <span className={`border px-2 py-0.5 text-xs font-mono capitalize ${ESTADO_BADGE[t.estado] ?? 'border-border text-muted-foreground'}`}>
-                      {t.estado}
+            {/* Filas tipo "Card" */}
+            <div className="flex flex-col gap-1.5 overflow-auto pb-4 pr-2 custom-scrollbar">
+              {transitos.map(t => (
+                <div key={t.id} className="grid grid-cols-[140px_1fr_80px_100px_120px] gap-4 items-center px-4 py-2.5 bg-card border border-border/40 rounded-lg hover:border-border hover:shadow-sm hover:bg-muted/10 transition-all group">
+                  {/* Fecha */}
+                  <div className="flex flex-col">
+                    <span className="text-xs text-foreground font-semibold">
+                      {new Date(t.timestamp).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                     </span>
-                  </td>
-                </tr>
+                    <span className="text-[10px] text-muted-foreground/60 font-medium">
+                      {new Date(t.timestamp).toLocaleDateString('es-CO')}
+                    </span>
+                  </div>
+                  
+                  {/* Placa */}
+                  <div>
+                    <span className="text-xs font-bold text-foreground tracking-widest bg-muted/30 px-1.5 py-0.5 rounded border border-border/50">
+                      {t.placa}
+                    </span>
+                  </div>
+                  
+                  {/* Categoría */}
+                  <div>
+                    <span className="text-[10px] font-medium text-muted-foreground border border-border/60 rounded px-1.5 py-0.5">
+                      {t.categoria}
+                    </span>
+                  </div>
+                  
+                  {/* Monto */}
+                  <div className="text-right">
+                    <span className="text-xs font-semibold text-foreground tabular-nums">
+                      {fmt(t.monto)}
+                    </span>
+                  </div>
+                  
+                  {/* Estado */}
+                  <div className="text-right flex justify-end">
+                    <div className="flex items-center border border-border/40 bg-muted/20 px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground group-hover:text-foreground transition-colors">
+                        {ESTADO_LABEL[t.estado] ?? t.estado}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               ))}
-            </tbody>
-          </table>
-          <div className="border-t border-border px-4 py-3 flex items-center justify-between">
-            <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground disabled:opacity-40">
-              <ChevronLeft className="size-4" /> Anterior
+            </div>
+          </div>
+        )}
+
+        {/* Paginación */}
+        {!loading && transitos.length > 0 && (
+          <div className="mt-4 pt-4 border-t border-border/50 flex items-center justify-between">
+            <button
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 disabled:opacity-30 transition-colors uppercase tracking-wider font-semibold border border-transparent hover:border-border/50"
+            >
+              <ChevronLeft className="size-3.5" /> Anterior
             </button>
-            <span className="text-xs text-muted-foreground font-mono">Página {page}</span>
-            <button onClick={() => setPage(p => p + 1)} disabled={transitos.length < PAGE_SIZE} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground disabled:opacity-40">
-              Siguiente <ChevronRight className="size-4" />
+            <button
+              onClick={() => setPage(p => p + 1)}
+              disabled={transitos.length < PAGE_SIZE}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 disabled:opacity-30 transition-colors uppercase tracking-wider font-semibold border border-transparent hover:border-border/50"
+            >
+              Siguiente <ChevronRight className="size-3.5" />
             </button>
           </div>
-        </div>
-      )}
+        )}
+
+      </div>
     </div>
   );
 }
