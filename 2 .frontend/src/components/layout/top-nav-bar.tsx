@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router';
-import { scrollToSection } from '@/pages/hub/command-hub';
 import { LogOut, User, Search, AlertTriangle, BarChart3, DollarSign, Cpu, Settings, Users, Plug, FileText, ChevronDown, Home, Car, CreditCard, Clock, MessageSquare, Activity } from 'lucide-react';
 import { authService } from '@/lib/auth';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -20,14 +19,7 @@ export function TopNavBar() {
   const isOnHub = location.pathname === `/${rol}` || location.pathname === `/${rol}/hub`;
 
   const handleNavItem = (id: string) => {
-    performance.mark?.(`nav-${id}-start`);
-    if (isOnHub) {
-      window.history.replaceState(null, '', `#${id}`);
-      scrollToSection(id);
-    } else {
-      navigate(`/${rol}/hub#${id}`);
-      requestAnimationFrame(() => scrollToSection(id));
-    }
+    navigate(`/${rol}/${id}`);
   };
 
   useEffect(() => {
@@ -181,13 +173,7 @@ export function TopNavBar() {
 
           {/* Inicio del Panel */}
           <button
-            onClick={() => {
-              if (isOnHub) {
-                scrollToSection('hero');
-              } else {
-                navigate(`/${rol}`);
-              }
-            }}
+            onClick={() => navigate(`/${rol}`)}
             className="size-8 rounded-full bg-transparent flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted-foreground/20 transition-all"
             title="Ir al inicio del panel"
           >
