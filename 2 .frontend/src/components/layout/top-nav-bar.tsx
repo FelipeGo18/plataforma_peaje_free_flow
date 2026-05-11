@@ -125,8 +125,8 @@ export function TopNavBar() {
       <div className="max-w-[1920px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
         
         {/* Logo → página inicial (landing) */}
-        <NavLink to="/" className="flex items-center gap-3 group">
-          <div className="size-8 bg-primary text-primary-foreground flex items-center justify-center font-black tracking-tighter rounded-sm group-hover:scale-105 transition-transform">
+        <NavLink to="/" className="flex items-center gap-3 group active:scale-[0.97] transition-transform duration-200 ease-out">
+          <div className="size-8 bg-primary text-primary-foreground flex items-center justify-center font-black tracking-tighter rounded-sm group-hover:scale-[1.05] transition-transform duration-300 ease-out">
             FF
           </div>
           <span className="font-bold tracking-widest text-sm uppercase text-foreground">
@@ -140,7 +140,7 @@ export function TopNavBar() {
           {/* Categories Dropdowns */}
           {categories.map((cat) => (
             <DropdownMenu key={cat.title}>
-              <DropdownMenuTrigger className="px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground hover:bg-background/50 transition-all flex items-center gap-2 outline-none">
+              <DropdownMenuTrigger className="px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground hover:bg-background/50 active:scale-[0.97] transition-[color,background-color,transform] duration-200 ease-out flex items-center gap-2 outline-none">
                 {cat.title}
                 <ChevronDown className="size-3 opacity-50" />
               </DropdownMenuTrigger>
@@ -174,7 +174,7 @@ export function TopNavBar() {
           {/* Inicio del Panel */}
           <button
             onClick={() => navigate(`/${rol}`)}
-            className="size-8 rounded-full bg-transparent flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted-foreground/20 transition-all"
+            className="size-8 rounded-full bg-transparent flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted-foreground/20 active:scale-[0.95] transition-[color,background-color,transform] duration-200 ease-out"
             title="Ir al inicio del panel"
           >
             <Home className="size-4" />
@@ -183,7 +183,7 @@ export function TopNavBar() {
           {/* Perfil */}
           <button
             onClick={() => navigate(`/${rol}/perfil`)}
-            className="size-8 rounded-full bg-transparent flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted-foreground/20 transition-all"
+            className="size-8 rounded-full bg-transparent flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted-foreground/20 active:scale-[0.95] transition-[color,background-color,transform] duration-200 ease-out"
             title="Mi Perfil"
           >
             <User className="size-4" />
@@ -192,7 +192,7 @@ export function TopNavBar() {
           {/* Salir */}
           <button
             onClick={handleLogout}
-            className="flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground hover:bg-background transition-all"
+            className="flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground hover:bg-background active:scale-[0.95] transition-[color,background-color,transform] duration-200 ease-out"
           >
             <LogOut className="size-3.5" />
             Salir
