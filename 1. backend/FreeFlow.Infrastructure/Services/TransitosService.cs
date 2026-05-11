@@ -59,31 +59,49 @@ namespace FreeFlow.Infrastructure.Services
             }
             else
             {
-                // 1. Intentar cobro automático con Stripe (Off-Session)
                 var descripcion = $"Peaje {dto.PorticoId} — placa {placa}";
-                bool cobroStripeExitoso = await _stripePagosService.CobrarPeajeAsync(userId!, monto, descripcion);
+                Console.WriteLine($"[Tránsito] Procesando: {placa} | User: {userId} | Categoría: {categoria} | Monto: ${monto}");
 
-                if (cobroStripeExitoso)
+                // Si el monto es $0 (ej: motos exentas), marcar como cobrado sin intentar pago
+                if (monto == 0)
                 {
+                    Console.WriteLine($"[Cobro] ✓ Vehículo exento de pago (Categoría {categoria}) - {placa}");
                     estado = "cobrado";
-                    // Registrar el movimiento en la cuenta para que el usuario lo vea
+                    // Registrar movimiento con monto 0 para auditoría
                     await _cuentaService.RegistrarMovimientoAsync(
-                        userId!, "debito_tarjeta", monto, $"Cargo en Tarjeta: {descripcion}");
+                        userId!, "transito_exento", 0, $"Tránsito exento: {descripcion}");
                 }
                 else
                 {
-                    // 2. Fallback: intentar débito de saldo prepago
-                    var cuenta = await _cuentaService.GetSaldoAsync(userId!);
-                    if (cuenta.Saldo >= monto)
+                    // 1. Intentar cobro automático con Stripe (Off-Session)
+                    bool cobroStripeExitoso = await _stripePagosService.CobrarPeajeAsync(userId!, monto, descripcion);
+
+                    if (cobroStripeExitoso)
                     {
-                        await _cuentaService.DebitarAsync(userId!, monto);
-                        await _cuentaService.RegistrarMovimientoAsync(
-                            userId!, "debito", monto, descripcion);
+                        Console.WriteLine($"[Cobro] ✓ Stripe exitoso para {placa}");
                         estado = "cobrado";
+                        // Registrar el movimiento en la cuenta para que el usuario lo vea
+                        await _cuentaService.RegistrarMovimientoAsync(
+                            userId!, "debito_tarjeta", monto, $"Cargo en Tarjeta: {descripcion}");
                     }
                     else
                     {
-                        estado = "pendiente";
+                        Console.WriteLine($"[Cobro] Stripe falló, intentando saldo prepago...");
+                        // 2. Fallback: intentar débito de saldo prepago
+                        var cuenta = await _cuentaService.GetSaldoAsync(userId!);
+                        if (cuenta.Saldo >= monto)
+                        {
+                            Console.WriteLine($"[Cobro] ✓ Saldo prepago exitoso para {placa} (Saldo: ${cuenta.Saldo})");
+                            await _cuentaService.DebitarAsync(userId!, monto);
+                            await _cuentaService.RegistrarMovimientoAsync(
+                                userId!, "debito", monto, descripcion);
+                            estado = "cobrado";
+                        }
+                        else
+                        {
+                            Console.WriteLine($"[Cobro] ✗ Saldo insuficiente para {placa} (Saldo: ${cuenta.Saldo}, Requerido: ${monto}) → Estado: pendiente");
+                            estado = "pendiente";
+                        }
                     }
                 }
             }

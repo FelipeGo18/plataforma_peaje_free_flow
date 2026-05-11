@@ -50,3 +50,6 @@ Thumbs.db
 
 # Test files
 test_*.py
+#claude
+.claude
+.mcp.json

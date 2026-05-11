@@ -26,7 +26,7 @@ import { MonitoreoVivo } from '@/pages/operador/monitoreo-vivo'
 import { Transacciones } from '@/pages/operador/transacciones'
 import { Infracciones } from '@/pages/operador/infracciones'
 import { Reportes } from '@/pages/operador/reportes'
-import { Tarifas } from '@/pages/operador/tarifas'
+import { TarifasV2 as Tarifas } from '@/pages/operador/tarifas'
 import { Hardware } from '@/pages/operador/hardware'
 
 // Sysadmin pages
