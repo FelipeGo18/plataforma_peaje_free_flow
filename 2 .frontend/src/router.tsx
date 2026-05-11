@@ -14,6 +14,9 @@ import { RegistroPage } from '@/pages/registro'
 import { PerfilPage } from '@/pages/perfil'
 import { AuthCallbackPage } from '@/pages/auth-callback'
 
+// Hub
+import { CommandHub } from '@/pages/hub/command-hub'
+
 // Cliente pages
 import { PagosPendientes } from '@/pages/cliente/pagos-pendientes'
 import { Vehiculos } from '@/pages/cliente/vehiculos'
@@ -56,7 +59,8 @@ export const router = createBrowserRouter([
         path: '/cliente',
         element: <ClienteLayout />,
         children: [
-          { index: true, element: <Navigate to="vehiculos" replace /> },
+          { index: true, element: <Navigate to="hub" replace /> },
+          { path: 'hub', element: <CommandHub /> },
           { path: 'pagos-pendientes', element: <PagosPendientes /> },
           { path: 'vehiculos', element: <Vehiculos /> },
           { path: 'metodos-pago', element: <MetodosPago /> },
@@ -76,7 +80,8 @@ export const router = createBrowserRouter([
         path: '/operador',
         element: <OperadorLayout />,
         children: [
-          { index: true, element: <Navigate to="monitoreo-vivo" replace /> },
+          { index: true, element: <Navigate to="hub" replace /> },
+          { path: 'hub', element: <CommandHub /> },
           { path: 'monitoreo-vivo', element: <MonitoreoVivo /> },
           { path: 'transacciones', element: <Transacciones /> },
           { path: 'infracciones', element: <Infracciones /> },
@@ -97,7 +102,8 @@ export const router = createBrowserRouter([
         path: '/sysadmin',
         element: <SysadminLayout />,
         children: [
-          { index: true, element: <Navigate to="usuarios-staff" replace /> },
+          { index: true, element: <Navigate to="hub" replace /> },
+          { path: 'hub', element: <CommandHub /> },
           { path: 'usuarios-staff', element: <UsuariosStaff /> },
           { path: 'integraciones', element: <Integraciones /> },
           { path: 'auditoria', element: <Auditoria /> },
