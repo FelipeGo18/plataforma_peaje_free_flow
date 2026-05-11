@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import axios from 'axios';
-import { Pencil, Check, X, DollarSign, AlertCircle, RefreshCw, Search, TrendingUp, Package, Shield } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Pencil, Check, X, AlertCircle, RefreshCw, Search } from 'lucide-react';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -20,21 +21,27 @@ interface Tarifa {
 }
 
 const CATEGORIAS_DESC: Record<string, { nombre: string; descripcion: string; tipo: 'estandar' | 'especial' | 'exenta' }> = {
-  MOTO: { nombre: 'Motocicletas', descripcion: 'Exentas por Ley 769/2002', tipo: 'exenta' },
-  I: { nombre: 'Categoría I', descripcion: 'Automóviles con eje trasero llanta sencilla', tipo: 'estandar' },
-  II: { nombre: 'Categoría II', descripcion: 'Buses, busetas y camiones 2 ejes (doble llanta)', tipo: 'estandar' },
-  III: { nombre: 'Categoría III', descripcion: 'Camiones de 3 y 4 ejes', tipo: 'estandar' },
-  IV: { nombre: 'Categoría IV', descripcion: 'Camiones de 5 ejes', tipo: 'estandar' },
-  V: { nombre: 'Categoría V', descripcion: 'Camiones de 6 o más ejes', tipo: 'estandar' },
-  IE_GRUA: { nombre: 'Eje Grúa', descripcion: 'Eje adicional tipo grúa o remolque auxiliar', tipo: 'especial' },
-  IE_REMOLQUE: { nombre: 'Remolques', descripcion: 'Remolques adicionales acoplados', tipo: 'especial' },
-  IE_CARGA_PESADA: { nombre: 'Carga Pesada', descripcion: 'Vehículos de carga pesada especial', tipo: 'especial' },
-  IE_EXTRA_DIM: { nombre: 'Extra Dimensionado', descripcion: 'Maquinaria pesada y cargas sobredimensionadas', tipo: 'especial' },
-  IE_RUTA_ESP: { nombre: 'Rutas Específicas', descripcion: 'Tarifas diferenciales por ruta autorizada', tipo: 'especial' },
-  IE_ESCOLAR: { nombre: 'Transporte Escolar', descripcion: 'Buses escolares registrados', tipo: 'especial' },
-  IE_OFICIAL: { nombre: 'Vehículos Oficiales', descripcion: 'Policía, Ejército, Bomberos (exentos)', tipo: 'exenta' },
-  IE_DIPLOMATICO: { nombre: 'Diplomáticos', descripcion: 'Placas diplomáticas y consulares (exentos)', tipo: 'exenta' },
+  MOTO:            { nombre: 'Motocicletas',       descripcion: 'Exentas por Ley 769/2002',                           tipo: 'exenta'   },
+  I:               { nombre: 'Categoría I',         descripcion: 'Automóviles con eje trasero llanta sencilla',        tipo: 'estandar' },
+  II:              { nombre: 'Categoría II',         descripcion: 'Buses, busetas y camiones 2 ejes (doble llanta)',    tipo: 'estandar' },
+  III:             { nombre: 'Categoría III',        descripcion: 'Camiones de 3 y 4 ejes',                            tipo: 'estandar' },
+  IV:              { nombre: 'Categoría IV',         descripcion: 'Camiones de 5 ejes',                                tipo: 'estandar' },
+  V:               { nombre: 'Categoría V',          descripcion: 'Camiones de 6 o más ejes',                          tipo: 'estandar' },
+  IE_GRUA:         { nombre: 'Eje Grúa',             descripcion: 'Eje adicional tipo grúa o remolque auxiliar',       tipo: 'especial' },
+  IE_REMOLQUE:     { nombre: 'Remolques',            descripcion: 'Remolques adicionales acoplados',                   tipo: 'especial' },
+  IE_CARGA_PESADA: { nombre: 'Carga Pesada',         descripcion: 'Vehículos de carga pesada especial',                tipo: 'especial' },
+  IE_EXTRA_DIM:    { nombre: 'Extra Dimensionado',   descripcion: 'Maquinaria pesada y cargas sobredimensionadas',     tipo: 'especial' },
+  IE_RUTA_ESP:     { nombre: 'Rutas Específicas',    descripcion: 'Tarifas diferenciales por ruta autorizada',         tipo: 'especial' },
+  IE_ESCOLAR:      { nombre: 'Transporte Escolar',   descripcion: 'Buses escolares registrados',                      tipo: 'especial' },
+  IE_OFICIAL:      { nombre: 'Vehículos Oficiales',  descripcion: 'Policía, Ejército, Bomberos (exentos)',             tipo: 'exenta'   },
+  IE_DIPLOMATICO:  { nombre: 'Diplomáticos',         descripcion: 'Placas diplomáticas y consulares (exentos)',        tipo: 'exenta'   },
 };
+
+const TIPO_META = {
+  estandar: { label: 'Estándar', color: 'text-foreground bg-muted border-border' },
+  especial:  { label: 'Especial', color: 'text-amber-600 bg-amber-500/10 border-amber-500/30' },
+  exenta:    { label: 'Exenta',   color: 'text-muted-foreground bg-muted/50 border-border' },
+} as const;
 
 export function TarifasV2() {
   const [tarifas, setTarifas] = useState<Tarifa[]>([]);
@@ -45,10 +52,24 @@ export function TarifasV2() {
   const [editValue, setEditValue] = useState('');
   const [saving, setSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [showConfirm, setShowConfirm] = useState(false);
 
+  const editRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { loadTarifas(); }, []);
+
+  // Click outside detector
   useEffect(() => {
-    loadTarifas();
-  }, []);
+    function handleClickOutside(event: MouseEvent) {
+      if (editRef.current && !editRef.current.contains(event.target as Node)) {
+        handleCancel();
+      }
+    }
+    if (editingId) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [editingId]);
 
   const loadTarifas = async () => {
     setLoading(true);
@@ -59,16 +80,9 @@ export function TarifasV2() {
         .select('*')
         .is('vigencia_hasta', null)
         .order('categoria', { ascending: true });
-
-      if (err) {
-        console.error('Supabase error:', err);
-        throw err;
-      }
-
-      console.log('Tarifas cargadas:', data);
+      if (err) throw err;
       setTarifas(data || []);
     } catch (err: any) {
-      console.error('Error completo:', err);
       setError(err.message || 'Error al cargar tarifas desde Supabase');
     } finally {
       setLoading(false);
@@ -78,9 +92,14 @@ export function TarifasV2() {
   const handleEdit = (tarifa: Tarifa) => {
     setEditingId(tarifa.id);
     setEditValue(String(tarifa.valor));
+    setShowConfirm(false);
   };
 
-  const handleSave = async (tarifa: Tarifa) => {
+  const handleSaveClick = () => {
+    setShowConfirm(true);
+  };
+
+  const handleConfirmSave = async (tarifa: Tarifa) => {
     setSaving(true);
     setError(null);
     try {
@@ -90,21 +109,22 @@ export function TarifasV2() {
         vigenciaDesde: tarifa.vigencia_desde,
         vigenciaHasta: tarifa.vigencia_hasta,
       }, { headers: authHeaders() });
-
-      setSuccess(`Tarifa ${CATEGORIAS_DESC[tarifa.categoria]?.nombre || tarifa.categoria} actualizada exitosamente`);
+      setSuccess(`Tarifa ${CATEGORIAS_DESC[tarifa.categoria]?.nombre || tarifa.categoria} actualizada`);
       setTimeout(() => setSuccess(null), 3000);
       setEditingId(null);
+      setShowConfirm(false);
       await loadTarifas();
     } catch (err: any) {
-      setError(err?.response?.data?.message || err.message || 'Error al guardar la tarifa');
+      setError(err?.response?.data?.message || err.message || 'Error al guardar');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleCancel = () => {
-    setEditingId(null);
-    setEditValue('');
+  const handleCancel = () => { 
+    setEditingId(null); 
+    setEditValue(''); 
+    setShowConfirm(false);
   };
 
   const formatCOP = (valor: number) =>
@@ -113,39 +133,39 @@ export function TarifasV2() {
   const filteredTarifas = tarifas.filter(tarifa => {
     const info = CATEGORIAS_DESC[tarifa.categoria];
     if (!info) return false;
-
-    return info.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-           info.descripcion.toLowerCase().includes(searchTerm.toLowerCase()) ||
-           tarifa.categoria.toLowerCase().includes(searchTerm.toLowerCase());
+    const q = searchTerm.toLowerCase();
+    return info.nombre.toLowerCase().includes(q) ||
+           info.descripcion.toLowerCase().includes(q) ||
+           tarifa.categoria.toLowerCase().includes(q);
   });
 
   const estadisticas = {
-    total: tarifas.length,
+    total:   tarifas.length,
     activas: tarifas.filter(t => t.valor > 0).length,
     exentas: tarifas.filter(t => t.valor === 0).length,
-    recaudoPotencial: tarifas.reduce((sum, t) => sum + t.valor, 0)
   };
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header Estilo Editorial - Tipografía masiva */}
+
+      {/* ── Header ── */}
       <div className="border-b border-border">
-        <div className="max-w-7xl mx-auto px-8 py-12">
+        <div className="px-8 py-10">
           <div className="flex items-end justify-between">
             <div>
               <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground mb-2">
                 Sistema de Peaje · Colombia 2026
               </p>
-              <h1 className="text-[5rem] leading-none font-black tracking-tighter text-foreground">
+              <h1 className="text-[4rem] leading-none font-black tracking-tighter text-foreground">
                 TARIFAS
               </h1>
-              <div className="flex items-center gap-6 mt-4">
+              <div className="flex items-center gap-4 mt-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-primary"></div>
-                  <span className="text-sm text-muted-foreground">ANI Normativa</span>
+                  <div className="w-1.5 h-1.5 rounded-full bg-primary" />
+                  <span className="text-xs text-muted-foreground">ANI Normativa</span>
                 </div>
-                <div className="h-4 w-px bg-border"></div>
-                <span className="text-sm text-muted-foreground">
+                <div className="h-3 w-px bg-border" />
+                <span className="text-xs text-muted-foreground">
                   {estadisticas.total} categorías vigentes
                 </span>
               </div>
@@ -153,209 +173,202 @@ export function TarifasV2() {
             <button
               onClick={loadTarifas}
               disabled={loading}
-              className="px-6 py-3 bg-foreground text-background hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="px-5 py-2.5 bg-foreground text-background hover:opacity-90 transition-opacity disabled:opacity-40 flex items-center gap-2 text-sm font-medium"
             >
               <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} />
+              Actualizar
             </button>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-8 py-8">
+      {/* ── Stats bar horizontal ── */}
+      <div className="border-b border-border bg-muted/20">
+        <div className="px-8 py-4 grid grid-cols-3 divide-x divide-border max-w-lg">
+          <div className="pr-8">
+            <p className="text-xs text-muted-foreground mb-0.5">Total categorías</p>
+            <p className="text-2xl font-black tracking-tighter text-foreground">{estadisticas.total}</p>
+          </div>
+          <div className="px-8">
+            <p className="text-xs text-muted-foreground mb-0.5">Con tarifa activa</p>
+            <p className="text-2xl font-black tracking-tighter text-foreground">{estadisticas.activas}</p>
+          </div>
+          <div className="pl-8">
+            <p className="text-xs text-muted-foreground mb-0.5">Exentas</p>
+            <p className="text-2xl font-black tracking-tighter text-muted-foreground">{estadisticas.exentas}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="px-8 py-8">
         {/* Alerts */}
         {success && (
-          <div className="mb-6 border-l-4 border-primary bg-primary/5 px-6 py-4">
-            <div className="flex items-center gap-3">
-              <Check className="size-5 text-primary" />
-              <span className="text-sm font-medium text-foreground">{success}</span>
-            </div>
+          <div className="mb-6 border-l-4 border-primary bg-primary/5 px-5 py-3 flex items-center gap-3">
+            <Check className="size-4 text-primary shrink-0" />
+            <span className="text-sm font-medium text-foreground">{success}</span>
           </div>
         )}
         {error && (
-          <div className="mb-6 border-l-4 border-foreground bg-muted px-6 py-4">
-            <div className="flex items-center gap-3">
-              <AlertCircle className="size-5 text-foreground" />
-              <span className="text-sm font-medium text-foreground">{error}</span>
-            </div>
+          <div className="mb-6 border-l-4 border-destructive bg-destructive/5 px-5 py-3 flex items-center gap-3">
+            <AlertCircle className="size-4 text-destructive shrink-0" />
+            <span className="text-sm font-medium text-foreground">{error}</span>
           </div>
         )}
 
-        {/* Layout Editorial de 2 columnas */}
-        <div className="grid grid-cols-12 gap-8">
+        {/* ── Búsqueda ── */}
+        <div className="mb-6 relative max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <input
+            type="text"
+            placeholder="Buscar categoría..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-9 pr-4 py-2 bg-card border border-border focus:border-primary outline-none transition-colors text-sm text-foreground placeholder:text-muted-foreground rounded"
+          />
+        </div>
 
-          {/* Columna principal - 70% */}
-          <div className="col-span-12 lg:col-span-8">
-
-            {/* Búsqueda minimalista */}
-            <div className="mb-6">
-              <div className="relative">
-                <Search className="absolute left-0 top-1/2 -translate-y-1/2 size-5 text-muted-foreground" />
-                <input
-                  type="text"
-                  placeholder="Filtrar..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-8 pr-4 py-2 bg-transparent border-b-2 border-border focus:border-primary outline-none transition-colors text-foreground placeholder:text-muted-foreground"
-                />
-              </div>
+        {/* ── Tabla ── */}
+        {loading ? (
+          <div className="py-24 text-center">
+            <RefreshCw className="size-8 text-foreground animate-spin mx-auto mb-4" />
+            <p className="text-sm text-muted-foreground">Cargando tarifas...</p>
+          </div>
+        ) : filteredTarifas.length === 0 ? (
+          <div className="py-24 text-center">
+            <AlertCircle className="size-10 text-muted-foreground mx-auto mb-3" />
+            <p className="font-bold text-foreground">Sin resultados</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              {searchTerm ? 'Prueba otros términos' : 'No hay tarifas disponibles'}
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Cabecera de tabla */}
+            <div className="grid grid-cols-[160px_1fr_200px_80px] gap-4 px-4 pb-2 border-b border-border">
+              <span className="text-[10px] uppercase tracking-widest text-muted-foreground/60 font-bold">Código</span>
+              <span className="text-[10px] uppercase tracking-widest text-muted-foreground/60 font-bold">Categoría</span>
+              <span className="text-[10px] uppercase tracking-widest text-muted-foreground/60 font-bold text-right">Tarifa</span>
+              <span className="text-[10px] uppercase tracking-widest text-muted-foreground/60 font-bold text-center">Tipo</span>
             </div>
 
-            {/* Lista tipo Editorial/Newspaper */}
-            {loading ? (
-              <div className="py-24 text-center">
-                <RefreshCw className="size-8 text-foreground animate-spin mx-auto mb-4" />
-                <p className="text-muted-foreground">Cargando...</p>
-              </div>
-            ) : filteredTarifas.length === 0 ? (
-              <div className="py-24 text-center">
-                <AlertCircle className="size-12 text-muted-foreground mx-auto mb-4" />
-                <p className="text-xl font-bold text-foreground">Sin resultados</p>
-                <p className="text-sm text-muted-foreground mt-2">
-                  {searchTerm ? 'Prueba otros términos' : 'No hay tarifas disponibles'}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-0">
-                {filteredTarifas.map((tarifa, index) => {
-                  const info = CATEGORIAS_DESC[tarifa.categoria];
-                  if (!info) return null;
+            {/* Filas */}
+            <div className="space-y-1 mt-2">
+              {filteredTarifas.map((tarifa) => {
+                const info = CATEGORIAS_DESC[tarifa.categoria];
+                if (!info) return null;
+                const isEditing = editingId === tarifa.id;
+                const isExenta = tarifa.valor === 0;
+                const meta = TIPO_META[info.tipo];
 
-                  const isEditing = editingId === tarifa.id;
-                  const isExenta = tarifa.valor === 0;
+                return (
+                  <div
+                    key={tarifa.id}
+                    ref={isEditing ? editRef : null}
+                    className={cn(
+                      "group grid grid-cols-[160px_1fr_200px_80px] gap-4 items-center px-4 py-4 border-b border-border last:border-0 transition-all",
+                      isEditing ? "bg-primary/5 ring-2 ring-primary/20 z-10 relative" : "hover:bg-muted/30"
+                    )}
+                  >
+                    {/* Código */}
+                    <div className="font-mono text-xs text-muted-foreground/60 group-hover:text-primary/70 transition-colors truncate" title={tarifa.categoria}>
+                      {tarifa.categoria}
+                    </div>
 
-                  return (
-                    <div
-                      key={tarifa.id}
-                      className="group border-b border-border last:border-0 py-6 hover:bg-muted/30 transition-colors"
-                    >
-                      <div className="flex items-start justify-between gap-6">
+                    {/* Nombre + descripción */}
+                    <div>
+                      <p className="font-bold text-foreground text-sm leading-tight">{info.nombre}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed truncate">{info.descripcion}</p>
+                      <p className="text-[10px] text-muted-foreground/50 mt-1">
+                        Vigente desde {new Date(tarifa.vigencia_desde).toLocaleDateString('es-CO', { year: 'numeric', month: 'short' })}
+                      </p>
+                    </div>
 
-                        {/* Izquierda: Código editorial ajustado */}
-                        <div className="w-16 flex-shrink-0">
-                          <span className="text-lg font-black tracking-tight text-foreground/30 group-hover:text-primary/50 transition-colors block break-words">
-                            {tarifa.categoria}
-                          </span>
-                        </div>
-
-                        {/* Centro: Info */}
-                        <div className="flex-1 space-y-1">
-                          <h3 className="text-xl font-bold tracking-tight text-foreground">
-                            {info.nombre}
-                          </h3>
-                          <p className="text-sm text-muted-foreground leading-relaxed">
-                            {info.descripcion}
-                          </p>
-                          <div className="flex items-center gap-4 pt-2">
-                            <span className="text-xs uppercase tracking-wider text-muted-foreground">
-                              {info.tipo === 'estandar' ? 'Estándar' : info.tipo === 'especial' ? 'Especial' : 'Exenta'}
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                              Vigencia: {new Date(tarifa.vigencia_desde).toLocaleDateString('es-CO', {
-                                year: 'numeric',
-                                month: 'short'
-                              })}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Derecha: Tarifa grande */}
-                        <div className="w-64 flex-shrink-0 flex items-start justify-end gap-3">
-                          {isEditing ? (
-                            <>
+                    {/* Tarifa */}
+                    <div className="flex items-center justify-end gap-2 min-w-[220px]">
+                      {isEditing ? (
+                        <div className="flex flex-col items-end gap-1 relative">
+                            <div className="relative flex items-center">
+                              <span className="absolute left-3 text-muted-foreground/60 text-sm font-medium">$</span>
                               <input
                                 type="number"
                                 value={editValue}
-                                onChange={(e) => setEditValue(e.target.value)}
-                                className="w-40 px-4 py-2 text-right text-xl font-bold bg-transparent border-b-2 border-primary focus:outline-none"
+                                onChange={(e) => {
+                                  setEditValue(e.target.value);
+                                  setShowConfirm(false);
+                                }}
+                                className="w-32 pl-7 pr-3 py-1.5 text-right text-sm font-bold bg-background border border-primary focus:outline-none rounded focus:ring-2 focus:ring-primary/20 transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                autoFocus
                               />
+                            </div>
+                            
+                            {!showConfirm ? (
                               <button
-                                onClick={() => handleSave(tarifa)}
-                                disabled={saving}
-                                className="p-2 hover:bg-primary/10 transition-all disabled:opacity-50"
+                                onClick={handleSaveClick}
+                                className="mt-1 px-3 py-1 bg-primary text-primary-foreground rounded text-[10px] font-bold uppercase tracking-wider hover:opacity-90 transition-all shadow-sm"
                               >
-                                <Check className="size-5 text-primary" />
+                                Guardar
                               </button>
-                              <button
-                                onClick={handleCancel}
-                                className="p-2 hover:bg-muted transition-all"
-                              >
-                                <X className="size-5 text-muted-foreground" />
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <div className="text-right">
-                                <p className={`text-2xl font-black tracking-tighter ${
-                                  isExenta ? 'text-muted-foreground' : 'text-foreground'
-                                }`}>
-                                  {formatCOP(tarifa.valor)}
-                                </p>
-                                <p className="text-xs text-muted-foreground mt-1">COP</p>
+                            ) : (
+                              <div className="absolute top-0 right-0 z-50 flex items-center gap-2 animate-in fade-in zoom-in-95 bg-primary p-2 rounded shadow-xl ring-2 ring-background min-w-max">
+                                <span className="text-[10px] font-bold text-primary-foreground uppercase tracking-wider">¿Confirmar cambio?</span>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    onClick={() => handleConfirmSave(tarifa)}
+                                    disabled={saving}
+                                    className="px-2 py-1 bg-background text-[10px] font-black text-primary rounded hover:bg-muted transition-colors"
+                                  >
+                                    {saving ? '...' : 'SÍ, GUARDAR'}
+                                  </button>
+                                  <button
+                                    onClick={() => setShowConfirm(false)}
+                                    className="p-1 hover:bg-white/10 rounded transition-colors text-primary-foreground"
+                                  >
+                                    <X className="size-3" />
+                                  </button>
+                                </div>
                               </div>
-                              <button
-                                onClick={() => handleEdit(tarifa)}
-                                className="p-2 hover:bg-muted transition-all opacity-0 group-hover:opacity-100"
-                              >
-                                <Pencil className="size-4 text-foreground" />
-                              </button>
-                            </>
-                          )}
+                            )}
                         </div>
-                      </div>
+                      ) : (
+                        <>
+                          <div className="text-right">
+                            <p className={`text-lg font-black tracking-tighter ${isExenta ? 'text-muted-foreground/50' : 'text-foreground'}`}>
+                              {formatCOP(tarifa.valor)}
+                            </p>
+                            {!isExenta && <p className="text-[10px] text-muted-foreground/50">COP</p>}
+                          </div>
+                          <button
+                            onClick={() => handleEdit(tarifa)}
+                            className="p-1.5 hover:bg-muted rounded transition-all opacity-0 group-hover:opacity-100"
+                          >
+                            <Pencil className="size-3.5 text-foreground" />
+                          </button>
+                        </>
+                      )}
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
 
-          {/* Sidebar derecha - 30% - Stats */}
-          <div className="col-span-12 lg:col-span-4">
-            <div className="sticky top-8 space-y-6">
-
-              {/* Stats con tipografía grande */}
-              <div className="border-l-4 border-primary pl-6 py-4">
-                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-2">
-                  Recaudo Potencial
-                </p>
-                <p className="text-4xl font-black tracking-tighter text-foreground">
-                  ${estadisticas.recaudoPotencial.toLocaleString('es-CO')}
-                </p>
-                <p className="text-xs text-muted-foreground mt-2">Base anual</p>
-              </div>
-
-              <div className="h-px bg-border"></div>
-
-              {/* Lista de stats minimalista */}
-              <div className="space-y-4">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-sm text-muted-foreground">Categorías</span>
-                  <span className="text-3xl font-black tracking-tighter text-foreground">{estadisticas.total}</span>
-                </div>
-
-                <div className="flex items-baseline justify-between">
-                  <span className="text-sm text-muted-foreground">Activas</span>
-                  <span className="text-3xl font-black tracking-tighter text-foreground">{estadisticas.activas}</span>
-                </div>
-
-                <div className="flex items-baseline justify-between">
-                  <span className="text-sm text-muted-foreground">Exentas</span>
-                  <span className="text-3xl font-black tracking-tighter text-foreground">{estadisticas.exentas}</span>
-                </div>
-              </div>
-
-              <div className="h-px bg-border"></div>
-
-              {/* Info adicional */}
-              <div className="text-xs text-muted-foreground leading-relaxed">
-                <p className="mb-2">Tarifas reguladas bajo normativa ANI para el año 2026.</p>
-                <p>Última actualización: {new Date().toLocaleDateString('es-CO')}</p>
-              </div>
-
+                    {/* Badge tipo */}
+                    <div className="flex justify-center">
+                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded border ${meta.color}`}>
+                        {meta.label}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          </div>
 
-        </div>
+            {/* Footer info */}
+            <div className="mt-6 pt-4 border-t border-border flex items-center justify-between">
+              <p className="text-xs text-muted-foreground/60">
+                Tarifas reguladas bajo normativa ANI 2026
+              </p>
+              <p className="text-xs text-muted-foreground/60">
+                Actualizado: {new Date().toLocaleDateString('es-CO')}
+              </p>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
