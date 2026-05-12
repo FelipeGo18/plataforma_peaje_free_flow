@@ -32,7 +32,7 @@ export function TopNavBar() {
     { label: 'Usuario', path: '/cliente' },
     { label: 'Operador', path: '/operador' },
     { label: 'Sysadmin', path: '/sysadmin' },
-    { label: 'Perfil', path: `/${rol}/perfil` },
+    { label: 'Perfil', path: '/perfil' },
   ];
 
   return (
@@ -61,6 +61,7 @@ export function TopNavBar() {
             <NavLink
               key={link.label}
               to={link.path}
+              end
               className={({ isActive }) => 
                 `px-6 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-[color,background-color,transform] duration-200 ease-out flex items-center gap-2 outline-none cursor-pointer ${
                   isActive 

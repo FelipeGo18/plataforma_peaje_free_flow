@@ -6,6 +6,7 @@ import { PublicLayout } from '@/layouts/public-layout'
 import { ClienteLayout } from '@/layouts/cliente-layout'
 import { OperadorLayout } from '@/layouts/operador-layout'
 import { SysadminLayout } from '@/layouts/sysadmin-layout'
+import { AuthenticatedLayout } from '@/layouts/authenticated-layout'
 
 // Public pages
 import { LandingPage } from '@/pages/landing'
@@ -32,6 +33,19 @@ export const router = createBrowserRouter([
     ],
   },
   
+  // ─── Protected Routes (Common) ───
+  {
+    element: <RequireRole allowedRoles={['cliente', 'operador', 'sysadmin']} />,
+    children: [
+      {
+        element: <AuthenticatedLayout />,
+        children: [
+          { path: '/perfil', element: <div className="p-8"><PerfilPage /></div> },
+        ]
+      }
+    ]
+  },
+
   // ─── Protected Routes by Role ───
   
   // Cliente
@@ -43,7 +57,6 @@ export const router = createBrowserRouter([
         element: <ClienteLayout />,
         children: [
           { index: true, element: <ClientePage /> },
-          { path: 'perfil', element: <div className="p-8"><PerfilPage /></div> },
         ]
       }
     ]
@@ -58,7 +71,6 @@ export const router = createBrowserRouter([
         element: <OperadorLayout />,
         children: [
           { index: true, element: <OperadorPage /> },
-          { path: 'perfil', element: <div className="p-8"><PerfilPage /></div> },
         ]
       }
     ]
@@ -73,7 +85,6 @@ export const router = createBrowserRouter([
         element: <SysadminLayout />,
         children: [
           { index: true, element: <SysadminPage /> },
-          { path: 'perfil', element: <div className="p-8"><PerfilPage /></div> },
         ]
       }
     ]
