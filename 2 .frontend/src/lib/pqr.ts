@@ -6,10 +6,17 @@ export interface PqrCategoria {
   descripcion: string;
 }
 
+export interface Peaje {
+  id: string;
+  nombre: string;
+  ubicacion: string;
+}
+
 export interface Pqr {
   id: string;
   usuario_id: string;
   categoria_id: string;
+  peaje_id: string | null;
   radicado: string;
   asunto: string;
   estado: 'abierto' | 'en_proceso' | 'resuelto' | 'cerrado';
@@ -17,6 +24,7 @@ export interface Pqr {
   creado_en: string;
   actualizado_en: string;
   pqr_categorias?: PqrCategoria;
+  peajes?: Peaje;
 }
 
 export interface PqrMensaje {
@@ -43,6 +51,16 @@ export const pqrService = {
     return data as PqrCategoria[];
   },
 
+  async getPeajes() {
+    const { data, error } = await supabase
+      .from('peajes')
+      .select('*')
+      .eq('activo', true)
+      .order('nombre');
+    if (error) throw error;
+    return data as Peaje[];
+  },
+
   async getMyPqrs() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('No user found');
@@ -51,7 +69,8 @@ export const pqrService = {
       .from('pqrs')
       .select(`
         *,
-        pqr_categorias (*)
+        pqr_categorias (*),
+        peajes (*)
       `)
       .eq('usuario_id', user.id)
       .order('creado_en', { ascending: false });
@@ -65,7 +84,8 @@ export const pqrService = {
       .from('pqrs')
       .select(`
         *,
-        pqr_categorias (*)
+        pqr_categorias (*),
+        peajes (*)
       `)
       .eq('id', id)
       .single();

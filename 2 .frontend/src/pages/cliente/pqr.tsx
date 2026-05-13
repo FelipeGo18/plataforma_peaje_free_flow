@@ -13,6 +13,7 @@ export function Pqr() {
   const { 
     pqrs, 
     categorias, 
+    peajes,
     loading, 
     searchTerm, 
     setSearchTerm, 
@@ -49,7 +50,11 @@ export function Pqr() {
                 </p>
               </div>
 
-              <PqrCreateDialog categorias={categorias} onSuccess={refresh} />
+              <PqrCreateDialog 
+                categorias={categorias} 
+                peajes={peajes}
+                onSuccess={refresh} 
+              />
             </div>
 
             <PqrStats pqrs={pqrs} />

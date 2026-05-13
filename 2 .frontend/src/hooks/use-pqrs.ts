@@ -1,23 +1,26 @@
 import { useState, useEffect, useCallback } from 'react';
 import { pqrService } from '@/lib/pqr';
-import type { Pqr, PqrCategoria, PqrMensaje } from '@/lib/pqr';
+import type { Pqr, PqrCategoria, PqrMensaje, Peaje } from '@/lib/pqr';
 import { toast } from 'sonner';
 
 export function usePqrs() {
   const [pqrs, setPqrs] = useState<Pqr[]>([]);
   const [categorias, setCategorias] = useState<PqrCategoria[]>([]);
+  const [peajes, setPeajes] = useState<Peaje[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const [pqrData, catData] = await Promise.all([
+      const [pqrData, catData, peajeData] = await Promise.all([
         pqrService.getMyPqrs(),
-        pqrService.getCategorias()
+        pqrService.getCategorias(),
+        pqrService.getPeajes()
       ]);
       setPqrs(pqrData);
       setCategorias(catData);
+      setPeajes(peajeData);
     } catch (error) {
       console.error(error);
       toast.error('Error al cargar datos');
@@ -38,6 +41,7 @@ export function usePqrs() {
   return {
     pqrs,
     categorias,
+    peajes,
     loading,
     searchTerm,
     setSearchTerm,

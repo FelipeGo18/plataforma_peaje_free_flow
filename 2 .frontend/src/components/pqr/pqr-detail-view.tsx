@@ -47,16 +47,16 @@ export function PqrDetailView({ pqr, messages, onBack, onSendMessage }: PqrDetai
                   <p className="font-medium">{pqr.pqr_categorias?.nombre}</p>
                 </div>
                 <div className="space-y-1">
+                  <p className="text-zinc-500">Peaje / Estación</p>
+                  <p className="font-medium">{pqr.peajes?.nombre || 'No especificado'}</p>
+                </div>
+                <div className="space-y-1">
                   <p className="text-zinc-500">Prioridad</p>
                   <p className="font-medium capitalize">{pqr.prioridad}</p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-zinc-500">Radicado el</p>
                   <p className="font-medium">{format(new Date(pqr.creado_en), 'dd/MM/yyyy')}</p>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-zinc-500">Estado</p>
-                  <p className="font-medium capitalize">{pqr.estado}</p>
                 </div>
               </div>
             </CardContent>

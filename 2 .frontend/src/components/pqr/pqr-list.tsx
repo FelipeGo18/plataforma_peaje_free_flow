@@ -63,7 +63,7 @@ export function PqrList({ pqrs, onSelect, loading }: PqrListProps) {
                     {pqr.asunto}
                   </h3>
                   <p className="text-sm text-zinc-500 line-clamp-1 max-w-md">
-                    {pqr.pqr_categorias?.nombre} • {format(new Date(pqr.creado_en), "d 'de' MMMM, yyyy", { locale: es })}
+                    {pqr.pqr_categorias?.nombre} • {pqr.peajes?.nombre} • {format(new Date(pqr.creado_en), "d 'de' MMMM, yyyy", { locale: es })}
                   </p>
                 </div>
               </div>

@@ -20,26 +20,28 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { pqrService } from '@/lib/pqr';
-import type { PqrCategoria } from '@/lib/pqr';
+import type { PqrCategoria, Peaje } from '@/lib/pqr';
 import { toast } from 'sonner';
 
 interface PqrCreateDialogProps {
   categorias: PqrCategoria[];
+  peajes: Peaje[];
   onSuccess: () => void;
 }
 
-export function PqrCreateDialog({ categorias, onSuccess }: PqrCreateDialogProps) {
+export function PqrCreateDialog({ categorias, peajes, onSuccess }: PqrCreateDialogProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState({
     asunto: '',
     categoria_id: '',
+    peaje_id: '',
     prioridad: 'media' as const,
     descripcion: ''
   });
 
   const handleCreate = async () => {
-    if (!data.asunto || !data.categoria_id || !data.descripcion) {
+    if (!data.asunto || !data.categoria_id || !data.peaje_id || !data.descripcion) {
       toast.error('Por favor completa todos los campos');
       return;
     }
@@ -49,6 +51,7 @@ export function PqrCreateDialog({ categorias, onSuccess }: PqrCreateDialogProps)
       const pqr = await pqrService.createPqr({
         asunto: data.asunto,
         categoria_id: data.categoria_id,
+        peaje_id: data.peaje_id,
         prioridad: data.prioridad,
       });
 
@@ -56,7 +59,7 @@ export function PqrCreateDialog({ categorias, onSuccess }: PqrCreateDialogProps)
 
       toast.success('PQR radicada con éxito');
       setOpen(false);
-      setData({ asunto: '', categoria_id: '', prioridad: 'media', descripcion: '' });
+      setData({ asunto: '', categoria_id: '', peaje_id: '', prioridad: 'media', descripcion: '' });
       onSuccess();
     } catch (error) {
       toast.error('Error al crear PQR');
@@ -109,22 +112,38 @@ export function PqrCreateDialog({ categorias, onSuccess }: PqrCreateDialogProps)
               </Select>
             </div>
             <div className="grid gap-2">
-              <label className="text-sm font-medium">Prioridad</label>
+              <label className="text-sm font-medium">Peaje / Estación</label>
               <Select 
-                value={data.prioridad} 
-                onValueChange={(val) => setData({...data, prioridad: val as any})}
+                value={data.peaje_id} 
+                onValueChange={(val) => setData({...data, peaje_id: val})}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Prioridad" />
+                  <SelectValue placeholder="¿Dónde ocurrió?" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="baja">Baja</SelectItem>
-                  <SelectItem value="media">Media</SelectItem>
-                  <SelectItem value="alta">Alta</SelectItem>
-                  <SelectItem value="urgente">Urgente</SelectItem>
+                  {peajes.map(p => (
+                    <SelectItem key={p.id} value={p.id}>{p.nombre}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
+          </div>
+          <div className="grid gap-2">
+            <label className="text-sm font-medium">Prioridad</label>
+            <Select 
+              value={data.prioridad} 
+              onValueChange={(val) => setData({...data, prioridad: val as any})}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Prioridad" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="baja">Baja</SelectItem>
+                <SelectItem value="media">Media</SelectItem>
+                <SelectItem value="alta">Alta</SelectItem>
+                <SelectItem value="urgente">Urgente</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="grid gap-2">
             <label className="text-sm font-medium">Descripción Detallada</label>
