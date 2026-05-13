@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router';
 import { LogOut } from 'lucide-react';
 import { authService } from '@/lib/auth';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { Logo } from './Logo';
 
 export function TopNavBar() {
   const navigate = useNavigate();
@@ -46,13 +47,8 @@ export function TopNavBar() {
       <div className="max-w-[1920px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
         
         {/* Logo */}
-        <NavLink to="/app" className="flex items-center gap-3 group active:scale-[0.97] transition-transform duration-200 ease-out">
-          <div className="size-8 bg-primary text-primary-foreground flex items-center justify-center font-black tracking-tighter rounded-sm group-hover:scale-[1.05] transition-transform duration-300 ease-out">
-            FF
-          </div>
-          <span className="font-bold tracking-widest text-sm uppercase text-foreground">
-            Free Flow
-          </span>
+        <NavLink to="/app" className="group active:scale-[0.97] transition-transform duration-200 ease-out">
+          <Logo className="text-primary group-hover:scale-[1.05] transition-transform duration-300 ease-out" />
         </NavLink>
 
         {/* Links */}

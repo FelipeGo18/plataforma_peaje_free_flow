@@ -1,0 +1,10 @@
+<svg width="400" height="100" viewBox="0 0 400 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Large Logomark: Digital Gantry -->
+  <g transform="translate(10, 20) scale(0.8)">
+    <path d="M20 70V30H80V70" stroke="#C2410C" stroke-width="8" stroke-linecap="round"/>
+    <path d="M30 60H70" stroke="#1C1917" stroke-width="4" stroke-linecap="round"/>
+    <path d="M40 20C45 15 55 15 60 20" stroke="#C2410C" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <text x="100" y="65" fill="#1C1917" font-family="Outfit, sans-serif" font-weight="bold" font-size="42">FREE</text>
+  <text x="220" y="65" fill="#C2410C" font-family="IBM Plex Mono, monospace" font-size="42">FLOW</text>
+</svg>
