@@ -40,12 +40,12 @@ export function OperadorHero() {
           <img
             src={heroTollGantry}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover opacity-20 dark:opacity-40"
+            className="absolute inset-0 h-full w-full object-cover opacity-55 dark:opacity-40"
           />
           
           {/* Base gradients for dark/light left side */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#faf9f6] via-[#faf9f6]/60 dark:from-[#0a0a0a] dark:via-[#0a0a0a]/80 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#faf9f6] via-[#faf9f6]/20 dark:from-[#0a0a0a] dark:via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#faf9f6] via-[#faf9f6]/25 dark:from-[#0a0a0a] dark:via-[#0a0a0a]/80 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#faf9f6] via-[#faf9f6]/10 dark:from-[#0a0a0a] dark:via-transparent to-transparent" />
 
           {/* Grid background */}
           <div className="absolute inset-0 bg-[linear-gradient(rgba(0,0,0,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(0,0,0,0.04)_1px,transparent_1px)] dark:bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:64px_64px] pointer-events-none" />
