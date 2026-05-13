@@ -54,7 +54,7 @@ export const router = createBrowserRouter([
   
   // Cliente
   {
-    element: <RequireRole allowedRoles={['cliente', 'sysadmin']} />,
+    element: <RequireRole allowedRoles={['cliente', 'operador', 'sysadmin']} />,
     children: [
       {
         path: '/cliente',

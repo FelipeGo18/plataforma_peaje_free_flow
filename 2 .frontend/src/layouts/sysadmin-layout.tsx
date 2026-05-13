@@ -3,6 +3,7 @@ import { TopNavBar } from '@/components/layout/top-nav-bar'
 import { motion, AnimatePresence } from 'framer-motion'
 import { SmoothScroll } from '@/components/layout/smooth-scroll'
 import { Footer } from '@/components/landing/Footer'
+import { ScrollToTop } from '@/components/layout/ScrollToTop'
 
 export function SysadminLayout() {
   const location = useLocation();
@@ -27,6 +28,7 @@ export function SysadminLayout() {
         </div>
         <Footer />
       </main>
+      <ScrollToTop />
     </div>
   )
 }
