@@ -57,6 +57,15 @@ export function LandingNavbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
+  const scrollToTop = (e: React.MouseEvent) => {
+    // Si ya estamos en la landing, hacemos scroll suave hacia arriba
+    if (window.location.pathname === '/') {
+      e.preventDefault()
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+    setMobileOpen(false)
+  }
+
   const scrollToSection = (href: string) => {
     setMobileOpen(false)
     const el = document.getElementById(href.replace('#', ''))
@@ -77,7 +86,7 @@ export function LandingNavbar() {
     <nav ref={navRef} className={`landing-nav ${scrolled ? 'scrolled' : ''}`}>
 
       {/* Logo */}
-      <Link to="/" className="z-10">
+      <Link to="/" className="z-10" onClick={scrollToTop}>
         <Logo 
           className={`transition-colors duration-300 ${scrolled ? 'text-primary' : 'text-white'}`} 
         />
