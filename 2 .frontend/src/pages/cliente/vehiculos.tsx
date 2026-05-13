@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, CarFront, Loader2 } from 'lucide-react';
+import { Plus, CarFront } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useVehiculos } from '@/hooks/useVehiculos';
 import { VehicleBentoCard } from '@/components/cliente/vehiculos/vehicle-bento-card';

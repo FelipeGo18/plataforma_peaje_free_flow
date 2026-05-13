@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { vehiculosService, type CreateVehiculoPayload, type Vehiculo } from '@/lib/vehiculos';
+import { vehiculosService, type CreateVehiculoPayload } from '@/lib/vehiculos';
 import { toast } from 'sonner';
 
 export const VEHICULOS_QUERY_KEY = ['vehiculos'];

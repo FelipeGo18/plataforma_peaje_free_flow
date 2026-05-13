@@ -63,7 +63,7 @@ export function HeroSection() {
         </p>
         <div className="hero-animate flex flex-wrap gap-4 opacity-0">
           <Link
-            to="/registro"
+            to="/register"
             className="bg-primary text-primary-foreground px-8 py-3.5 font-bold text-sm uppercase tracking-wider transition-all duration-150 hover:brightness-[0.87] active:brightness-[0.77] active:scale-[0.97]"
           >
             Comenzar ahora

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { authService } from '@/lib/auth';
 import heroTollGantry from '@/assets/landing/hero-toll-gantry.avif';
 import heroHighway from '@/assets/cliente/hero-highway.avif';
@@ -31,6 +32,14 @@ export function CommandHub() {
           .stagger-1 { animation: fadeSlideUp 0.8s cubic-bezier(0.23, 1, 0.32, 1) forwards; opacity: 0; animation-delay: 0ms; }
           .stagger-2 { animation: fadeSlideUp 0.8s cubic-bezier(0.23, 1, 0.32, 1) forwards; opacity: 0; animation-delay: 80ms; }
           .stagger-3 { animation: fadeSlideUp 0.8s cubic-bezier(0.23, 1, 0.32, 1) forwards; opacity: 0; animation-delay: 160ms; }
+          
+          @keyframes scrollBounce {
+            0%, 100% { transform: translateY(0); opacity: 0.3; }
+            50% { transform: translateY(12px); opacity: 1; }
+          }
+          .scroll-indicator {
+            animation: scrollBounce 2s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+          }
         `}</style>
 
         {/* ── HERO: Staff ── */}
@@ -91,6 +100,11 @@ export function CommandHub() {
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Scroll indicator */}
+            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 scroll-indicator">
+              <ChevronDown className="size-8 text-zinc-400 dark:text-white/40" />
             </div>
           </section>
         )}

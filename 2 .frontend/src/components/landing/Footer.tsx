@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-
+import { Logo } from '@/components/layout/Logo'
 
 // Brand icons were removed in Lucide 1.0. Defining custom SVG components.
 const Github = ({ className }: { className?: string }) => (
@@ -55,7 +55,7 @@ const Instagram = ({ className }: { className?: string }) => (
 const QUICK_LINKS = [
   { label: 'Soluciones', href: '#soluciones' },
   { label: 'Cómo Funciona', href: '#como-funciona' },
-  { label: 'Registrarse', href: '/registro' },
+  { label: 'Registrarse', href: '/register' },
   { label: 'Iniciar Sesión', href: '/login' },
 ]
 
@@ -86,16 +86,7 @@ export function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Brand */}
           <div>
-            <div className="flex items-center gap-2.5 mb-4">
-              <div className="size-8 bg-primary flex items-center justify-center">
-                <span className="text-primary-foreground font-bold text-xs font-mono">
-                  FF
-                </span>
-              </div>
-              <span className="font-bold uppercase tracking-wider text-sm text-foreground">
-                Free-Flow
-              </span>
-            </div>
+            <Logo className="mb-4" />
             <p className="text-sm text-muted-foreground leading-relaxed">
               Plataforma de peaje electrónico free-flow con tecnología de
               reconocimiento automático de placas y RFID UHF.
@@ -213,12 +204,12 @@ export function Footer() {
             © {new Date().getFullYear()} Free-Flow. Todos los derechos reservados.
           </p>
           <div className="flex gap-4">
-            <a href="#" className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+            <Link to="/privacy" className="text-xs text-muted-foreground hover:text-foreground transition-colors">
               Política de privacidad
-            </a>
-            <a href="#" className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+            </Link>
+            <Link to="/terms" className="text-xs text-muted-foreground hover:text-foreground transition-colors">
               Términos de uso
-            </a>
+            </Link>
           </div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import heroTollGantry from '@/assets/landing/hero-toll-gantry.avif';
 
 export function OperadorHero() {
@@ -25,6 +26,14 @@ export function OperadorHero() {
           }
           .stagger-1 { animation: fadeSlideUp 0.8s cubic-bezier(0.23, 1, 0.32, 1) forwards; opacity: 0; animation-delay: 0ms; }
           .stagger-2 { animation: fadeSlideUp 0.8s cubic-bezier(0.23, 1, 0.32, 1) forwards; opacity: 0; animation-delay: 80ms; }
+          
+          @keyframes scrollBounce {
+            0%, 100% { transform: translateY(0); opacity: 0.3; }
+            50% { transform: translateY(12px); opacity: 1; }
+          }
+          .scroll-indicator {
+            animation: scrollBounce 2s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+          }
         `}</style>
 
         <section id="hero" className="relative w-full h-full flex flex-col justify-between overflow-hidden">
@@ -83,6 +92,11 @@ export function OperadorHero() {
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Scroll indicator */}
+          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 scroll-indicator">
+            <ChevronDown className="size-8 text-zinc-400 dark:text-white/40" />
           </div>
         </section>
       </div>

@@ -11,7 +11,6 @@ import { AuthenticatedLayout } from '@/layouts/authenticated-layout'
 // Public pages
 import { LandingPage } from '@/pages/landing'
 import { LoginPage } from '@/pages/login'
-import { RegistroPage } from '@/pages/registro'
 import { AuthCallbackPage } from '@/pages/auth-callback'
 import { PerfilPage } from '@/pages/perfil'
 
@@ -19,6 +18,10 @@ import { PerfilPage } from '@/pages/perfil'
 import ClientePage from '@/pages/cliente/index'
 import OperadorPage from '@/pages/operador/index'
 import SysadminPage from '@/pages/sysadmin/index'
+
+// Legal pages
+import { PrivacyPolicyPage } from '@/pages/legal/privacy-policy'
+import { TermsOfServicePage } from '@/pages/legal/terms-of-service'
 
 export const router = createBrowserRouter([
   // ─── Public ───
@@ -29,7 +32,8 @@ export const router = createBrowserRouter([
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <LoginPage /> },
       { path: '/auth/callback', element: <AuthCallbackPage /> },
-      { path: '/registro', element: <RegistroPage /> },
+      { path: '/privacy', element: <PrivacyPolicyPage /> },
+      { path: '/terms', element: <TermsOfServicePage /> },
     ],
   },
   
