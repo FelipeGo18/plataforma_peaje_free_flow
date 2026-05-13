@@ -1,0 +1,6 @@
+<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Small Logomark: Kinetic Path -->
+  <path d="M50 20C66.5685 20 80 33.4315 80 50" stroke="#C2410C" stroke-width="8" stroke-linecap="round"/>
+  <path d="M80 50C80 66.5685 66.5685 80 50 80" stroke="#C2410C" stroke-width="8" stroke-linecap="round" opacity="0.6"/>
+  <path d="M50 80C33.4315 80 20 66.5685 20 50" stroke="#C2410C" stroke-width="8" stroke-linecap="round" opacity="0.3"/>
+</svg>

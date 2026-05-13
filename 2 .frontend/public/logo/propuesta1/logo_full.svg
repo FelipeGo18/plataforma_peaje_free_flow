@@ -1,0 +1,8 @@
+<svg width="400" height="100" viewBox="0 0 400 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Large Logomark: Industrial Flow -->
+  <g transform="translate(20, 20)">
+    <rect x="0" y="10" width="40" height="10" rx="5" fill="#C2410C" />
+    <rect x="10" y="35" width="40" height="10" rx="5" fill="#C2410C" />
+  </g>
+  <text x="85" y="65" fill="#1C1917" font-family="Outfit, sans-serif" font-weight="bold" font-size="48" letter-spacing="2">FREE FLOW</text>
+</svg>

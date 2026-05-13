@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Menu, X, LogOut, LayoutDashboard, ChevronDown } from 'lucide-react'
 import { authService } from '@/lib/auth'
+import { Logo } from '../layout/Logo'
 
 const NAV_LINKS = [
   { label: 'Soluciones', href: '#soluciones' },
@@ -76,13 +77,10 @@ export function LandingNavbar() {
     <nav ref={navRef} className={`landing-nav ${scrolled ? 'scrolled' : ''}`}>
 
       {/* Logo */}
-      <Link to="/" className="flex items-center gap-2.5 z-10">
-        <div className="size-8 bg-primary flex items-center justify-center">
-          <span className="text-primary-foreground font-bold text-xs font-mono">FF</span>
-        </div>
-        <span className={`font-bold uppercase tracking-wider text-sm transition-colors duration-300 ${scrolled ? 'text-foreground' : 'text-white'}`}>
-          Free-Flow
-        </span>
+      <Link to="/" className="z-10">
+        <Logo 
+          className={`transition-colors duration-300 ${scrolled ? 'text-primary' : 'text-white'}`} 
+        />
       </Link>
 
       {/* Desktop links */}

@@ -1,0 +1,9 @@
+<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Small Logomark: Digital Gantry -->
+  <!-- Overhead Gantry -->
+  <path d="M20 70V30H80V70" stroke="#C2410C" stroke-width="8" stroke-linecap="round"/>
+  <!-- Road Line -->
+  <path d="M30 60H70" stroke="#1C1917" stroke-width="4" stroke-linecap="round"/>
+  <!-- Signal Wave -->
+  <path d="M40 20C45 15 55 15 60 20" stroke="#C2410C" stroke-width="3" stroke-linecap="round"/>
+</svg>
