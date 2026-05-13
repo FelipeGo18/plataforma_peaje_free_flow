@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { gsap } from 'gsap'
 import { ChevronDown } from 'lucide-react'
-import heroImage from '@/assets/landing/hero-toll-gantry.png'
+import heroImage from '@/assets/landing/hero-toll-gantry.avif'
 
 export function HeroSection() {
   const contentRef = useRef<HTMLDivElement>(null)

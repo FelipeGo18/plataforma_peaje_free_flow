@@ -1,6 +1,6 @@
 import { useGsapReveal } from '@/hooks/useGsapReveal'
 import { ScanLine, Radio, CreditCard } from 'lucide-react'
-import ocrScan from '@/assets/landing/ocr-scan.png'
+import ocrScan from '@/assets/landing/ocr-scan.avif'
 
 const STEPS = [
   {

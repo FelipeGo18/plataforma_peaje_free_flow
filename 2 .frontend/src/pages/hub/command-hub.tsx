@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { authService } from '@/lib/auth';
-import heroTollGantry from '@/assets/landing/hero-toll-gantry.png';
-import heroHighway from '@/assets/cliente/hero-highway.png';
+import heroTollGantry from '@/assets/landing/hero-toll-gantry.avif';
+import heroHighway from '@/assets/cliente/hero-highway.avif';
 
 export function CommandHub() {
   const rol = authService.getRol();

@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useGsapReveal } from '@/hooks/useGsapReveal'
-import highwayAerial from '@/assets/landing/highway-aerial.png'
+import highwayAerial from '@/assets/landing/highway-aerial.avif'
 
 export function CTASection() {
   const contentRef = useGsapReveal<HTMLDivElement>({ stagger: 0.12, y: 30 })

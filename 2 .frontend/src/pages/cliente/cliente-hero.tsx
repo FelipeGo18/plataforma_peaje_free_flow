@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import heroHighway from '@/assets/cliente/hero-highway.png';
+import heroHighway from '@/assets/cliente/hero-highway.avif';
 
 export function ClienteHero() {
   const email = localStorage.getItem("user_email") || "Usuario";

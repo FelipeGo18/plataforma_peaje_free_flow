@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import heroTollGantry from '@/assets/landing/hero-toll-gantry.png';
+import heroTollGantry from '@/assets/landing/hero-toll-gantry.avif';
 
 export function OperadorHero() {
   const email = localStorage.getItem("user_email") || "Operador";

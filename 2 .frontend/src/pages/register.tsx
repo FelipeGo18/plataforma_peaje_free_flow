@@ -100,7 +100,7 @@ export function Register() {
       >
         <div 
           className="absolute inset-0 bg-cover bg-center opacity-60 mix-blend-screen"
-          style={{ backgroundImage: 'url(/bg-login.png)' }}
+          style={{ backgroundImage: 'url(/bg-login.avif)' }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent pointer-events-none" />
         <div className="absolute inset-0 bg-gradient-to-l from-black/50 to-transparent pointer-events-none" />

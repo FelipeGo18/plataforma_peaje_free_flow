@@ -4,7 +4,7 @@ import { ArrowLeft, Lightbulb, Info } from 'lucide-react';
 import { LoginForm } from '@/components/login-form';
 import { RegisterForm } from '@/components/register-form';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'motion/react';
-import heroImage from '@/assets/landing/hero-toll-gantry.png';
+import heroImage from '@/assets/landing/hero-toll-gantry.avif';
 
 const LOGIN_TIPS = [
   { title: "Dato Curioso", category: "Medio Ambiente", text: "Al no tener que detenerte en los peajes, tu vehículo consume menos combustible." },
@@ -206,7 +206,7 @@ export function LoginPage() {
               animate={{ opacity: 0.65, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 1.4, ease: 'easeInOut' }}
-              style={{ backgroundImage: `url(${isRegister ? heroImage : '/bg-login.png'})`, x: bgX, y: bgY }}
+              style={{ backgroundImage: `url(${isRegister ? heroImage : '/bg-login.avif'})`, x: bgX, y: bgY }}
               className="absolute inset-0 bg-cover bg-center will-change-transform"
             />
           </AnimatePresence>
