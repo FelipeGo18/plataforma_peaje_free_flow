@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 import { RequireRole } from '@/components/auth/RequireRole'
 
 // Layouts
@@ -6,37 +6,19 @@ import { PublicLayout } from '@/layouts/public-layout'
 import { ClienteLayout } from '@/layouts/cliente-layout'
 import { OperadorLayout } from '@/layouts/operador-layout'
 import { SysadminLayout } from '@/layouts/sysadmin-layout'
-
-// Hub
-import { CommandHub } from '@/pages/hub/command-hub'
+import { AuthenticatedLayout } from '@/layouts/authenticated-layout'
 
 // Public pages
 import { LandingPage } from '@/pages/landing'
 import { LoginPage } from '@/pages/login'
 import { RegistroPage } from '@/pages/registro'
-import { PerfilPage } from '@/pages/perfil'
 import { AuthCallbackPage } from '@/pages/auth-callback'
+import { PerfilPage } from '@/pages/perfil'
 
-// Cliente pages
-import { PagosPendientes } from '@/pages/cliente/pagos-pendientes'
-import { Vehiculos } from '@/pages/cliente/vehiculos'
-import { MetodosPago } from '@/pages/cliente/metodos-pago'
-import { Historial } from '@/pages/cliente/historial'
-import { Pqr } from '@/pages/cliente/pqr'
-
-// Operador pages
-import { MonitoreoVivo } from '@/pages/operador/monitoreo-vivo'
-import { Transacciones } from '@/pages/operador/transacciones'
-import { Infracciones } from '@/pages/operador/infracciones'
-import { Reportes } from '@/pages/operador/reportes'
-import { TarifasV2 as Tarifas } from '@/pages/operador/tarifas'
-import { Hardware } from '@/pages/operador/hardware'
-
-// Sysadmin pages
-import { UsuariosStaff } from '@/pages/sysadmin/usuarios-staff'
-import { Integraciones } from '@/pages/sysadmin/integraciones'
-import { Auditoria } from '@/pages/sysadmin/auditoria'
-import { Parametros } from '@/pages/sysadmin/parametros'
+// Role Pages (Stacked Layouts)
+import ClientePage from '@/pages/cliente/index'
+import OperadorPage from '@/pages/operador/index'
+import SysadminPage from '@/pages/sysadmin/index'
 
 export const router = createBrowserRouter([
   // ─── Public ───
@@ -50,51 +32,51 @@ export const router = createBrowserRouter([
       { path: '/registro', element: <RegistroPage /> },
     ],
   },
-
-  // ─── Cliente ───
+  
+  // ─── Protected Routes (Common) ───
   {
-    element: <RequireRole allowedRoles={['cliente']} />,
+    element: <RequireRole allowedRoles={['cliente', 'operador', 'sysadmin']} />,
+    children: [
+      {
+        element: <AuthenticatedLayout />,
+        children: [
+          { path: '/perfil', element: <div className="p-8"><PerfilPage /></div> },
+        ]
+      }
+    ]
+  },
+
+  // ─── Protected Routes by Role ───
+  
+  // Cliente
+  {
+    element: <RequireRole allowedRoles={['cliente', 'sysadmin']} />,
     children: [
       {
         path: '/cliente',
         element: <ClienteLayout />,
         children: [
-          { index: true, element: <CommandHub /> },
-          { path: 'hub', element: <CommandHub /> },
-          { path: 'pagos-pendientes', element: <PagosPendientes /> },
-          { path: 'vehiculos', element: <Vehiculos /> },
-          { path: 'metodos-pago', element: <MetodosPago /> },
-          { path: 'historial', element: <Historial /> },
-          { path: 'pqr', element: <Pqr /> },
-          { path: 'perfil', element: <PerfilPage /> },
-        ],
-      },
-    ],
+          { index: true, element: <ClientePage /> },
+        ]
+      }
+    ]
   },
 
-  // ─── Operador ───
+  // Operador
   {
-    element: <RequireRole allowedRoles={['operador']} />,
+    element: <RequireRole allowedRoles={['operador', 'sysadmin']} />,
     children: [
       {
         path: '/operador',
         element: <OperadorLayout />,
         children: [
-          { index: true, element: <CommandHub /> },
-          { path: 'hub', element: <CommandHub /> },
-          { path: 'monitoreo-vivo', element: <MonitoreoVivo /> },
-          { path: 'transacciones', element: <Transacciones /> },
-          { path: 'infracciones', element: <Infracciones /> },
-          { path: 'reportes', element: <Reportes /> },
-          { path: 'tarifas', element: <Tarifas /> },
-          { path: 'hardware', element: <Hardware /> },
-          { path: 'perfil', element: <PerfilPage /> },
-        ],
-      },
-    ],
+          { index: true, element: <OperadorPage /> },
+        ]
+      }
+    ]
   },
 
-  // ─── SuperAdmin (solo rol sysadmin) ───
+  // Sysadmin
   {
     element: <RequireRole allowedRoles={['sysadmin']} />,
     children: [
@@ -102,26 +84,15 @@ export const router = createBrowserRouter([
         path: '/sysadmin',
         element: <SysadminLayout />,
         children: [
-          { index: true, element: <CommandHub /> },
-          { path: 'hub', element: <CommandHub /> },
-          { path: 'usuarios-staff', element: <UsuariosStaff /> },
-          { path: 'integraciones', element: <Integraciones /> },
-          { path: 'auditoria', element: <Auditoria /> },
-          { path: 'parametros', element: <Parametros /> },
-          { path: 'perfil', element: <PerfilPage /> },
-          { path: 'monitoreo-vivo', element: <MonitoreoVivo /> },
-          { path: 'transacciones', element: <Transacciones /> },
-          { path: 'infracciones', element: <Infracciones /> },
-          { path: 'reportes', element: <Reportes /> },
-          { path: 'tarifas', element: <Tarifas /> },
-          { path: 'hardware', element: <Hardware /> },
-          { path: 'pagos-pendientes', element: <PagosPendientes /> },
-          { path: 'vehiculos', element: <Vehiculos /> },
-          { path: 'metodos-pago', element: <MetodosPago /> },
-          { path: 'historial', element: <Historial /> },
-          { path: 'pqr', element: <Pqr /> },
-        ],
-      },
-    ],
+          { index: true, element: <SysadminPage /> },
+        ]
+      }
+    ]
   },
+
+  // Fallback
+  {
+    path: '*',
+    element: <Navigate to="/" replace />
+  }
 ])

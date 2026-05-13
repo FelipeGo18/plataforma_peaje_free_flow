@@ -1,12 +1,19 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
-import highwayNight from '@/assets/landing/highway-night.png'
-import ocrScan from '@/assets/landing/ocr-scan.png'
-import rfidTag from '@/assets/landing/rfid-tag.png'
-import highwayAerial from '@/assets/landing/highway-aerial.png'
+import highwayNight from '@/assets/landing/highway-night.avif'
+import ocrScan from '@/assets/landing/ocr-scan.avif'
+import rfidTag from '@/assets/landing/rfid-tag.avif'
+import highwayAerial from '@/assets/landing/highway-aerial.avif'
 
-const SLIDES = [
+interface Slide {
+  image: string
+  title: string
+  subtitle: string
+  objectPosition?: string
+}
+
+const SLIDES: Slide[] = [
   {
     image: highwayNight,
     title: 'Operación nocturna sin interrupciones',
@@ -26,6 +33,7 @@ const SLIDES = [
     image: highwayAerial,
     title: 'Infraestructura para el futuro',
     subtitle: 'Pórticos inteligentes que reemplazan casetas tradicionales',
+    objectPosition: 'bottom',
   },
 ]
 
@@ -75,6 +83,7 @@ export function PhotoCarousel() {
               src={slide.image}
               alt={slide.title}
               loading={i === 0 ? 'eager' : 'lazy'}
+              style={{ objectPosition: slide.objectPosition || 'center' }}
             />
             <div className="carousel-slide-overlay" />
             <div className="absolute bottom-8 left-8 sm:bottom-12 sm:left-12 z-10 max-w-lg carousel-text-container">

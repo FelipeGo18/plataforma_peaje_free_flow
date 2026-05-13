@@ -6,8 +6,8 @@ import { User, Mail, Shield, LogOut, Save, Loader2, CheckCircle, AlertCircle } f
 import { motion, AnimatePresence } from 'motion/react'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import bgLight from '@/assets/bg/perfil-light.png'
-import bgDark from '@/assets/bg/perfil-dark.png'
+import bgLight from '@/assets/bg/perfil-light.avif'
+import bgDark from '@/assets/bg/perfil-dark.avif'
 
 const ROLES: Record<string, string> = {
   cliente: 'Cliente',

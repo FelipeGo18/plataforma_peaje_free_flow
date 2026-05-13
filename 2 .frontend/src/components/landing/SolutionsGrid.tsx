@@ -1,10 +1,10 @@
 import { useGsapReveal } from '@/hooks/useGsapReveal'
 import { ScanLine, Radio, MonitorDot, BarChart3 } from 'lucide-react'
 
-import ocrScan from '@/assets/landing/ocr-scan.png'
-import rfidTag from '@/assets/landing/rfid-tag.png'
-import controlRoom from '@/assets/landing/control-room.png'
-import heroGantry from '@/assets/landing/hero-toll-gantry.png'
+import ocrScan from '@/assets/landing/ocr-scan.avif'
+import rfidTag from '@/assets/landing/rfid-tag.avif'
+import controlRoom from '@/assets/landing/control-room.avif'
+import heroGantry from '@/assets/landing/hero-toll-gantry.avif'
 
 const SOLUTIONS = [
   {

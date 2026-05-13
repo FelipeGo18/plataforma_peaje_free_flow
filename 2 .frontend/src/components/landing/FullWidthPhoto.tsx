@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import controlRoom from '@/assets/landing/control-room.png'
+import controlRoom from '@/assets/landing/control-room.avif'
 
 gsap.registerPlugin(ScrollTrigger)
 
