@@ -29,12 +29,14 @@ export function TopNavBar() {
     navigate('/login');
   };
 
-  const navLinks = [
-    { label: 'Usuario', path: '/cliente' },
-    { label: 'Operador', path: '/operador' },
-    { label: 'Sysadmin', path: '/sysadmin' },
-    { label: 'Perfil', path: '/perfil' },
+  const allLinks = [
+    { label: 'Usuario', path: '/cliente', roles: ['cliente', 'operador', 'sysadmin'] },
+    { label: 'Operador', path: '/operador', roles: ['operador', 'sysadmin'] },
+    { label: 'Sysadmin', path: '/sysadmin', roles: ['sysadmin'] },
+    { label: 'Perfil', path: '/perfil', roles: ['cliente', 'operador', 'sysadmin'] },
   ];
+
+  const navLinks = allLinks.filter(link => link.roles.includes(rol || ''));
 
   return (
     <nav 
@@ -47,8 +49,8 @@ export function TopNavBar() {
       <div className="max-w-[1920px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
         
         {/* Logo */}
-        <NavLink to="/app" className="group active:scale-[0.97] transition-transform duration-200 ease-out">
-          <Logo className="text-primary group-hover:scale-[1.05] transition-transform duration-300 ease-out" />
+        <NavLink to="/" className="group active:scale-[0.97] transition-transform duration-200 ease-out">
+          <Logo className="text-primary transition-colors duration-300 ease-out" />
         </NavLink>
 
         {/* Links */}
