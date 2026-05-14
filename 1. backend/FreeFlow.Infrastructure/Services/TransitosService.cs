@@ -11,16 +11,14 @@ namespace FreeFlow.Infrastructure.Services
     {
         private readonly Client _supabase;
         private readonly ITarifasService _tarifasService;
-        private readonly ICuentaService _cuentaService;
         private readonly IStripePagosService _stripePagosService;
 
         private static readonly TimeSpan VENTANA_DEDUP = TimeSpan.FromSeconds(30);
 
-        public TransitosService(Client supabase, ITarifasService tarifasService, ICuentaService cuentaService, IStripePagosService stripePagosService)
+        public TransitosService(Client supabase, ITarifasService tarifasService, IStripePagosService stripePagosService)
         {
             _supabase = supabase;
             _tarifasService = tarifasService;
-            _cuentaService = cuentaService;
             _stripePagosService = stripePagosService;
         }
 
@@ -67,41 +65,21 @@ namespace FreeFlow.Infrastructure.Services
                 {
                     Console.WriteLine($"[Cobro] ✓ Vehículo exento de pago (Categoría {categoria}) - {placa}");
                     estado = "cobrado";
-                    // Registrar movimiento con monto 0 para auditoría
-                    await _cuentaService.RegistrarMovimientoAsync(
-                        userId!, "transito_exento", 0, $"Tránsito exento: {descripcion}");
                 }
                 else
                 {
-                    // 1. Intentar cobro automático con Stripe (Off-Session)
+                    // Intentar cobro automático con Stripe (Off-Session)
                     bool cobroStripeExitoso = await _stripePagosService.CobrarPeajeAsync(userId!, monto, descripcion);
 
                     if (cobroStripeExitoso)
                     {
                         Console.WriteLine($"[Cobro] ✓ Stripe exitoso para {placa}");
                         estado = "cobrado";
-                        // Registrar el movimiento en la cuenta para que el usuario lo vea
-                        await _cuentaService.RegistrarMovimientoAsync(
-                            userId!, "debito_tarjeta", monto, $"Cargo en Tarjeta: {descripcion}");
                     }
                     else
                     {
-                        Console.WriteLine($"[Cobro] Stripe falló, intentando saldo prepago...");
-                        // 2. Fallback: intentar débito de saldo prepago
-                        var cuenta = await _cuentaService.GetSaldoAsync(userId!);
-                        if (cuenta.Saldo >= monto)
-                        {
-                            Console.WriteLine($"[Cobro] ✓ Saldo prepago exitoso para {placa} (Saldo: ${cuenta.Saldo})");
-                            await _cuentaService.DebitarAsync(userId!, monto);
-                            await _cuentaService.RegistrarMovimientoAsync(
-                                userId!, "debito", monto, descripcion);
-                            estado = "cobrado";
-                        }
-                        else
-                        {
-                            Console.WriteLine($"[Cobro] ✗ Saldo insuficiente para {placa} (Saldo: ${cuenta.Saldo}, Requerido: ${monto}) → Estado: pendiente");
-                            estado = "pendiente";
-                        }
+                        Console.WriteLine($"[Cobro] ✗ Stripe falló para {placa} → Estado: pendiente");
+                        estado = "pendiente";
                     }
                 }
             }
@@ -218,9 +196,6 @@ namespace FreeFlow.Infrastructure.Services
             {
                 transito.Estado = "cobrado";
                 await _supabase.From<TransitoModel>().Update(transito);
-                
-                await _cuentaService.RegistrarMovimientoAsync(
-                    userId, "debito_tarjeta", transito.Monto, $"Cargo en Tarjeta (Manual): {descripcion}");
                 return true;
             }
 
