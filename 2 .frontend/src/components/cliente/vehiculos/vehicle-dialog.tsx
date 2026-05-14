@@ -42,6 +42,7 @@ export function VehicleDialog({
     modelo: '',
     anio: new Date().getFullYear(),
     categoria: 'I',
+    rfidTag: '',
   });
 
   useEffect(() => {
@@ -52,6 +53,7 @@ export function VehicleDialog({
         modelo: vehicle.modelo,
         anio: vehicle.anio,
         categoria: vehicle.categoria,
+        rfidTag: vehicle.rfidTag ?? '',
       });
     } else {
       setFormData({
@@ -60,6 +62,7 @@ export function VehicleDialog({
         modelo: '',
         anio: new Date().getFullYear(),
         categoria: 'I',
+        rfidTag: '',
       });
     }
   }, [vehicle, open]);
@@ -154,6 +157,18 @@ export function VehicleDialog({
                   required
                 />
               </div>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="rfidTag">Tag RFID (opcional)</Label>
+              <Input
+                id="rfidTag"
+                placeholder="E28068940000501B9A0B0C29"
+                value={formData.rfidTag ?? ''}
+                onChange={(e) => setFormData({ ...formData, rfidTag: e.target.value.toUpperCase() })}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Código EPC impreso en tu sticker RFID. Permite cobro automático al pasar.
+              </p>
             </div>
           </div>
           <DialogFooter>

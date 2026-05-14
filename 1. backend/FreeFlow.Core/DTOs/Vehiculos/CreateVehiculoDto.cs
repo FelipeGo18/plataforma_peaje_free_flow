@@ -7,5 +7,6 @@ namespace FreeFlow.Core.DTOs.Vehiculos
         public string Modelo { get; set; } = string.Empty;
         public int Anio { get; set; }
         public string Categoria { get; set; } = "I";
+        public string? RfidTag { get; set; }
     }
 }

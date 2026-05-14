@@ -54,8 +54,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidIssuer = supabaseUrl + "/auth/v1",
             ValidateAudience = true,
             ValidAudience = "authenticated",
-            ValidateLifetime = true
+            ValidateLifetime = true,
+            NameClaimType = "sub",
+            RoleClaimType = "role"
         };
+        options.MapInboundClaims = false;
     });
 
 builder.Services.AddAuthorization();

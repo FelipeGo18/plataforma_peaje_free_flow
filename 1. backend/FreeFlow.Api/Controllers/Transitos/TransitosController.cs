@@ -24,6 +24,21 @@ namespace FreeFlow.Api.Controllers.Transitos
         private string? GetUserId() =>
             User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
 
+        /// <summary>Endpoint llamado por el lector RFID al detectar un tag.</summary>
+        [HttpPost("rfid")]
+        [AllowAnonymous]
+        public async Task<IActionResult> ProcesarRfid([FromBody] TransitoRfidRequestDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(dto.RfidTag))
+                return BadRequest(new { message = "RfidTag es requerido." });
+            if (dto.Timestamp == default)
+                dto.Timestamp = DateTime.UtcNow;
+
+            var result = await _transitosService.ProcesarRfidAsync(dto);
+            await _hubContext.Clients.Group("operadores").SendAsync("NuevoTransito", result);
+            return Ok(result);
+        }
+
         /// <summary>Endpoint llamado por el Jetson al detectar un vehículo.</summary>
         [HttpPost]
         [AllowAnonymous]
@@ -53,14 +68,6 @@ namespace FreeFlow.Api.Controllers.Transitos
             return Ok(transitos);
         }
 
-        [HttpGet("{id}")]
-        [Authorize]
-        public async Task<IActionResult> GetById(string id)
-        {
-            var transito = await _transitosService.GetByIdAsync(id);
-            return transito == null ? NotFound() : Ok(transito);
-        }
-
         /// <summary>Historial de tránsitos del usuario autenticado.</summary>
         [HttpGet("mis-transitos")]
         [Authorize]
@@ -70,6 +77,14 @@ namespace FreeFlow.Api.Controllers.Transitos
             if (string.IsNullOrEmpty(userId)) return Unauthorized();
             var transitos = await _transitosService.GetByUserAsync(userId, page, pageSize);
             return Ok(transitos);
+        }
+
+        [HttpGet("{id}")]
+        [Authorize]
+        public async Task<IActionResult> GetById(string id)
+        {
+            var transito = await _transitosService.GetByIdAsync(id);
+            return transito == null ? NotFound() : Ok(transito);
         }
     }
 }
