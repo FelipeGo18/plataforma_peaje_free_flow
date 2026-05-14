@@ -38,6 +38,7 @@ builder.Services.AddScoped<ITarifasService, TarifasService>();
 builder.Services.AddScoped<ITransitosService, TransitosService>();
 builder.Services.AddScoped<IInfraccionesService, InfraccionesService>();
 builder.Services.AddScoped<IStripePagosService, StripePagosService>();
+builder.Services.AddHostedService<FreeFlow.Api.Services.RfidListenerService>();
 
 // Configurar Stripe API Key
 StripeConfiguration.ApiKey = builder.Configuration["Stripe:SecretKey"];
