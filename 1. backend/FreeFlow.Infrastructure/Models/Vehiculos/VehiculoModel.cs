@@ -27,6 +27,9 @@ namespace FreeFlow.Infrastructure.Models.Vehiculos
         [Column("categoria")]
         public string Categoria { get; set; } = "I";
 
+        [Column("rfid_tag")]
+        public string? RfidTag { get; set; }
+
         [Column("activo")]
         public bool Activo { get; set; } = true;
 

@@ -13,6 +13,7 @@ export interface Vehiculo {
   modelo: string;
   anio: number;
   categoria: string;
+  rfidTag?: string | null;
   activo: boolean;
   creadoEn: string;
 }
@@ -23,6 +24,7 @@ export interface CreateVehiculoPayload {
   modelo: string;
   anio: number;
   categoria: string;
+  rfidTag?: string | null;
 }
 
 export const CATEGORIAS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];

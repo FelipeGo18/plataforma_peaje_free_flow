@@ -131,6 +131,47 @@ namespace FreeFlow.Infrastructure.Services
             return MapToDto(transitoInsertado);
         }
 
+        public async Task<TransitoResponseDto> ProcesarRfidAsync(TransitoRfidRequestDto dto)
+        {
+            var rfidTag = dto.RfidTag.Trim().ToUpperInvariant();
+
+            var vehiculoResp = await _supabase.From<VehiculoModel>()
+                .Where(v => v.RfidTag == rfidTag && v.Activo == true).Get();
+            var vehiculo = vehiculoResp.Models.FirstOrDefault();
+
+            if (vehiculo == null)
+            {
+                var transito = new TransitoModel
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    TransitoId = Guid.NewGuid().ToString(),
+                    PorticoId = dto.PorticoId,
+                    Placa = "RFID-" + rfidTag[^8..],
+                    UserId = null,
+                    Categoria = dto.CategoriaVehicular ?? "I",
+                    Monto = 0,
+                    Estado = "infraccion",
+                    Timestamp = dto.Timestamp == default ? DateTime.UtcNow : dto.Timestamp
+                };
+                var response = await _supabase.From<TransitoModel>().Insert(transito);
+                var inserted = response.Models.FirstOrDefault() ?? transito;
+                await CrearInfraccionAsync(inserted.Id!, "RFID-" + rfidTag[^8..], null);
+                return MapToDto(inserted);
+            }
+
+            var placa = vehiculo.Placa;
+            var transitoRequest = new TransitoRequestDto
+            {
+                TransitoId = Guid.NewGuid().ToString(),
+                PorticoId = dto.PorticoId,
+                Timestamp = dto.Timestamp == default ? DateTime.UtcNow : dto.Timestamp,
+                Placa = new PlacaDto { Texto = placa, Confianza = 1.0 },
+                CategoriaVehicular = dto.CategoriaVehicular ?? vehiculo.Categoria
+            };
+
+            return await ProcesarAsync(transitoRequest);
+        }
+
         public async Task<List<TransitoResponseDto>> GetAllAsync(string? estado = null, string? placa = null, int page = 1, int pageSize = 50)
         {
             var query = _supabase.From<TransitoModel>();

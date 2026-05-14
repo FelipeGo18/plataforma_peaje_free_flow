@@ -54,6 +54,7 @@ namespace FreeFlow.Infrastructure.Services
                 Modelo = dto.Modelo.Trim(),
                 Anio = dto.Anio,
                 Categoria = dto.Categoria,
+                RfidTag = dto.RfidTag?.Trim().ToUpperInvariant(),
                 Activo = true,
                 CreadoEn = DateTime.UtcNow
             };
@@ -77,6 +78,7 @@ namespace FreeFlow.Infrastructure.Services
             vehiculo.Modelo = dto.Modelo.Trim();
             vehiculo.Anio = dto.Anio;
             vehiculo.Categoria = dto.Categoria;
+            vehiculo.RfidTag = dto.RfidTag?.Trim().ToUpperInvariant();
 
             var updated = await _supabase.From<VehiculoModel>().Update(vehiculo);
             return MapToDto(updated.Models.FirstOrDefault() ?? vehiculo);
@@ -104,6 +106,7 @@ namespace FreeFlow.Infrastructure.Services
             Modelo = m.Modelo,
             Anio = m.Anio,
             Categoria = m.Categoria,
+            RfidTag = m.RfidTag,
             Activo = m.Activo,
             CreadoEn = m.CreadoEn
         };
