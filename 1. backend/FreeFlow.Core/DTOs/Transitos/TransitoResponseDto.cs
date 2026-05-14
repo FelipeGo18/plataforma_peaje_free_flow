@@ -12,5 +12,6 @@ namespace FreeFlow.Core.DTOs.Transitos
         public string Estado { get; set; } = string.Empty;
         public DateTime Timestamp { get; set; }
         public string? ImagenUrl { get; set; }
+        public string OrigenDeteccion { get; set; } = "camara";
     }
 }

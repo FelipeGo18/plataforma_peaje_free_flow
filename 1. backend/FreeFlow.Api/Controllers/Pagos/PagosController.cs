@@ -23,10 +23,10 @@ namespace FreeFlow.Api.Controllers.Pagos
             User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         private string GetUserEmail() =>
-            User.FindFirstValue(ClaimTypes.Email) ?? "user@example.com";
+            User.FindFirstValue("email") ?? User.FindFirstValue(ClaimTypes.Email) ?? "user@example.com";
 
         private string GetUserName() =>
-            User.FindFirstValue(ClaimTypes.Name) ?? "Usuario FreeFlow";
+            User.FindFirstValue("name") ?? User.FindFirstValue(ClaimTypes.Name) ?? "Usuario FreeFlow";
 
         [HttpPost("create-setup-intent")]
         public async Task<IActionResult> CreateSetupIntent()

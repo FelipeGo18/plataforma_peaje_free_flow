@@ -62,6 +62,10 @@ namespace FreeFlow.Api.Controllers.Vehiculos
             {
                 return NotFound(new { message = ex.Message });
             }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
         }
 
         [HttpDelete("{id}")]

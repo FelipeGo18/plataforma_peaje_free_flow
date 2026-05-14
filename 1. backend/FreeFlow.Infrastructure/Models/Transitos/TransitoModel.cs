@@ -35,5 +35,8 @@ namespace FreeFlow.Infrastructure.Models.Transitos
 
         [Column("timestamp")]
         public DateTime Timestamp { get; set; }
+
+        [Column("origen_deteccion")]
+        public string OrigenDeteccion { get; set; } = "camara";
     }
 }

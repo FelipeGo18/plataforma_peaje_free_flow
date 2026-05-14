@@ -1,30 +1,21 @@
-using FreeFlow.Core.DTOs.Transitos;
-using FreeFlow.Core.Interfaces;
-using Microsoft.AspNetCore.SignalR;
-using FreeFlow.Api.Hubs;
 using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using MQTTnet;
+using MQTTnet.Client;
 
 namespace FreeFlow.Api.Services
 {
     public class RfidListenerService : BackgroundService
     {
         private readonly ILogger<RfidListenerService> _logger;
-        private readonly IServiceScopeFactory _scopeFactory;
-        private readonly IHubContext<TransitosHub> _hub;
         private readonly IConfiguration _config;
-
         private readonly Dictionary<string, DateTime> _ultimoCobro = new();
 
-        public RfidListenerService(
-            ILogger<RfidListenerService> logger,
-            IServiceScopeFactory scopeFactory,
-            IHubContext<TransitosHub> hub,
-            IConfiguration config)
+        public RfidListenerService(ILogger<RfidListenerService> logger, IConfiguration config)
         {
-            _logger   = logger;
-            _scopeFactory = scopeFactory;
-            _hub      = hub;
-            _config   = config;
+            _logger = logger;
+            _config = config;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -70,8 +61,8 @@ namespace FreeFlow.Api.Services
                         }
                         _ultimoCobro[epc] = ahora;
 
-                        _logger.LogInformation("[RFID] EPC detectado: {Epc}", epc);
-                        await ProcesarTagAsync(epc, porticoId, ahora);
+                        _logger.LogInformation("[RFID] EPC detectado: {Epc} → publicando a MQTT", epc);
+                        await PublicarMqttAsync(epc, porticoId);
                     }
                 }
                 catch (OperationCanceledException)
@@ -88,29 +79,36 @@ namespace FreeFlow.Api.Services
             _logger.LogInformation("[RFID] Listener detenido.");
         }
 
-        private async Task ProcesarTagAsync(string epc, string porticoId, DateTime timestamp)
+        private async Task PublicarMqttAsync(string epc, string porticoId)
         {
             try
             {
-                using var scope = _scopeFactory.CreateScope();
-                var service = scope.ServiceProvider.GetRequiredService<ITransitosService>();
+                var host     = _config["Mqtt:Host"]     ?? "localhost";
+                var port     = int.Parse(_config["Mqtt:Port"] ?? "1883");
 
-                var dto = new TransitoRfidRequestDto
-                {
-                    RfidTag   = epc,
-                    PorticoId = porticoId,
-                    Timestamp = timestamp
-                };
+                var factory = new MqttFactory();
+                using var mqttClient = factory.CreateMqttClient();
+                var options = new MqttClientOptionsBuilder()
+                    .WithClientId($"rfid-publisher-{Guid.NewGuid()}")
+                    .WithTcpServer(host, port)
+                    .Build();
 
-                var result = await service.ProcesarRfidAsync(dto);
-                await _hub.Clients.Group("operadores").SendAsync("NuevoTransito", result);
+                await mqttClient.ConnectAsync(options);
 
-                _logger.LogInformation("[RFID] Procesado: Placa={Placa} Estado={Estado} Monto={Monto}",
-                    result.Placa, result.Estado, result.Monto);
+                var payload = JsonSerializer.Serialize(new { epc, porticoId });
+                var message = new MqttApplicationMessageBuilder()
+                    .WithTopic("freeflow/rfid")
+                    .WithPayload(Encoding.UTF8.GetBytes(payload))
+                    .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
+                    .Build();
+
+                await mqttClient.PublishAsync(message);
+                await mqttClient.DisconnectAsync();
+                _logger.LogDebug("[RFID] Publicado a MQTT: {Payload}", payload);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "[RFID] Error procesando EPC {Epc}", epc);
+                _logger.LogError(ex, "[RFID] Error publicando a MQTT para EPC {Epc}", epc);
             }
         }
 

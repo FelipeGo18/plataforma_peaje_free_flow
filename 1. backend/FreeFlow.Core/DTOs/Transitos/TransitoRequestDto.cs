@@ -7,6 +7,7 @@ namespace FreeFlow.Core.DTOs.Transitos
         public DateTime Timestamp { get; set; }
         public PlacaDto Placa { get; set; } = new();
         public string? CategoriaVehicular { get; set; }
+        public string OrigenDeteccion { get; set; } = "camara";
     }
 
     public class PlacaDto
