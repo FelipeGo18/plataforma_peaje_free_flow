@@ -39,6 +39,12 @@ MQTT_HOST   = "172.16.112.156"   # IP de la PC donde corre el backend
 MQTT_PORT   = 1883
 MQTT_TOPIC  = "freeflow/camara"
 
+# ── Stream de video anotado → MediaMTX en la PC ──────────────────────────────
+STREAM_WIDTH  = 1280
+STREAM_HEIGHT = 720
+STREAM_FPS    = 25
+MEDIAMTX_RTSP = f"rtsp://{MQTT_HOST}:8554/camara1"
+
 # Cooldown mínimo antes de reportar la MISMA placa otra vez (segundos)
 COOLDOWN_SEG = 5
 
@@ -49,9 +55,11 @@ QUEUE_MAXSIZE = 2
 
 # ── Colas de comunicación entre hilos ────────────────────────────────────────
 # raw_queue:     frames crudos del stream → hilo de inferencia
-# display_queue: frames anotados → hilo de display
+# display_queue: frames anotados → hilo de display local (cv2.imshow)
+# stream_queue:  frames anotados → hilo de stream (FFmpeg → MediaMTX)
 raw_queue     = queue.Queue(maxsize=QUEUE_MAXSIZE)
 display_queue = queue.Queue(maxsize=QUEUE_MAXSIZE)
+stream_queue  = queue.Queue(maxsize=4)
 
 # Flag global para detener todos los hilos limpiamente
 stop_event = threading.Event()
@@ -142,6 +150,77 @@ def detectar_tipo_vehiculo(resultado, placa_box):
 # Lee frames del RTSP tan rápido como puede y los pone en raw_queue.
 # Si la cola está llena, descarta el frame más viejo (siempre frames frescos).
 # ═══════════════════════════════════════════════════════════════
+def hilo_stream():
+    """Corre a FPS fijo. Si no hay frame nuevo repite el último → sin gaps en HLS."""
+    import subprocess
+
+    cmd = [
+        "ffmpeg", "-y",
+        "-f", "rawvideo", "-vcodec", "rawvideo",
+        "-pix_fmt", "bgr24",
+        "-s", f"{STREAM_WIDTH}x{STREAM_HEIGHT}",
+        "-r", str(STREAM_FPS),
+        "-i", "pipe:0",
+        "-c:v", "libx264",
+        "-preset", "ultrafast",
+        "-tune", "zerolatency",
+        "-pix_fmt", "yuv420p",
+        "-g", str(STREAM_FPS),
+        "-bf", "0",
+        "-f", "rtsp",
+        "-rtsp_transport", "tcp",
+        MEDIAMTX_RTSP,
+    ]
+
+    proc = None
+
+    def _start():
+        nonlocal proc
+        print(f"[STREAM] Conectando a MediaMTX: {MEDIAMTX_RTSP}")
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+
+    _start()
+
+    last_frame   = None
+    frame_interval = 1.0 / STREAM_FPS
+
+    while not stop_event.is_set():
+        t0 = time.monotonic()
+
+        # Drena la cola: nos quedamos solo con el frame más reciente
+        try:
+            while True:
+                last_frame = stream_queue.get_nowait()
+        except queue.Empty:
+            pass  # last_frame sigue siendo el anterior
+
+        if last_frame is not None:
+            buf = cv2.resize(last_frame, (STREAM_WIDTH, STREAM_HEIGHT))
+            try:
+                proc.stdin.write(buf.tobytes())
+            except (BrokenPipeError, OSError):
+                print("[STREAM] Pipe rota — reconectando en 5s...")
+                try:
+                    proc.stdin.close()
+                    proc.wait(timeout=2)
+                except Exception:
+                    pass
+                time.sleep(5)
+                _start()
+
+        # Espera el resto del intervalo para mantener FPS estable
+        wait = frame_interval - (time.monotonic() - t0)
+        if wait > 0:
+            time.sleep(wait)
+
+    try:
+        proc.stdin.close()
+        proc.wait(timeout=3)
+    except Exception:
+        pass
+    print("[STREAM] Hilo detenido.")
+
+
 def hilo_captura():
     while not stop_event.is_set():
         cap = cv2.VideoCapture(VIDEO_PATH, cv2.CAP_FFMPEG)
@@ -188,12 +267,19 @@ def hilo_captura():
 # ═══════════════════════════════════════════════════════════════
 def hilo_inferencia(model, ocr):
     ultimo_reporte: dict[str, float] = {}
+    INFER_INTERVAL = 0.15   # corre YOLO máximo cada 150ms (~6-7fps)
+    last_infer = 0.0
 
     while not stop_event.is_set():
         try:
             frame = raw_queue.get(timeout=1.0)
         except queue.Empty:
             continue
+
+        now = time.time()
+        if now - last_infer < INFER_INTERVAL:
+            continue  # descarta frame, espera al siguiente
+        last_infer = now
 
         # ── Inferencia YOLO ──────────────────────────────────────────
         resultados = model.predict(frame, verbose=False)
@@ -241,16 +327,17 @@ def hilo_inferencia(model, ocr):
             ultimo_reporte[texto] = ahora
             enviar_deteccion(texto, confianza_pct, tipo)
 
-        # ── Manda el frame anotado al hilo de display ─────────────────
-        if display_queue.full():
+        # ── Manda el frame anotado a display y stream (colas separadas) ──
+        for q in (display_queue, stream_queue):
+            if q.full():
+                try:
+                    q.get_nowait()
+                except queue.Empty:
+                    pass
             try:
-                display_queue.get_nowait()
-            except queue.Empty:
+                q.put_nowait(display)
+            except queue.Full:
                 pass
-        try:
-            display_queue.put_nowait(display)
-        except queue.Full:
-            pass
 
     print("[INFERENCIA] Hilo detenido.")
 
@@ -289,11 +376,13 @@ def main():
     print(f"[INFO] MQTT broker: {MQTT_HOST}:{MQTT_PORT}")
 
     # Arranca los hilos de fondo
-    t_captura    = threading.Thread(target=hilo_captura,                   daemon=True, name="Captura")
+    t_captura    = threading.Thread(target=hilo_captura,                      daemon=True, name="Captura")
     t_inferencia = threading.Thread(target=hilo_inferencia, args=(model, ocr), daemon=True, name="Inferencia")
+    t_stream     = threading.Thread(target=hilo_stream,                        daemon=True, name="Stream")
 
     t_captura.start()
     t_inferencia.start()
+    t_stream.start()
 
     print("[INFO] Hilos iniciados. Presiona 'q' en la ventana para salir.")
 
@@ -304,6 +393,7 @@ def main():
     stop_event.set()
     t_captura.join(timeout=5)
     t_inferencia.join(timeout=5)
+    t_stream.join(timeout=5)
     _mqtt_client.loop_stop()
     print("[INFO] Programa finalizado.")
 

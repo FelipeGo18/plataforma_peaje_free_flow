@@ -16,6 +16,7 @@ builder.Services.AddControllers()
 builder.Services.AddSignalR();
 builder.Services.AddOpenApi();
 builder.Services.AddHttpClient("MediaMTX");
+builder.Services.AddHttpClient("Jetson");
 builder.Services.AddMemoryCache();
 
 var supabaseUrl = builder.Configuration["Supabase:Url"];
