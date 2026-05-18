@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { 
-  Search, 
-  UserPlus, 
-  Shield, 
-  User, 
-  Trash2, 
+import {
+  Search,
+  UserPlus,
+  Shield,
+  User,
+  Trash2,
   Edit2,
   Loader2,
   Mail,
@@ -15,11 +15,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle, 
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
   DialogFooter
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -102,7 +102,7 @@ export function UsuariosStaff() {
 
   const handleAddUser = async () => {
     if (!currentUser.nombre || !currentUser.email || !currentUser.rolId || !newUserPassword) return;
-    
+
     setIsSubmitting(true);
     try {
       await staffService.createUser({
@@ -129,13 +129,13 @@ export function UsuariosStaff() {
     const payload: any = {};
     if (currentUser.nombre) payload.nombre = currentUser.nombre;
     if (currentUser.apellido !== undefined) payload.apellido = currentUser.apellido;
-    
+
     // Solo enviar rolId si es un UUID válido
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (currentUser.rolId && uuidRegex.test(currentUser.rolId)) {
       payload.rolId = currentUser.rolId;
     }
-    
+
     if (currentUser.estado) payload.estado = currentUser.estado;
 
     setIsSubmitting(true);
@@ -154,7 +154,7 @@ export function UsuariosStaff() {
 
   const handleDeleteUser = async (id: string) => {
     if (!confirm('¿Estás seguro de que deseas eliminar este usuario?')) return;
-    
+
     try {
       await staffService.deleteUser(id);
       fetchUsers();
@@ -163,7 +163,7 @@ export function UsuariosStaff() {
     }
   };
 
-  const filteredUsers = users.filter(user => 
+  const filteredUsers = users.filter(user =>
     user.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -218,15 +218,15 @@ export function UsuariosStaff() {
         <div className="p-4 flex items-center gap-4 border-b border-border/50">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Buscar por nombre o email..." 
+            <Input
+              placeholder="Buscar por nombre o email..."
               className="pl-9 bg-background/50"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <Button 
-            variant={isFilterOpen ? "default" : "outline"} 
+          <Button
+            variant={isFilterOpen ? "default" : "outline"}
             size="icon"
             onClick={() => setIsFilterOpen(!isFilterOpen)}
           >
@@ -236,7 +236,7 @@ export function UsuariosStaff() {
 
         <AnimatePresence>
           {isFilterOpen && (
-            <motion.div 
+            <motion.div
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
@@ -245,19 +245,19 @@ export function UsuariosStaff() {
               <div className="p-4 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
                 <div className="space-y-1.5">
                   <Label className="text-[10px] uppercase font-bold text-muted-foreground">Nombre</Label>
-                  <Input 
-                    placeholder="Filtrar por nombre..." 
+                  <Input
+                    placeholder="Filtrar por nombre..."
                     className="h-8 text-xs bg-background"
                     value={filterValues.nombre}
-                    onChange={(e) => setFilterValues({...filterValues, nombre: e.target.value})}
+                    onChange={(e) => setFilterValues({ ...filterValues, nombre: e.target.value })}
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-[10px] uppercase font-bold text-muted-foreground">Estado</Label>
-                  <select 
+                  <select
                     className="flex h-8 w-full rounded-md border border-input bg-background px-3 py-1 text-xs ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                     value={filterValues.estado}
-                    onChange={(e) => setFilterValues({...filterValues, estado: e.target.value})}
+                    onChange={(e) => setFilterValues({ ...filterValues, estado: e.target.value })}
                   >
                     <option value="">Todos</option>
                     <option value="activo">Activo</option>
@@ -266,10 +266,10 @@ export function UsuariosStaff() {
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-[10px] uppercase font-bold text-muted-foreground">Rol</Label>
-                  <select 
+                  <select
                     className="flex h-8 w-full rounded-md border border-input bg-background px-3 py-1 text-xs ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                     value={filterValues.rolId}
-                    onChange={(e) => setFilterValues({...filterValues, rolId: e.target.value})}
+                    onChange={(e) => setFilterValues({ ...filterValues, rolId: e.target.value })}
                   >
                     <option value="">Cualquiera</option>
                     {validRoles.map((role) => (
@@ -279,20 +279,20 @@ export function UsuariosStaff() {
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-[10px] uppercase font-bold text-muted-foreground">Desde</Label>
-                  <Input 
-                    type="date" 
+                  <Input
+                    type="date"
                     className="h-8 text-xs bg-background"
                     value={filterValues.fechaDesde}
-                    onChange={(e) => setFilterValues({...filterValues, fechaDesde: e.target.value})}
+                    onChange={(e) => setFilterValues({ ...filterValues, fechaDesde: e.target.value })}
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-[10px] uppercase font-bold text-muted-foreground">Hasta</Label>
-                  <Input 
-                    type="date" 
+                  <Input
+                    type="date"
                     className="h-8 text-xs bg-background"
                     value={filterValues.fechaHasta}
-                    onChange={(e) => setFilterValues({...filterValues, fechaHasta: e.target.value})}
+                    onChange={(e) => setFilterValues({ ...filterValues, fechaHasta: e.target.value })}
                   />
                 </div>
                 <div className="flex items-end gap-2">
@@ -337,7 +337,7 @@ export function UsuariosStaff() {
                   </tr>
                 ) : (
                   filteredUsers.map((user) => (
-                    <motion.tr 
+                    <motion.tr
                       key={user.id}
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
@@ -370,11 +370,10 @@ export function UsuariosStaff() {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2.5">
-                          <div className={`size-1.5 rounded-full ${
-                            user.estado === 'activo' 
-                              ? 'bg-primary shadow-[0_0_6px_rgba(234,68,0,0.4)]' 
+                          <div className={`size-1.5 rounded-full ${user.estado === 'activo'
+                              ? 'bg-primary shadow-[0_0_6px_rgba(234,68,0,0.4)]'
                               : 'bg-muted-foreground/30'
-                          }`} />
+                            }`} />
                           <span className="text-xs font-medium uppercase tracking-wider">
                             {user.estado}
                           </span>
@@ -385,17 +384,17 @@ export function UsuariosStaff() {
                       </td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             className="h-8 w-8"
                             onClick={() => { setCurrentUser(user); setIsEditDialogOpen(true); }}
                           >
                             <Edit2 className="h-4 w-4" />
                           </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
                             onClick={() => handleDeleteUser(user.id)}
                           >
@@ -424,40 +423,40 @@ export function UsuariosStaff() {
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
               <Label htmlFor="name">Nombre Completo</Label>
-              <Input 
-                id="name" 
-                placeholder="Ej. Juan Pérez" 
+              <Input
+                id="name"
+                placeholder="Ej. Juan Pérez"
                 value={currentUser.nombre || ''}
-                onChange={(e) => setCurrentUser({...currentUser, nombre: e.target.value})}
+                onChange={(e) => setCurrentUser({ ...currentUser, nombre: e.target.value })}
               />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="email">Correo Electrónico</Label>
-              <Input 
-                id="email" 
-                type="email" 
-                placeholder="usuario@peaje.com" 
+              <Input
+                id="email"
+                type="email"
+                placeholder="usuario@peaje.com"
                 value={currentUser.email || ''}
-                onChange={(e) => setCurrentUser({...currentUser, email: e.target.value})}
+                onChange={(e) => setCurrentUser({ ...currentUser, email: e.target.value })}
               />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="password">Contraseña temporal</Label>
-              <Input 
-                id="password" 
-                type="password" 
-                placeholder="Mínimo 6 caracteres" 
+              <Input
+                id="password"
+                type="password"
+                placeholder="Mínimo 6 caracteres"
                 value={newUserPassword}
                 onChange={(e) => setNewUserPassword(e.target.value)}
               />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="role">Rol</Label>
-              <select 
+              <select
                 id="role"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                 value={currentUser.rolId || defaultRolId}
-                onChange={(e) => setCurrentUser({...currentUser, rolId: e.target.value})}
+                onChange={(e) => setCurrentUser({ ...currentUser, rolId: e.target.value })}
               >
                 {validRoles.map((role) => {
                   const roleName = role.nombre.toLowerCase() as StaffRoleName;
@@ -485,19 +484,19 @@ export function UsuariosStaff() {
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
               <Label htmlFor="edit-name">Nombre Completo</Label>
-              <Input 
-                id="edit-name" 
+              <Input
+                id="edit-name"
                 value={currentUser.nombre || ''}
-                onChange={(e) => setCurrentUser({...currentUser, nombre: e.target.value})}
+                onChange={(e) => setCurrentUser({ ...currentUser, nombre: e.target.value })}
               />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="edit-role">Rol</Label>
-              <select 
+              <select
                 id="edit-role"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                 value={currentUser.rolId || ''}
-                onChange={(e) => setCurrentUser({...currentUser, rolId: e.target.value})}
+                onChange={(e) => setCurrentUser({ ...currentUser, rolId: e.target.value })}
               >
                 {validRoles.map((role) => {
                   const roleName = role.nombre.toLowerCase() as StaffRoleName;
@@ -507,11 +506,11 @@ export function UsuariosStaff() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="edit-status">Estado</Label>
-              <select 
+              <select
                 id="edit-status"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                 value={currentUser.estado || 'activo'}
-                onChange={(e) => setCurrentUser({...currentUser, estado: e.target.value as any})}
+                onChange={(e) => setCurrentUser({ ...currentUser, estado: e.target.value as any })}
               >
                 <option value="activo">Activo</option>
                 <option value="bloqueado">Bloqueado</option>

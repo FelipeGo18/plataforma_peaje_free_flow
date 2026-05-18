@@ -60,14 +60,16 @@
   --color-surface-elevated: var(--surface-elevated);
 
   --animate-spotlight: spotlight 2s ease .75s 1 forwards;
+
   @keyframes spotlight {
     0% {
       opacity: 0;
       transform: translate(-72%, -62%) scale(0.5);
     }
+
     100% {
       opacity: 1;
-      transform: translate(-50%,-40%) scale(1);
+      transform: translate(-50%, -40%) scale(1);
     }
   }
 }
@@ -159,9 +161,11 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
+
   html {
     @apply font-sans antialiased;
   }
@@ -172,7 +176,8 @@
   overflow-y: scroll !important;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: #71717a transparent; /* Neutral-500 */
+  scrollbar-color: #71717a transparent;
+  /* Neutral-500 */
 }
 
 .sidebar-scrollbar::-webkit-scrollbar {
@@ -181,12 +186,14 @@
 }
 
 .sidebar-scrollbar::-webkit-scrollbar-thumb {
-  background: #71717a; /* Neutral-500 */
+  background: #71717a;
+  /* Neutral-500 */
   border-radius: 10px;
 }
 
 .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa; /* Neutral-400 */
+  background: #a1a1aa;
+  /* Neutral-400 */
 }
 
 /* ─── Custom Scrollbar ─── */

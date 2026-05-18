@@ -13,13 +13,13 @@ export default function OperadorPage() {
          <OperadorHero />
       </div>
 
-      <div className="w-full">
-        <div className="p-8"><h2 className="text-4xl font-bold mb-8">Monitoreo en Vivo</h2><MonitoreoVivo /></div>
-        <div className="p-8 bg-muted/20"><h2 className="text-4xl font-bold mb-8">Transacciones</h2><Transacciones /></div>
-        <div className="p-8"><h2 className="text-4xl font-bold mb-8">Infracciones</h2><Infracciones /></div>
-        <div className="p-8 bg-muted/20"><h2 className="text-4xl font-bold mb-8">Reportes</h2><Reportes /></div>
-        <div className="p-8"><h2 className="text-4xl font-bold mb-8">Tarifas</h2><Tarifas /></div>
-        <div className="p-8 bg-muted/20"><h2 className="text-4xl font-bold mb-8">Hardware</h2><Hardware /></div>
+      <div className="w-full divide-y divide-border">
+        <div className="p-8"><MonitoreoVivo /></div>
+        <div className="p-8"><Transacciones /></div>
+        <div className="p-8"><Infracciones /></div>
+        <div className="p-8"><Reportes /></div>
+        <div className="p-8"><Tarifas /></div>
+        <div className="p-8"><Hardware /></div>
       </div>
     </div>
   );

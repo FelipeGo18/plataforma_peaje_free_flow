@@ -12,21 +12,12 @@ export function MonitoreoVivo() {
   const [expanded, setExpanded] = useState<string | null>(null)
 
   return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Monitoreo en Vivo</h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Visualización de flujos de video y registro de eventos en tiempo real.
-          </p>
-        </div>
-        <div className="flex items-center gap-2.5 px-3 py-1.5 rounded border border-border bg-card shadow-sm">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-foreground/80 uppercase tracking-tight">
-            <div className="size-2 rounded-full bg-primary" />
-            {CAMERAS.length} {CAMERAS.length === 1 ? 'Flujo Activo' : 'Flujos Activos'}
-          </div>
-        </div>
+        <h2 className="text-2xl font-bold tracking-tight text-foreground">Monitoreo en Vivo</h2>
+        <p className="text-sm text-muted-foreground">
+          {CAMERAS.length} {CAMERAS.length === 1 ? 'flujo activo' : 'flujos activos'}
+        </p>
       </div>
 
       {/* Grid de cámaras — cada una con su log */}

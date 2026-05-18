@@ -56,11 +56,7 @@ export function Transacciones() {
           ================================== */}
       <div className="w-full lg:w-72 flex flex-col gap-6 shrink-0">
         
-        {/* Título */}
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Transacciones</h1>
-          <p className="text-sm text-muted-foreground mt-1">Registro de tránsitos</p>
-        </div>
+        <h2 className="text-2xl font-bold tracking-tight text-foreground">Transacciones</h2>
 
         {/* Filtros */}
         <div className="flex flex-col gap-3">
@@ -91,26 +87,17 @@ export function Transacciones() {
         {/* Métricas (Verticales) */}
         {transitos.length > 0 && (
           <div className="flex flex-col gap-4">
-            <div className="flex justify-between items-end">
-              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Recaudado</p>
-              <div className="text-right">
-                <p className="text-2xl font-semibold text-foreground leading-none tabular-nums">{fmt(totalMonto)}</p>
-                <p className="text-[11px] text-muted-foreground mt-1.5">{cobrados.length} cobrados en esta pág.</p>
-              </div>
+            <div className="flex justify-between items-baseline">
+              <p className="text-sm text-muted-foreground">Recaudado</p>
+              <p className="text-lg font-semibold text-foreground tabular-nums">{fmt(totalMonto)}</p>
             </div>
-            <div className="flex justify-between items-end">
-              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Pendientes</p>
-              <div className="text-right">
-                <p className="text-2xl font-semibold text-foreground leading-none tabular-nums">{pendientes}</p>
-                <p className="text-[11px] text-muted-foreground mt-1.5">Sin procesar</p>
-              </div>
+            <div className="flex justify-between items-baseline">
+              <p className="text-sm text-muted-foreground">Pendientes</p>
+              <p className="text-lg font-semibold text-foreground tabular-nums">{pendientes}</p>
             </div>
-            <div className="flex justify-between items-end">
-              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Infracciones</p>
-              <div className="text-right">
-                <p className="text-2xl font-semibold text-foreground leading-none tabular-nums">{infracciones}</p>
-                <p className="text-[11px] text-muted-foreground mt-1.5">Requieren acción</p>
-              </div>
+            <div className="flex justify-between items-baseline">
+              <p className="text-sm text-muted-foreground">Infracciones</p>
+              <p className="text-lg font-semibold text-foreground tabular-nums">{infracciones}</p>
             </div>
           </div>
         )}
@@ -126,14 +113,9 @@ export function Transacciones() {
           ================================== */}
       <div className="flex-1 w-full flex flex-col min-h-[500px]">
         
-        {/* Cabecera */}
-        <div className="flex justify-between items-end mb-4 px-1">
-          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-            Registros (Página {page})
-          </p>
-          <span className="text-[11px] text-muted-foreground border border-border px-2.5 py-1 rounded-md font-medium">
-            {transitos.length} resultados
-          </span>
+        <div className="flex justify-between items-baseline mb-4 px-1">
+          <p className="text-sm text-muted-foreground">Página {page}</p>
+          <p className="text-sm text-muted-foreground">{transitos.length} resultados</p>
         </div>
 
         {/* Contenido Tabla (Lista de Cards) */}
@@ -148,8 +130,8 @@ export function Transacciones() {
         ) : (
           <div className="flex-1 flex flex-col min-h-0">
             {/* Header de la lista */}
-            <div className="grid grid-cols-[140px_1fr_80px_100px_120px] gap-4 px-5 py-2 mb-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest border-b border-border/50">
-              <span>Fecha / Hora</span>
+            <div className="grid grid-cols-[140px_1fr_80px_100px_120px] gap-4 px-5 py-2 mb-2 text-xs text-muted-foreground border-b border-border/50">
+              <span>Fecha</span>
               <span>Placa</span>
               <span>Cat.</span>
               <span className="text-right">Monto</span>
@@ -172,14 +154,14 @@ export function Transacciones() {
                   
                   {/* Placa */}
                   <div>
-                    <span className="text-xs font-bold text-foreground tracking-widest bg-muted/30 px-1.5 py-0.5 rounded border border-border/50">
+                    <span className="text-xs font-semibold text-foreground tracking-widest">
                       {t.placa}
                     </span>
                   </div>
                   
                   {/* Categoría */}
                   <div>
-                    <span className="text-[10px] font-medium text-muted-foreground border border-border/60 rounded px-1.5 py-0.5">
+                    <span className="text-xs text-muted-foreground">
                       {t.categoria}
                     </span>
                   </div>
@@ -192,12 +174,10 @@ export function Transacciones() {
                   </div>
                   
                   {/* Estado */}
-                  <div className="text-right flex justify-end">
-                    <div className="flex items-center border border-border/40 bg-muted/20 px-2 py-0.5 rounded">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground group-hover:text-foreground transition-colors">
-                        {ESTADO_LABEL[t.estado] ?? t.estado}
-                      </span>
-                    </div>
+                  <div className="text-right">
+                    <span className="text-xs text-muted-foreground">
+                      {ESTADO_LABEL[t.estado] ?? t.estado}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -211,16 +191,16 @@ export function Transacciones() {
             <button
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 disabled:opacity-30 transition-colors uppercase tracking-wider font-semibold border border-transparent hover:border-border/50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
             >
-              <ChevronLeft className="size-3.5" /> Anterior
+              <ChevronLeft className="size-4" /> Anterior
             </button>
             <button
               onClick={() => setPage(p => p + 1)}
               disabled={transitos.length < PAGE_SIZE}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 disabled:opacity-30 transition-colors uppercase tracking-wider font-semibold border border-transparent hover:border-border/50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
             >
-              Siguiente <ChevronRight className="size-3.5" />
+              Siguiente <ChevronRight className="size-4" />
             </button>
           </div>
         )}

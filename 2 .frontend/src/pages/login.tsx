@@ -325,7 +325,7 @@ export function LoginPage() {
 
                 {/* TRAZOS BLANCOS: faros delanteros (viajan de izq a der, simulan la dirección de entrada al peaje) */}
                 {[
-                  { top: '28%', width: 260, height: 2, delay: '0s',   dur: '3.8s', opacity: 0.55, blur: 4 },
+                  { top: '28%', width: 260, height: 2, delay: '0s', dur: '3.8s', opacity: 0.55, blur: 4 },
                   { top: '31%', width: 180, height: 1, delay: '1.4s', dur: '4.2s', opacity: 0.30, blur: 2 },
                   { top: '44%', width: 300, height: 2, delay: '0.7s', dur: '3.4s', opacity: 0.60, blur: 5 },
                   { top: '47%', width: 140, height: 1, delay: '2.2s', dur: '4.6s', opacity: 0.25, blur: 2 },

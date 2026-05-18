@@ -21,26 +21,26 @@ interface Tarifa {
 }
 
 const CATEGORIAS_DESC: Record<string, { nombre: string; descripcion: string; tipo: 'estandar' | 'especial' | 'exenta' }> = {
-  MOTO:            { nombre: 'Motocicletas',       descripcion: 'Exentas por Ley 769/2002',                           tipo: 'exenta'   },
-  I:               { nombre: 'Categoría I',         descripcion: 'Automóviles con eje trasero llanta sencilla',        tipo: 'estandar' },
-  II:              { nombre: 'Categoría II',         descripcion: 'Buses, busetas y camiones 2 ejes (doble llanta)',    tipo: 'estandar' },
-  III:             { nombre: 'Categoría III',        descripcion: 'Camiones de 3 y 4 ejes',                            tipo: 'estandar' },
-  IV:              { nombre: 'Categoría IV',         descripcion: 'Camiones de 5 ejes',                                tipo: 'estandar' },
-  V:               { nombre: 'Categoría V',          descripcion: 'Camiones de 6 o más ejes',                          tipo: 'estandar' },
-  IE_GRUA:         { nombre: 'Eje Grúa',             descripcion: 'Eje adicional tipo grúa o remolque auxiliar',       tipo: 'especial' },
-  IE_REMOLQUE:     { nombre: 'Remolques',            descripcion: 'Remolques adicionales acoplados',                   tipo: 'especial' },
-  IE_CARGA_PESADA: { nombre: 'Carga Pesada',         descripcion: 'Vehículos de carga pesada especial',                tipo: 'especial' },
-  IE_EXTRA_DIM:    { nombre: 'Extra Dimensionado',   descripcion: 'Maquinaria pesada y cargas sobredimensionadas',     tipo: 'especial' },
-  IE_RUTA_ESP:     { nombre: 'Rutas Específicas',    descripcion: 'Tarifas diferenciales por ruta autorizada',         tipo: 'especial' },
-  IE_ESCOLAR:      { nombre: 'Transporte Escolar',   descripcion: 'Buses escolares registrados',                      tipo: 'especial' },
-  IE_OFICIAL:      { nombre: 'Vehículos Oficiales',  descripcion: 'Policía, Ejército, Bomberos (exentos)',             tipo: 'exenta'   },
-  IE_DIPLOMATICO:  { nombre: 'Diplomáticos',         descripcion: 'Placas diplomáticas y consulares (exentos)',        tipo: 'exenta'   },
+  MOTO: { nombre: 'Motocicletas', descripcion: 'Exentas por Ley 769/2002', tipo: 'exenta' },
+  I: { nombre: 'Categoría I', descripcion: 'Automóviles con eje trasero llanta sencilla', tipo: 'estandar' },
+  II: { nombre: 'Categoría II', descripcion: 'Buses, busetas y camiones 2 ejes (doble llanta)', tipo: 'estandar' },
+  III: { nombre: 'Categoría III', descripcion: 'Camiones de 3 y 4 ejes', tipo: 'estandar' },
+  IV: { nombre: 'Categoría IV', descripcion: 'Camiones de 5 ejes', tipo: 'estandar' },
+  V: { nombre: 'Categoría V', descripcion: 'Camiones de 6 o más ejes', tipo: 'estandar' },
+  IE_GRUA: { nombre: 'Eje Grúa', descripcion: 'Eje adicional tipo grúa o remolque auxiliar', tipo: 'especial' },
+  IE_REMOLQUE: { nombre: 'Remolques', descripcion: 'Remolques adicionales acoplados', tipo: 'especial' },
+  IE_CARGA_PESADA: { nombre: 'Carga Pesada', descripcion: 'Vehículos de carga pesada especial', tipo: 'especial' },
+  IE_EXTRA_DIM: { nombre: 'Extra Dimensionado', descripcion: 'Maquinaria pesada y cargas sobredimensionadas', tipo: 'especial' },
+  IE_RUTA_ESP: { nombre: 'Rutas Específicas', descripcion: 'Tarifas diferenciales por ruta autorizada', tipo: 'especial' },
+  IE_ESCOLAR: { nombre: 'Transporte Escolar', descripcion: 'Buses escolares registrados', tipo: 'especial' },
+  IE_OFICIAL: { nombre: 'Vehículos Oficiales', descripcion: 'Policía, Ejército, Bomberos (exentos)', tipo: 'exenta' },
+  IE_DIPLOMATICO: { nombre: 'Diplomáticos', descripcion: 'Placas diplomáticas y consulares (exentos)', tipo: 'exenta' },
 };
 
 const TIPO_META = {
   estandar: { label: 'Estándar', color: 'text-foreground bg-muted border-border' },
-  especial:  { label: 'Especial', color: 'text-foreground bg-muted border-border' },
-  exenta:    { label: 'Exenta',   color: 'text-muted-foreground bg-muted/50 border-border' },
+  especial: { label: 'Especial', color: 'text-foreground bg-muted border-border' },
+  exenta: { label: 'Exenta', color: 'text-muted-foreground bg-muted/50 border-border' },
 } as const;
 
 export function TarifasV2() {
@@ -121,9 +121,9 @@ export function TarifasV2() {
     }
   };
 
-  const handleCancel = () => { 
-    setEditingId(null); 
-    setEditValue(''); 
+  const handleCancel = () => {
+    setEditingId(null);
+    setEditValue('');
     setShowConfirm(false);
   };
 
@@ -135,12 +135,12 @@ export function TarifasV2() {
     if (!info) return false;
     const q = searchTerm.toLowerCase();
     return info.nombre.toLowerCase().includes(q) ||
-           info.descripcion.toLowerCase().includes(q) ||
-           tarifa.categoria.toLowerCase().includes(q);
+      info.descripcion.toLowerCase().includes(q) ||
+      tarifa.categoria.toLowerCase().includes(q);
   });
 
   const estadisticas = {
-    total:   tarifas.length,
+    total: tarifas.length,
     activas: tarifas.filter(t => t.valor > 0).length,
     exentas: tarifas.filter(t => t.valor === 0).length,
   };
@@ -287,47 +287,47 @@ export function TarifasV2() {
                     <div className="flex items-center justify-end gap-2 min-w-[220px]">
                       {isEditing ? (
                         <div className="flex flex-col items-end gap-1 relative">
-                            <div className="relative flex items-center">
-                              <span className="absolute left-3 text-muted-foreground/60 text-sm font-medium">$</span>
-                              <input
-                                type="number"
-                                value={editValue}
-                                onChange={(e) => {
-                                  setEditValue(e.target.value);
-                                  setShowConfirm(false);
-                                }}
-                                className="w-32 pl-7 pr-3 py-1.5 text-right text-sm font-bold bg-background border border-primary focus:outline-none rounded focus:ring-2 focus:ring-primary/20 transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                                autoFocus
-                              />
-                            </div>
-                            
-                            {!showConfirm ? (
-                              <button
-                                onClick={handleSaveClick}
-                                className="mt-1 px-3 py-1 bg-primary text-primary-foreground rounded text-[10px] font-bold uppercase tracking-wider hover:opacity-90 transition-all shadow-sm"
-                              >
-                                Guardar
-                              </button>
-                            ) : (
-                              <div className="absolute top-0 right-0 z-50 flex items-center gap-2 animate-in fade-in zoom-in-95 bg-primary p-2 rounded shadow-xl ring-2 ring-background min-w-max">
-                                <span className="text-[10px] font-bold text-primary-foreground uppercase tracking-wider">¿Confirmar cambio?</span>
-                                <div className="flex items-center gap-1">
-                                  <button
-                                    onClick={() => handleConfirmSave(tarifa)}
-                                    disabled={saving}
-                                    className="px-2 py-1 bg-background text-[10px] font-black text-primary rounded hover:bg-muted transition-colors"
-                                  >
-                                    {saving ? '...' : 'SÍ, GUARDAR'}
-                                  </button>
-                                  <button
-                                    onClick={() => setShowConfirm(false)}
-                                    className="p-1 hover:bg-white/10 rounded transition-colors text-primary-foreground"
-                                  >
-                                    <X className="size-3" />
-                                  </button>
-                                </div>
+                          <div className="relative flex items-center">
+                            <span className="absolute left-3 text-muted-foreground/60 text-sm font-medium">$</span>
+                            <input
+                              type="number"
+                              value={editValue}
+                              onChange={(e) => {
+                                setEditValue(e.target.value);
+                                setShowConfirm(false);
+                              }}
+                              className="w-32 pl-7 pr-3 py-1.5 text-right text-sm font-bold bg-background border border-primary focus:outline-none rounded focus:ring-2 focus:ring-primary/20 transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              autoFocus
+                            />
+                          </div>
+
+                          {!showConfirm ? (
+                            <button
+                              onClick={handleSaveClick}
+                              className="mt-1 px-3 py-1 bg-primary text-primary-foreground rounded text-[10px] font-bold uppercase tracking-wider hover:opacity-90 transition-all shadow-sm"
+                            >
+                              Guardar
+                            </button>
+                          ) : (
+                            <div className="absolute top-0 right-0 z-50 flex items-center gap-2 animate-in fade-in zoom-in-95 bg-primary p-2 rounded shadow-xl ring-2 ring-background min-w-max">
+                              <span className="text-[10px] font-bold text-primary-foreground uppercase tracking-wider">¿Confirmar cambio?</span>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  onClick={() => handleConfirmSave(tarifa)}
+                                  disabled={saving}
+                                  className="px-2 py-1 bg-background text-[10px] font-black text-primary rounded hover:bg-muted transition-colors"
+                                >
+                                  {saving ? '...' : 'SÍ, GUARDAR'}
+                                </button>
+                                <button
+                                  onClick={() => setShowConfirm(false)}
+                                  className="p-1 hover:bg-white/10 rounded transition-colors text-primary-foreground"
+                                >
+                                  <X className="size-3" />
+                                </button>
                               </div>
-                            )}
+                            </div>
+                          )}
                         </div>
                       ) : (
                         <>
@@ -347,9 +347,8 @@ export function TarifasV2() {
                       )}
                     </div>
 
-                    {/* Badge tipo */}
                     <div className="flex justify-center">
-                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded border ${meta.color}`}>
+                      <span className={`text-[10px] font-medium uppercase tracking-wider ${meta.color}`}>
                         {meta.label}
                       </span>
                     </div>
