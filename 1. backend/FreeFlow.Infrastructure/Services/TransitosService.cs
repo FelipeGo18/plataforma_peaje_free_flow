@@ -3,6 +3,7 @@ using FreeFlow.Core.Interfaces;
 using FreeFlow.Infrastructure.Models.Transitos;
 using FreeFlow.Infrastructure.Models.Vehiculos;
 using FreeFlow.Infrastructure.Models.Infracciones;
+using Microsoft.Extensions.Caching.Memory;
 using Supabase;
 
 namespace FreeFlow.Infrastructure.Services
@@ -12,33 +13,65 @@ namespace FreeFlow.Infrastructure.Services
         private readonly Client _supabase;
         private readonly ITarifasService _tarifasService;
         private readonly IStripePagosService _stripePagosService;
+        private readonly Microsoft.Extensions.Caching.Memory.IMemoryCache _cache;
 
         private static readonly TimeSpan VENTANA_DEDUP = TimeSpan.FromSeconds(30);
+        private static readonly object _lock = new object();
 
-        public TransitosService(Client supabase, ITarifasService tarifasService, IStripePagosService stripePagosService)
+        public TransitosService(
+            Client supabase, 
+            ITarifasService tarifasService, 
+            IStripePagosService stripePagosService,
+            Microsoft.Extensions.Caching.Memory.IMemoryCache cache)
         {
             _supabase = supabase;
             _tarifasService = tarifasService;
             _stripePagosService = stripePagosService;
+            _cache = cache;
         }
 
         public async Task<TransitoResponseDto> ProcesarAsync(TransitoRequestDto dto)
         {
             var placa = dto.Placa.Texto.Trim().ToUpperInvariant();
 
+            // 0. Deduplicación concurrente en memoria (evita race conditions)
+            var cacheKey = $"transito_lock_{placa}_{dto.PorticoId}";
+            lock (_lock)
+            {
+                if (_cache.TryGetValue(cacheKey, out TransitoResponseDto? cachedDto))
+                {
+                    // Ya se procesó exitosamente en los últimos 30s
+                    if (cachedDto != null) return cachedDto;
+                    
+                    // Si es null, está actualmente en proceso por otro hilo. Bloquear duplicado!
+                    return new TransitoResponseDto { Placa = placa, Estado = "procesando_duplicado" };
+                }
+
+                // Usar un DTO marcador para indicar que está en proceso y no es null
+                var placeholder = new TransitoResponseDto { Placa = placa, Estado = "en_proceso" };
+                _cache.Set(cacheKey, placeholder, TimeSpan.FromSeconds(30));
+            }
+
             // 1. Deduplicación por transitoId
             var existente = await _supabase.From<TransitoModel>()
                 .Where(t => t.TransitoId == dto.TransitoId).Get();
             if (existente.Models.Any())
-                return MapToDto(existente.Models.First());
+            {
+                var cachedResponse = MapToDto(existente.Models.First());
+                _cache.Set(cacheKey, cachedResponse, VENTANA_DEDUP);
+                return cachedResponse;
+            }
 
             // 2. Deduplicación temporal: mismo pórtico + placa en los últimos 30s
             var desde = dto.Timestamp.Subtract(VENTANA_DEDUP);
             var reciente = await _supabase.From<TransitoModel>()
                 .Where(t => t.Placa == placa && t.PorticoId == dto.PorticoId)
+                .Order("timestamp", Supabase.Postgrest.Constants.Ordering.Descending)
+                .Limit(1)
                 .Get();
-            if (reciente.Models.Any(t => t.Timestamp >= desde))
-                return MapToDto(reciente.Models.OrderByDescending(t => t.Timestamp).First());
+            var ultimo = reciente.Models.FirstOrDefault();
+            if (ultimo != null && ultimo.Timestamp >= desde)
+                return MapToDto(ultimo);
 
             // 3. Buscar vehículo registrado → obtener userId y categoría
             var vehiculoResp = await _supabase.From<VehiculoModel>()
@@ -94,7 +127,8 @@ namespace FreeFlow.Infrastructure.Services
                 Monto = monto,
                 Estado = estado,
                 ImagenUrl = dto.Placa.ImagenUrl,
-                Timestamp = dto.Timestamp
+                Timestamp = dto.Timestamp,
+                OrigenDeteccion = dto.OrigenDeteccion
             };
 
             var response = await _supabase.From<TransitoModel>().Insert(transito);
@@ -106,12 +140,28 @@ namespace FreeFlow.Infrastructure.Services
                 await CrearInfraccionAsync(transitoInsertado.Id!, placa, dto.Placa.ImagenUrl);
             }
 
-            return MapToDto(transitoInsertado);
+            var finalDto = MapToDto(transitoInsertado);
+            _cache.Set(cacheKey, finalDto, VENTANA_DEDUP);
+
+            return finalDto;
         }
 
         public async Task<TransitoResponseDto> ProcesarRfidAsync(TransitoRfidRequestDto dto)
         {
             var rfidTag = dto.RfidTag.Trim().ToUpperInvariant();
+
+            // 0. Deduplicación concurrente para evitar infracciones múltiples del mismo tag
+            var cacheKey = $"rfid_infraccion_lock_{rfidTag}_{dto.PorticoId}";
+            lock (_lock)
+            {
+                if (_cache.TryGetValue(cacheKey, out TransitoResponseDto? cachedDto))
+                {
+                    if (cachedDto != null) return cachedDto;
+                    return new TransitoResponseDto { Placa = "RFID-" + rfidTag[^8..], Estado = "procesando_duplicado" };
+                }
+                var placeholder = new TransitoResponseDto { Placa = "RFID-" + rfidTag[^8..], Estado = "en_proceso" };
+                _cache.Set(cacheKey, placeholder, TimeSpan.FromSeconds(30));
+            }
 
             var vehiculoResp = await _supabase.From<VehiculoModel>()
                 .Where(v => v.RfidTag == rfidTag && v.Activo == true).Get();
@@ -129,12 +179,16 @@ namespace FreeFlow.Infrastructure.Services
                     Categoria = dto.CategoriaVehicular ?? "I",
                     Monto = 0,
                     Estado = "infraccion",
-                    Timestamp = dto.Timestamp == default ? DateTime.UtcNow : dto.Timestamp
+                    Timestamp = dto.Timestamp == default ? DateTime.UtcNow : dto.Timestamp,
+                    OrigenDeteccion = "rfid"
                 };
                 var response = await _supabase.From<TransitoModel>().Insert(transito);
                 var inserted = response.Models.FirstOrDefault() ?? transito;
                 await CrearInfraccionAsync(inserted.Id!, "RFID-" + rfidTag[^8..], null);
-                return MapToDto(inserted);
+                
+                var finalDto = MapToDto(inserted);
+                _cache.Set(cacheKey, finalDto, VENTANA_DEDUP);
+                return finalDto;
             }
 
             var placa = vehiculo.Placa;
@@ -144,7 +198,8 @@ namespace FreeFlow.Infrastructure.Services
                 PorticoId = dto.PorticoId,
                 Timestamp = dto.Timestamp == default ? DateTime.UtcNow : dto.Timestamp,
                 Placa = new PlacaDto { Texto = placa, Confianza = 1.0 },
-                CategoriaVehicular = dto.CategoriaVehicular ?? vehiculo.Categoria
+                CategoriaVehicular = dto.CategoriaVehicular ?? vehiculo.Categoria,
+                OrigenDeteccion = "rfid"
             };
 
             return await ProcesarAsync(transitoRequest);
@@ -227,7 +282,8 @@ namespace FreeFlow.Infrastructure.Services
             Monto = t.Monto,
             Estado = t.Estado,
             Timestamp = t.Timestamp,
-            ImagenUrl = t.ImagenUrl
+            ImagenUrl = t.ImagenUrl,
+            OrigenDeteccion = t.OrigenDeteccion
         };
     }
 }

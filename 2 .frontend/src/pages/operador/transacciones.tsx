@@ -8,6 +8,7 @@ function authHeaders() { return { Authorization: `Bearer ${localStorage.getItem(
 interface Transito {
   id: string; porticoId: string; placa: string;
   categoria: string; monto: number; estado: string; timestamp: string;
+  origenDeteccion: string;
 }
 
 const ESTADO_LABEL: Record<string, string> = {

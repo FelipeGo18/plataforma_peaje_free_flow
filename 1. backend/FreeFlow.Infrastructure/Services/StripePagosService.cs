@@ -8,10 +8,12 @@ namespace FreeFlow.Infrastructure.Services
     public class StripePagosService : IStripePagosService
     {
         private readonly Client _supabase;
+        private readonly IEmailService _emailService;
 
-        public StripePagosService(Client supabase)
+        public StripePagosService(Client supabase, IEmailService emailService)
         {
             _supabase = supabase;
+            _emailService = emailService;
         }
 
         public async Task<string> CrearSetupIntentAsync(string userId, string email, string nombre)
@@ -90,22 +92,57 @@ namespace FreeFlow.Infrastructure.Services
                 if (paymentMethod == null)
                     return false;
 
+                // Convertir COP a centavos USD para Stripe (TRM aprox. 3800 COP/USD)
+                // Stripe no soporta COP directamente; el mínimo cobrable es ~$0.50 USD
+                const decimal TRM = 3800m;
+                long amountCentsUsd = (long)Math.Round(monto / TRM * 100, 0);
+                if (amountCentsUsd < 50) amountCentsUsd = 50; // mínimo Stripe: 50 centavos USD
+
+                // Obtener email del customer para enviar recibo automático
+                var customerService = new CustomerService();
+                var customer = await customerService.GetAsync(cuenta.StripeCustomerId);
+                var receiptEmail = customer?.Email;
+
                 // Crear PaymentIntent off-session
                 var piOptions = new PaymentIntentCreateOptions
                 {
-                    Amount = (long)monto, // COP asume 0 decimales, si es USD sería * 100. Asumimos COP (ej. 5000)
-                    Currency = "cop",
+                    Amount = amountCentsUsd,
+                    Currency = "usd",
                     Customer = cuenta.StripeCustomerId,
                     PaymentMethod = paymentMethod.Id,
                     OffSession = true,
                     Confirm = true,
-                    Description = descripcion
+                    Description = descripcion,
+                    ReceiptEmail = receiptEmail  // Stripe envía recibo automáticamente al pagar
                 };
 
                 var piService = new PaymentIntentService();
                 var paymentIntent = await piService.CreateAsync(piOptions);
 
-                return paymentIntent.Status == "succeeded";
+                bool exitoso = paymentIntent.Status == "succeeded";
+
+                if (exitoso && !string.IsNullOrEmpty(receiptEmail))
+                {
+                    _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            await _emailService.EnviarReciboPeajeAsync(
+                                receiptEmail,
+                                descripcion.Contains("placa") ? descripcion.Split("placa ").Last() : "—",
+                                descripcion.Contains("Peaje") ? descripcion.Split(" — ").First().Replace("Peaje ", "") : "—",
+                                monto,
+                                DateTime.UtcNow
+                            );
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"[Email] Error enviando recibo: {ex.Message}");
+                        }
+                    });
+                }
+
+                return exitoso;
             }
             catch (StripeException ex)
             {

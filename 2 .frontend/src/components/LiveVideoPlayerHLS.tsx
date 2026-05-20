@@ -49,10 +49,14 @@ export function LiveVideoPlayerHLS({ streamId, className = '' }: LiveVideoPlayer
     const hls = new Hls({
       enableWorker: true,
       lowLatencyMode: true,
-      backBufferLength: 30,
-      maxBufferLength: 15,
-      liveSyncDurationCount: 3,
-      liveMaxLatencyDurationCount: 6,
+      // LL-HLS: mantiene el player pegado al borde del live
+      liveSyncDurationCount: 1,
+      liveMaxLatencyDurationCount: 2,
+      maxLiveSyncPlaybackRate: 1.5,   // acelera para ponerse al día si se atrasa
+      // buffers mínimos para live de baja latencia
+      backBufferLength: 3,
+      maxBufferLength: 4,
+      maxMaxBufferLength: 6,
     });
     hlsRef.current = hls;
 

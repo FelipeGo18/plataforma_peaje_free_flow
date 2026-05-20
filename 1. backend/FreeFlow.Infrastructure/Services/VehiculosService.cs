@@ -45,6 +45,20 @@ namespace FreeFlow.Infrastructure.Services
             if (existing.Models.Any(v => v.Placa == placa))
                 throw new InvalidOperationException($"La placa {placa} ya está registrada en tu cuenta.");
 
+            // Validar que el RFID no esté ya asignado a OTRO vehículo (en toda la BD)
+            if (!string.IsNullOrWhiteSpace(dto.RfidTag))
+            {
+                var rfidNorm = dto.RfidTag.Trim().ToUpperInvariant();
+                var rfidExisting = await _supabase
+                    .From<VehiculoModel>()
+                    .Where(v => v.RfidTag == rfidNorm)
+                    .Get();
+
+                if (rfidExisting.Models.Any())
+                    throw new InvalidOperationException(
+                        $"El tag RFID '{rfidNorm}' ya está asociado a otro vehículo. Cada tag es único.");
+            }
+
             var model = new VehiculoModel
             {
                 Id = Guid.NewGuid().ToString(),
@@ -73,6 +87,20 @@ namespace FreeFlow.Infrastructure.Services
 
             var vehiculo = response.Models.FirstOrDefault()
                 ?? throw new KeyNotFoundException("Vehículo no encontrado.");
+
+            // Validar RFID duplicado al editar (ignorar el propio vehículo)
+            if (!string.IsNullOrWhiteSpace(dto.RfidTag))
+            {
+                var rfidNorm = dto.RfidTag.Trim().ToUpperInvariant();
+                var rfidExisting = await _supabase
+                    .From<VehiculoModel>()
+                    .Where(v => v.RfidTag == rfidNorm)
+                    .Get();
+
+                if (rfidExisting.Models.Any(v => v.Id != vehiculoId))
+                    throw new InvalidOperationException(
+                        $"El tag RFID '{rfidNorm}' ya está asociado a otro vehículo. Cada tag es único.");
+            }
 
             vehiculo.Marca = dto.Marca.Trim();
             vehiculo.Modelo = dto.Modelo.Trim();

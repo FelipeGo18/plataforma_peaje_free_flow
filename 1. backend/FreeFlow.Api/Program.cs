@@ -16,6 +16,8 @@ builder.Services.AddControllers()
 builder.Services.AddSignalR();
 builder.Services.AddOpenApi();
 builder.Services.AddHttpClient("MediaMTX");
+builder.Services.AddHttpClient("Jetson");
+builder.Services.AddMemoryCache();
 
 var supabaseUrl = builder.Configuration["Supabase:Url"];
 var supabaseKey = builder.Configuration["Supabase:Key"];
@@ -37,8 +39,10 @@ builder.Services.AddScoped<ICuentaService, CuentaService>();
 builder.Services.AddScoped<ITarifasService, TarifasService>();
 builder.Services.AddScoped<ITransitosService, TransitosService>();
 builder.Services.AddScoped<IInfraccionesService, InfraccionesService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IStripePagosService, StripePagosService>();
 builder.Services.AddHostedService<FreeFlow.Api.Services.RfidListenerService>();
+builder.Services.AddHostedService<FreeFlow.Api.Services.MqttConsumerService>();
 
 // Configurar Stripe API Key
 StripeConfiguration.ApiKey = builder.Configuration["Stripe:SecretKey"];
@@ -68,7 +72,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins("http://localhost:5173")
+        policy.SetIsOriginAllowed(origin => true)
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();

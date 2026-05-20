@@ -14,6 +14,7 @@ interface Transito {
   estado: string
   timestamp: string
   imagenUrl?: string
+  origenDeteccion: string
 }
 
 const estadoBadge: Record<string, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
@@ -43,11 +44,14 @@ export function Historial() {
       .finally(() => setLoading(false))
   }, [page])
 
-  const formatFecha = (ts: string) =>
-    new Date(ts).toLocaleString('es-CO', {
+  const formatFecha = (ts: string) => {
+    const date = new Date(ts.endsWith('Z') ? ts : ts + 'Z')
+    return date.toLocaleString('es-CO', {
+      timeZone: 'America/Bogota',
       day: '2-digit', month: 'short', year: 'numeric',
       hour: '2-digit', minute: '2-digit',
     })
+  }
 
   const formatMonto = (m: number) =>
     new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(m)
@@ -80,7 +84,7 @@ export function Historial() {
               <tbody className="divide-y divide-border">
                 {transitos.map((t) => {
                   const badge = estadoBadge[t.estado] ?? { label: t.estado, variant: 'outline' as const }
-                  const esRfid = !t.imagenUrl
+                  const esRfid = t.origenDeteccion === 'rfid'
                   return (
                     <tr key={t.id} className="hover:bg-muted/30 transition-colors">
                       <td className="px-4 py-3 tabular-nums text-muted-foreground whitespace-nowrap">
