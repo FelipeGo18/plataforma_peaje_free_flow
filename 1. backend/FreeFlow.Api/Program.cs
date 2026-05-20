@@ -52,11 +52,16 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         // Usar el endpoint de Supabase para validar tokens automáticamente (soporta ECC/HS256)
-        options.Authority = supabaseUrl + "/auth/v1";
+        var authorityUrl = string.IsNullOrEmpty(supabaseUrl) 
+            ? "https://gwmteezsgsswercbmlji.supabase.co/auth/v1" 
+            : supabaseUrl.TrimEnd('/') + "/auth/v1";
+
+        options.Authority = authorityUrl;
+        options.RequireHttpsMetadata = false; // Prevenir caídas detrás del proxy SSL de Render
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
-            ValidIssuer = supabaseUrl + "/auth/v1",
+            ValidIssuer = authorityUrl,
             ValidateAudience = true,
             ValidAudience = "authenticated",
             ValidateLifetime = true,
