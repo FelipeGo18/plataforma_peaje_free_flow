@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.SignalR;
 using FreeFlow.Api.Hubs;
 using MQTTnet;
 using MQTTnet.Client;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 
@@ -34,9 +35,22 @@ namespace FreeFlow.Api.Services
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            var enabled  = bool.Parse(_config["Mqtt:Enabled"] ?? "true");
             var host     = _config["Mqtt:Host"]     ?? "localhost";
             var port     = int.Parse(_config["Mqtt:Port"] ?? "1883");
             var clientId = _config["Mqtt:ClientId"] ?? "freeflow-backend";
+            var username = _config["Mqtt:Username"];
+            var password = _config["Mqtt:Password"];
+            var useTls   = bool.Parse(_config["Mqtt:UseTls"] ?? "false");
+            // AWS IoT Core: certificados en base64 (o PEM directo)
+            var clientCertB64 = _config["Mqtt:ClientCertPem"];
+            var privateKeyB64 = _config["Mqtt:PrivateKeyPem"];
+
+            if (!enabled || string.IsNullOrWhiteSpace(host))
+            {
+                _logger.LogInformation("[MQTT] Servicio deshabilitado (Mqtt:Enabled=false). No se intentará conexión.");
+                return;
+            }
 
             while (!stoppingToken.IsCancellationRequested)
             {
@@ -45,11 +59,37 @@ namespace FreeFlow.Api.Services
                     var factory = new MqttFactory();
                     using var mqttClient = factory.CreateMqttClient();
 
-                    var options = new MqttClientOptionsBuilder()
+                    var optionsBuilder = new MqttClientOptionsBuilder()
                         .WithClientId(clientId)
                         .WithTcpServer(host, port)
-                        .WithCleanSession()
-                        .Build();
+                        .WithCleanSession();
+
+                    // Autenticación usuario/contraseña (HiveMQ Cloud, etc.)
+                    if (!string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password))
+                        optionsBuilder = optionsBuilder.WithCredentials(username, password);
+
+                    // TLS con certificados X.509 (AWS IoT Core)
+                    if (useTls)
+                    {
+                        optionsBuilder = optionsBuilder.WithTlsOptions(o =>
+                        {
+                            o.UseTls();
+                            o.WithCertificateValidationHandler(_ => true); // Confiar en cert de AWS
+
+                            if (!string.IsNullOrWhiteSpace(clientCertB64) && !string.IsNullOrWhiteSpace(privateKeyB64))
+                            {
+                                var certPem = DecodePem(clientCertB64);
+                                var keyPem  = DecodePem(privateKeyB64);
+                                var cert    = X509Certificate2.CreateFromPem(certPem, keyPem);
+                                // En Windows necesita exportar/reimportar para cargar la clave privada
+                                cert = new X509Certificate2(cert.Export(X509ContentType.Pkcs12));
+                                o.WithClientCertificates(new X509CertificateCollection { cert });
+                                _logger.LogInformation("[MQTT] Usando certificado X.509 (AWS IoT Core)");
+                            }
+                        });
+                    }
+
+                    var options = optionsBuilder.Build();
 
                     mqttClient.ApplicationMessageReceivedAsync += OnMessageReceived;
 
@@ -199,6 +239,21 @@ namespace FreeFlow.Api.Services
         {
             PropertyNameCaseInsensitive = true
         };
+
+        /// <summary>
+        /// Acepta PEM directo (empieza con "-----") o PEM codificado en Base64.
+        /// Permite almacenar los certificados de AWS IoT Core como variables de entorno sin problemas de saltos de línea.
+        /// </summary>
+        private static string DecodePem(string value)
+        {
+            value = value.Trim();
+            if (value.StartsWith("-----"))
+                return value; // Ya es PEM puro
+
+            // Es Base64 → decodificar
+            var bytes = Convert.FromBase64String(value);
+            return Encoding.UTF8.GetString(bytes);
+        }
 
         private record RfidMqttMessage(string Epc, string? PorticoId);
         private record CamaraMqttMessage(string Placa, string? PorticoId, double Confianza, string? ImagenUrl, string? Categoria);
