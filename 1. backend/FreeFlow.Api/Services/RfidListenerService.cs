@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using MQTTnet;
@@ -83,17 +84,41 @@ namespace FreeFlow.Api.Services
         {
             try
             {
-                var host     = _config["Mqtt:Host"]     ?? "localhost";
-                var port     = int.Parse(_config["Mqtt:Port"] ?? "1883");
+                var host          = _config["Mqtt:Host"]          ?? "localhost";
+                var port          = int.Parse(_config["Mqtt:Port"] ?? "1883");
+                var username      = _config["Mqtt:Username"];
+                var password      = _config["Mqtt:Password"];
+                var useTls        = bool.Parse(_config["Mqtt:UseTls"] ?? "false");
+                var clientCertB64 = _config["Mqtt:ClientCertPem"];
+                var privateKeyB64 = _config["Mqtt:PrivateKeyPem"];
 
                 var factory = new MqttFactory();
                 using var mqttClient = factory.CreateMqttClient();
-                var options = new MqttClientOptionsBuilder()
-                    .WithClientId($"rfid-publisher-{Guid.NewGuid()}")
-                    .WithTcpServer(host, port)
-                    .Build();
 
-                await mqttClient.ConnectAsync(options);
+                var optionsBuilder = new MqttClientOptionsBuilder()
+                    .WithClientId($"rfid-publisher-{Guid.NewGuid()}")
+                    .WithTcpServer(host, port);
+
+                if (!string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password))
+                    optionsBuilder = optionsBuilder.WithCredentials(username, password);
+
+                if (useTls)
+                {
+                    optionsBuilder = optionsBuilder.WithTlsOptions(o =>
+                    {
+                        o.UseTls();
+                        o.WithCertificateValidationHandler(_ => true);
+
+                        if (!string.IsNullOrWhiteSpace(clientCertB64) && !string.IsNullOrWhiteSpace(privateKeyB64))
+                        {
+                            var cert = X509Certificate2.CreateFromPem(DecodePem(clientCertB64), DecodePem(privateKeyB64));
+                            cert = new X509Certificate2(cert.Export(X509ContentType.Pkcs12));
+                            o.WithClientCertificates(new X509CertificateCollection { cert });
+                        }
+                    });
+                }
+
+                await mqttClient.ConnectAsync(optionsBuilder.Build());
 
                 var payload = JsonSerializer.Serialize(new { epc, porticoId });
                 var message = new MqttApplicationMessageBuilder()
@@ -120,6 +145,13 @@ namespace FreeFlow.Api.Services
             if (raw.Length >= 21)
                 return Convert.ToHexString(raw[9..21]);
             return null;
+        }
+
+        private static string DecodePem(string value)
+        {
+            value = value.Trim();
+            if (value.StartsWith("-----")) return value;
+            return Encoding.UTF8.GetString(Convert.FromBase64String(value));
         }
     }
 }

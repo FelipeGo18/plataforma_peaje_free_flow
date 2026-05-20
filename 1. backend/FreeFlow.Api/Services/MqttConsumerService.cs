@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.SignalR;
 using FreeFlow.Api.Hubs;
 using MQTTnet;
 using MQTTnet.Client;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 
@@ -34,9 +35,22 @@ namespace FreeFlow.Api.Services
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            var enabled  = bool.Parse(_config["Mqtt:Enabled"] ?? "true");
             var host     = _config["Mqtt:Host"]     ?? "localhost";
             var port     = int.Parse(_config["Mqtt:Port"] ?? "1883");
             var clientId = _config["Mqtt:ClientId"] ?? "freeflow-backend";
+            var username = _config["Mqtt:Username"];
+            var password = _config["Mqtt:Password"];
+            var useTls   = bool.Parse(_config["Mqtt:UseTls"] ?? "false");
+            // AWS IoT Core: certificados en base64 (o PEM directo)
+            var clientCertB64 = _config["Mqtt:ClientCertPem"];
+            var privateKeyB64 = _config["Mqtt:PrivateKeyPem"];
+
+            if (!enabled || string.IsNullOrWhiteSpace(host))
+            {
+                _logger.LogInformation("[MQTT] Servicio deshabilitado (Mqtt:Enabled=false). No se intentará conexión.");
+                return;
+            }
 
             while (!stoppingToken.IsCancellationRequested)
             {
@@ -45,11 +59,37 @@ namespace FreeFlow.Api.Services
                     var factory = new MqttFactory();
                     using var mqttClient = factory.CreateMqttClient();
 
-                    var options = new MqttClientOptionsBuilder()
+                    var optionsBuilder = new MqttClientOptionsBuilder()
                         .WithClientId(clientId)
                         .WithTcpServer(host, port)
-                        .WithCleanSession()
-                        .Build();
+                        .WithCleanSession();
+
+                    // Autenticación usuario/contraseña (HiveMQ Cloud, etc.)
+                    if (!string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password))
+                        optionsBuilder = optionsBuilder.WithCredentials(username, password);
+
+                    // TLS con certificados X.509 (AWS IoT Core)
+                    if (useTls)
+                    {
+                        optionsBuilder = optionsBuilder.WithTlsOptions(o =>
+                        {
+                            o.UseTls();
+                            o.WithCertificateValidationHandler(_ => true); // Confiar en cert de AWS
+
+                            if (!string.IsNullOrWhiteSpace(clientCertB64) && !string.IsNullOrWhiteSpace(privateKeyB64))
+                            {
+                                var certPem = DecodePem(clientCertB64);
+                                var keyPem  = DecodePem(privateKeyB64);
+                                var cert    = X509Certificate2.CreateFromPem(certPem, keyPem);
+                                // En Windows necesita exportar/reimportar para cargar la clave privada
+                                cert = new X509Certificate2(cert.Export(X509ContentType.Pkcs12));
+                                o.WithClientCertificates(new X509CertificateCollection { cert });
+                                _logger.LogInformation("[MQTT] Usando certificado X.509 (AWS IoT Core)");
+                            }
+                        });
+                    }
+
+                    var options = optionsBuilder.Build();
 
                     mqttClient.ApplicationMessageReceivedAsync += OnMessageReceived;
 
@@ -107,12 +147,22 @@ namespace FreeFlow.Api.Services
 
             var epc = msg.Epc.Trim().ToUpperInvariant();
 
-            // Ventana de prioridad: si ya se procesó este pórtico recientemente por cámara, RFID tiene prioridad
-            // (no ignoramos — procesamos siempre que no sea duplicado exacto)
+            // Deduplicación exacta: evitar el mismo EPC dos veces seguidas
             var claveDedup = $"rfid:{epc}:{msg.PorticoId}";
             if (EsDuplicado(claveDedup)) return;
 
-            _logger.LogInformation("[MQTT] RFID recibido: EPC={Epc} Portico={Portico}", epc, msg.PorticoId);
+            // ⬇️ PRIORIDAD CÁMARA: si la cámara ya procesó este pórtico recientemente, RFID es ignorado
+            var claveCamaraPorPortico = $"camara-portico:{msg.PorticoId}";
+            if (_ultimoProcesado.TryGetValue(claveCamaraPorPortico, out var ultimoCamara) &&
+                (DateTime.UtcNow - ultimoCamara) < VENTANA_PRIORIDAD)
+            {
+                _logger.LogInformation(
+                    "[MQTT] RFID ignorado: la CÁMARA ya cobró este pórtico (EPC={Epc} Portico={Portico})",
+                    epc, msg.PorticoId);
+                return;
+            }
+
+            _logger.LogInformation("[MQTT] RFID fallback: EPC={Epc} Portico={Portico}", epc, msg.PorticoId);
 
             using var scope = _scopeFactory.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<ITransitosService>();
@@ -125,15 +175,8 @@ namespace FreeFlow.Api.Services
             };
 
             var result = await service.ProcesarRfidAsync(dto);
-
-            // Marcar este pórtico como 'procesado por RFID' para que ProcesarCamara lo ignore
-            lock (_lockDedup)
-            {
-                _ultimoProcesado[$"rfid-portico:{msg.PorticoId}"] = DateTime.UtcNow;
-            }
-
             await _hub.Clients.Group("operadores").SendAsync("NuevoTransito", result);
-            _logger.LogInformation("[MQTT] RFID procesado: Placa={Placa} Estado={Estado}", result.Placa, result.Estado);
+            _logger.LogInformation("[MQTT] RFID procesado (fallback): Placa={Placa} Estado={Estado}", result.Placa, result.Estado);
         }
 
         private async Task ProcesarCamara(string payload)
@@ -143,22 +186,11 @@ namespace FreeFlow.Api.Services
 
             var placa = msg.Placa.Trim().ToUpperInvariant();
 
-            // Si el mismo pórtico ya fue procesado por RFID en los últimos 5s → ignorar cámara (evitar doble cobro)
-            var claveRfidReciente = $"rfid:";
+            // Deduplicación: misma placa en el mismo pórtico dentro de la ventana → ignorar
             var claveDedup = $"camara:{placa}:{msg.PorticoId}";
-
             if (EsDuplicado(claveDedup)) return;
 
-            // Verificar si hubo RFID reciente del mismo pórtico
-            var claveRfidPorPortico = $"rfid-portico:{msg.PorticoId}";
-            if (_ultimoProcesado.TryGetValue(claveRfidPorPortico, out var ultimoRfid) &&
-                (DateTime.UtcNow - ultimoRfid) < VENTANA_PRIORIDAD)
-            {
-                _logger.LogInformation("[MQTT] Cámara ignorada: RFID ya procesó este pórtico hace <5s (Placa={Placa})", placa);
-                return;
-            }
-
-            _logger.LogInformation("[MQTT] Cámara recibida: Placa={Placa} Portico={Portico}", placa, msg.PorticoId);
+            _logger.LogInformation("[MQTT] Cámara (PRIORIDAD): Placa={Placa} Portico={Portico}", placa, msg.PorticoId);
 
             using var scope = _scopeFactory.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<ITransitosService>();
@@ -178,6 +210,13 @@ namespace FreeFlow.Api.Services
             };
 
             var result = await service.ProcesarAsync(dto);
+
+            // ⬆️ Marcar pórtico como "cobrado por cámara" → RFID que llegue después será ignorado
+            lock (_lockDedup)
+            {
+                _ultimoProcesado[$"camara-portico:{msg.PorticoId}"] = DateTime.UtcNow;
+            }
+
             await _hub.Clients.Group("operadores").SendAsync("NuevoTransito", result);
             _logger.LogInformation("[MQTT] Cámara procesada: Placa={Placa} Estado={Estado}", result.Placa, result.Estado);
         }
@@ -199,6 +238,21 @@ namespace FreeFlow.Api.Services
         {
             PropertyNameCaseInsensitive = true
         };
+
+        /// <summary>
+        /// Acepta PEM directo (empieza con "-----") o PEM codificado en Base64.
+        /// Permite almacenar los certificados de AWS IoT Core como variables de entorno sin problemas de saltos de línea.
+        /// </summary>
+        private static string DecodePem(string value)
+        {
+            value = value.Trim();
+            if (value.StartsWith("-----"))
+                return value; // Ya es PEM puro
+
+            // Es Base64 → decodificar
+            var bytes = Convert.FromBase64String(value);
+            return Encoding.UTF8.GetString(bytes);
+        }
 
         private record RfidMqttMessage(string Epc, string? PorticoId);
         private record CamaraMqttMessage(string Placa, string? PorticoId, double Confianza, string? ImagenUrl, string? Categoria);
