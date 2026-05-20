@@ -91,7 +91,10 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+// NOTE: UseHttpsRedirection is intentionally removed.
+// Render (and most cloud reverse proxies) terminate SSL externally and forward
+// requests to the container as plain HTTP. Enabling this middleware causes a
+// silent 500 because the redirect loop has no valid HTTPS port to resolve to.
 
 app.UseCors("AllowFrontend");
 app.UseAuthentication();
