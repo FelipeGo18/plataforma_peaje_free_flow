@@ -147,12 +147,22 @@ namespace FreeFlow.Api.Services
 
             var epc = msg.Epc.Trim().ToUpperInvariant();
 
-            // Ventana de prioridad: si ya se procesó este pórtico recientemente por cámara, RFID tiene prioridad
-            // (no ignoramos — procesamos siempre que no sea duplicado exacto)
+            // Deduplicación exacta: evitar el mismo EPC dos veces seguidas
             var claveDedup = $"rfid:{epc}:{msg.PorticoId}";
             if (EsDuplicado(claveDedup)) return;
 
-            _logger.LogInformation("[MQTT] RFID recibido: EPC={Epc} Portico={Portico}", epc, msg.PorticoId);
+            // ⬇️ PRIORIDAD CÁMARA: si la cámara ya procesó este pórtico recientemente, RFID es ignorado
+            var claveCamaraPorPortico = $"camara-portico:{msg.PorticoId}";
+            if (_ultimoProcesado.TryGetValue(claveCamaraPorPortico, out var ultimoCamara) &&
+                (DateTime.UtcNow - ultimoCamara) < VENTANA_PRIORIDAD)
+            {
+                _logger.LogInformation(
+                    "[MQTT] RFID ignorado: la CÁMARA ya cobró este pórtico (EPC={Epc} Portico={Portico})",
+                    epc, msg.PorticoId);
+                return;
+            }
+
+            _logger.LogInformation("[MQTT] RFID fallback: EPC={Epc} Portico={Portico}", epc, msg.PorticoId);
 
             using var scope = _scopeFactory.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<ITransitosService>();
@@ -165,15 +175,8 @@ namespace FreeFlow.Api.Services
             };
 
             var result = await service.ProcesarRfidAsync(dto);
-
-            // Marcar este pórtico como 'procesado por RFID' para que ProcesarCamara lo ignore
-            lock (_lockDedup)
-            {
-                _ultimoProcesado[$"rfid-portico:{msg.PorticoId}"] = DateTime.UtcNow;
-            }
-
             await _hub.Clients.Group("operadores").SendAsync("NuevoTransito", result);
-            _logger.LogInformation("[MQTT] RFID procesado: Placa={Placa} Estado={Estado}", result.Placa, result.Estado);
+            _logger.LogInformation("[MQTT] RFID procesado (fallback): Placa={Placa} Estado={Estado}", result.Placa, result.Estado);
         }
 
         private async Task ProcesarCamara(string payload)
@@ -183,22 +186,11 @@ namespace FreeFlow.Api.Services
 
             var placa = msg.Placa.Trim().ToUpperInvariant();
 
-            // Si el mismo pórtico ya fue procesado por RFID en los últimos 5s → ignorar cámara (evitar doble cobro)
-            var claveRfidReciente = $"rfid:";
+            // Deduplicación: misma placa en el mismo pórtico dentro de la ventana → ignorar
             var claveDedup = $"camara:{placa}:{msg.PorticoId}";
-
             if (EsDuplicado(claveDedup)) return;
 
-            // Verificar si hubo RFID reciente del mismo pórtico
-            var claveRfidPorPortico = $"rfid-portico:{msg.PorticoId}";
-            if (_ultimoProcesado.TryGetValue(claveRfidPorPortico, out var ultimoRfid) &&
-                (DateTime.UtcNow - ultimoRfid) < VENTANA_PRIORIDAD)
-            {
-                _logger.LogInformation("[MQTT] Cámara ignorada: RFID ya procesó este pórtico hace <5s (Placa={Placa})", placa);
-                return;
-            }
-
-            _logger.LogInformation("[MQTT] Cámara recibida: Placa={Placa} Portico={Portico}", placa, msg.PorticoId);
+            _logger.LogInformation("[MQTT] Cámara (PRIORIDAD): Placa={Placa} Portico={Portico}", placa, msg.PorticoId);
 
             using var scope = _scopeFactory.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<ITransitosService>();
@@ -218,6 +210,13 @@ namespace FreeFlow.Api.Services
             };
 
             var result = await service.ProcesarAsync(dto);
+
+            // ⬆️ Marcar pórtico como "cobrado por cámara" → RFID que llegue después será ignorado
+            lock (_lockDedup)
+            {
+                _ultimoProcesado[$"camara-portico:{msg.PorticoId}"] = DateTime.UtcNow;
+            }
+
             await _hub.Clients.Group("operadores").SendAsync("NuevoTransito", result);
             _logger.LogInformation("[MQTT] Cámara procesada: Placa={Placa} Estado={Estado}", result.Placa, result.Estado);
         }

@@ -16,101 +16,91 @@ Uso:
     python3 jetson_detector.py
 """
 
+import os
+import ssl
 import cv2
 import time
 import json
 import threading
 import queue
-import requests
 import paho.mqtt.client as mqtt
 from ultralytics import YOLO
 from fast_plate_ocr import LicensePlateRecognizer
 
-# ── Configuración ────────────────────────────────────────────────────────────
-VIDEO_PATH  = "rtsp://admin:Reolink2025@172.16.34.53/h264Preview_01_main"
-MODEL_PATH  = "/home/labiot/felipe/yolo-alpr/entrenamiento1280x1280/runs/detect/train6/weights/best.pt"
-PORTICO_ID  = "portico-norte-1"
+# ── Configuración ─────────────────────────────────────────────────────────────
+VIDEO_PATH  = os.getenv("VIDEO_PATH", "rtsp://admin:Reolink2025@172.16.34.53/h264Preview_01_main")
+MODEL_PATH  = os.getenv("MODEL_PATH", "/home/labiot/felipe/yolo-alpr/entrenamiento1280x1280/runs/detect/train6/weights/best.pt")
+PORTICO_ID  = os.getenv("PORTICO_ID", "portico-norte-1")
 
-# ── HTTP Backend (método primario) ───────────────────────────────────────────
-HTTP_API_URL = "http://172.16.112.156:5087/api/transitos"  # Ajusta el puerto si es diferente
+# ── AWS IoT Core MQTT ─────────────────────────────────────────────────────────
+# Configurar con las variables de entorno o rutas directas a los certificados
+MQTT_HOST       = os.getenv("MQTT_HOST", "TU-ENDPOINT.iot.us-east-1.amazonaws.com")
+MQTT_PORT       = int(os.getenv("MQTT_PORT", "8883"))   # 8883 = TLS en AWS IoT Core
+MQTT_TOPIC      = "freeflow/camara"
+MQTT_CLIENT_ID  = os.getenv("MQTT_CLIENT_ID", "jetson-camara")
+# Rutas a los certificados descargados de AWS IoT Core
+MQTT_CA_CERT    = os.getenv("MQTT_CA_CERT",     "/home/labiot/certs/rootCA.pem")
+MQTT_CERT_FILE  = os.getenv("MQTT_CERT_FILE",   "/home/labiot/certs/device.pem.crt")
+MQTT_KEY_FILE   = os.getenv("MQTT_KEY_FILE",    "/home/labiot/certs/private.pem.key")
 
-# ── MQTT Broker (fallback) ────────────────────────────────────────────────────
-MQTT_HOST   = "172.16.112.156"   # IP de la PC donde corre el backend
-MQTT_PORT   = 1883
-MQTT_TOPIC  = "freeflow/camara"
+# ── Stream MediaMTX (si aplica en producción) ─────────────────────────────────
+MEDIAMTX_HOST  = os.getenv("MEDIAMTX_HOST", "localhost")
+MEDIAMTX_RTSP  = f"rtsp://{MEDIAMTX_HOST}:8554/camara1"
+STREAM_WIDTH    = 1280
+STREAM_HEIGHT   = 720
+STREAM_FPS      = 25
 
-# ── Stream de video anotado → MediaMTX en la PC ──────────────────────────────
-STREAM_WIDTH  = 1280
-STREAM_HEIGHT = 720
-STREAM_FPS    = 25
-MEDIAMTX_RTSP = f"rtsp://{MQTT_HOST}:8554/camara1"
-
-# Cooldown mínimo antes de reportar la MISMA placa otra vez (segundos)
+# Cooldown: no reportar la misma placa dentro de este tiempo (segundos)
 COOLDOWN_SEG = 5
-
-# Tamaño máximo de las colas entre hilos
-# (si la inferencia es lenta, los frames viejos se descartan automáticamente)
 QUEUE_MAXSIZE = 2
-# ────────────────────────────────────────────────────────────────────────────
+# ──────────────────────────────────────────────────────────────────────────────
 
-# ── Colas de comunicación entre hilos ────────────────────────────────────────
-# raw_queue:     frames crudos del stream → hilo de inferencia
-# display_queue: frames anotados → hilo de display local (cv2.imshow)
-# stream_queue:  frames anotados → hilo de stream (FFmpeg → MediaMTX)
+# ── Colas entre hilos ─────────────────────────────────────────────────────────
 raw_queue     = queue.Queue(maxsize=QUEUE_MAXSIZE)
 display_queue = queue.Queue(maxsize=QUEUE_MAXSIZE)
 stream_queue  = queue.Queue(maxsize=4)
+stop_event    = threading.Event()
 
-# Flag global para detener todos los hilos limpiamente
-stop_event = threading.Event()
+# ── Cliente MQTT → AWS IoT Core (TLS con certificado X.509) ──────────────────
+def _crear_mqtt_client() -> mqtt.Client:
+    client = mqtt.Client(client_id=MQTT_CLIENT_ID, protocol=mqtt.MQTTv311)
+    client.tls_set(
+        ca_certs=MQTT_CA_CERT,
+        certfile=MQTT_CERT_FILE,
+        keyfile=MQTT_KEY_FILE,
+        tls_version=ssl.PROTOCOL_TLS_CLIENT,
+    )
+    client.on_connect    = lambda c, u, f, rc: print(f"[MQTT] Conectado a AWS IoT Core (rc={rc})")
+    client.on_disconnect = lambda c, u, rc:    print(f"[MQTT] Desconectado (rc={rc})")
+    client.connect_async(MQTT_HOST, MQTT_PORT, keepalive=60)
+    client.loop_start()
+    return client
 
-# ── MQTT ─────────────────────────────────────────────────────────────────────
-_mqtt_client = mqtt.Client(client_id="jetson-camara")
-_mqtt_client.connect_async(MQTT_HOST, MQTT_PORT, keepalive=60)
-_mqtt_client.loop_start()
+_mqtt_client = _crear_mqtt_client()
 
 
 def enviar_deteccion(placa: str, confianza: float | None = None, tipo_vehiculo: str | None = None):
-    """Envía la detección: HTTP primero, MQTT como fallback. Siempre async."""
+    """Publica la detección en AWS IoT Core via MQTT. Única fuente de verdad: MQTT es primario."""
     tipo_str = f" [{tipo_vehiculo}]" if tipo_vehiculo else ""
-    # ✅ Log INMEDIATO — independiente de si HTTP/MQTT funcionan
     print(f"[PLACA DETECTADA] {placa}{tipo_str}  conf={confianza}%")
 
-    payload = {
-        "placa":     {"texto": placa, "confianza": confianza or 0.0},
+    mqtt_payload = json.dumps({
+        "placa":     placa,
         "porticoId": PORTICO_ID,
+        "confianza": confianza or 0.0,
         "categoria": tipo_vehiculo,
         "imagenUrl": None,
-    }
+    })
 
     def _enviar():
-        # 1️⃣ Intenta HTTP directo al backend .NET
         try:
-            r = requests.post(HTTP_API_URL, json=payload, timeout=3)
-            if r.status_code in (200, 201):
-                print(f"[ENVÍO] {placa} → HTTP ✓  ({r.status_code})")
-                return  # Éxito, no necesita MQTT
-            else:
-                print(f"[WARN] HTTP respondió {r.status_code}: {r.text[:80]}")
-        except Exception as e:
-            print(f"[WARN] HTTP falló: {e} — intentando MQTT...")
-
-        # 2️⃣ Fallback: MQTT
-        try:
-            mqtt_payload = json.dumps({
-                "placa":     placa,
-                "porticoId": PORTICO_ID,
-                "confianza": confianza or 0.0,
-                "categoria": tipo_vehiculo,
-                "imagenUrl": None,
-            })
             result = _mqtt_client.publish(MQTT_TOPIC, mqtt_payload, qos=1)
             if result.rc == mqtt.MQTT_ERR_SUCCESS:
-                print(f"[ENVÍO] {placa} → MQTT ✓")
+                print(f"[ENVÍO] {placa} → AWS IoT Core ✓")
             else:
-                print(f"[ERROR] MQTT rc={result.rc} — placa NO enviada al backend")
+                print(f"[ERROR] MQTT rc={result.rc} — {placa} NO enviada")
         except Exception as e:
-            print(f"[ERROR] MQTT falló también: {e}")
+            print(f"[ERROR] MQTT excepción: {e}")
 
     threading.Thread(target=_enviar, daemon=True).start()
 
