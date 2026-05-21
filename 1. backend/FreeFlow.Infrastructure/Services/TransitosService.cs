@@ -4,6 +4,9 @@ using FreeFlow.Infrastructure.Models.Transitos;
 using FreeFlow.Infrastructure.Models.Vehiculos;
 using FreeFlow.Infrastructure.Models.Infracciones;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
+using System.Net.Http.Headers;
+using System.Text.Json;
 using Supabase;
 
 namespace FreeFlow.Infrastructure.Services
@@ -14,6 +17,8 @@ namespace FreeFlow.Infrastructure.Services
         private readonly ITarifasService _tarifasService;
         private readonly IStripePagosService _stripePagosService;
         private readonly IEmailService _emailService;
+        private readonly IConfiguration _config;
+        private readonly IHttpClientFactory _httpClientFactory;
         private readonly Microsoft.Extensions.Caching.Memory.IMemoryCache _cache;
 
         private static readonly TimeSpan VENTANA_DEDUP = TimeSpan.FromSeconds(30);
@@ -24,12 +29,16 @@ namespace FreeFlow.Infrastructure.Services
             ITarifasService tarifasService, 
             IStripePagosService stripePagosService,
             IEmailService emailService,
+            IConfiguration config,
+            IHttpClientFactory httpClientFactory,
             Microsoft.Extensions.Caching.Memory.IMemoryCache cache)
         {
             _supabase = supabase;
             _tarifasService = tarifasService;
             _stripePagosService = stripePagosService;
             _emailService = emailService;
+            _config = config;
+            _httpClientFactory = httpClientFactory;
             _cache = cache;
         }
 
@@ -267,14 +276,30 @@ namespace FreeFlow.Infrastructure.Services
         {
             try
             {
-                string? email = null;
+                // Llamada directa a la REST API de Supabase Auth Admin (compatible con cualquier versión del SDK)
+                var supabaseUrl = _config["Supabase:Url"]?.TrimEnd('/');
+                var serviceKey  = _config["Supabase:Key"];
 
-                // _supabase.Auth es IGotrueClient (interfaz); cast al tipo concreto para acceder a Admin
-                if (_supabase.Auth is Supabase.Gotrue.Client gotrueClient)
+                if (string.IsNullOrWhiteSpace(supabaseUrl) || string.IsNullOrWhiteSpace(serviceKey))
                 {
-                    var userDetails = await gotrueClient.Admin.GetUserById(userId);
-                    email = userDetails?.Email;
+                    Console.WriteLine("[Email] Supabase URL/Key no configurados — recibo omitido.");
+                    return;
                 }
+
+                var http = _httpClientFactory.CreateClient();
+                http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", serviceKey);
+                http.DefaultRequestHeaders.Add("apikey", serviceKey);
+
+                var resp = await http.GetAsync($"{supabaseUrl}/auth/v1/admin/users/{userId}");
+                if (!resp.IsSuccessStatusCode)
+                {
+                    Console.WriteLine($"[Email] No se pudo obtener usuario {userId} (HTTP {(int)resp.StatusCode}).");
+                    return;
+                }
+
+                var json  = await resp.Content.ReadAsStringAsync();
+                var doc   = JsonDocument.Parse(json);
+                var email = doc.RootElement.TryGetProperty("email", out var emailProp) ? emailProp.GetString() : null;
 
                 if (!string.IsNullOrWhiteSpace(email))
                 {
