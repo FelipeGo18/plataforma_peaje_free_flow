@@ -17,9 +17,9 @@ namespace FreeFlow.Api.Services
         private readonly IHubContext<TransitosHub> _hub;
         private readonly IConfiguration _config;
 
-        // Deduplicación: evitar doble cobro si llegan RFID + cámara del mismo vehículo en <5s
+        // Deduplicación cruzada: evitar doble cobro si llegan RFID + cámara del mismo vehículo en <30s
         private readonly Dictionary<string, DateTime> _ultimoProcesado = new();
-        private static readonly TimeSpan VENTANA_PRIORIDAD = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan VENTANA_PRIORIDAD = TimeSpan.FromSeconds(30);
 
         public MqttConsumerService(
             ILogger<MqttConsumerService> logger,
@@ -147,22 +147,22 @@ namespace FreeFlow.Api.Services
 
             var epc = msg.Epc.Trim().ToUpperInvariant();
 
-            // Deduplicación exacta: evitar el mismo EPC dos veces seguidas
+            // Deduplicación exacta: evitar el mismo EPC dos veces seguidas en <30s
             var claveDedup = $"rfid:{epc}:{msg.PorticoId}";
             if (EsDuplicado(claveDedup)) return;
 
-            // ⬇️ PRIORIDAD CÁMARA: si la cámara ya procesó este pórtico recientemente, RFID es ignorado
+            // BLOQUEO CRUZADO: si la CÁMARA ya cobró este pórtico en los últimos 30s → ignorar RFID
             var claveCamaraPorPortico = $"camara-portico:{msg.PorticoId}";
             if (_ultimoProcesado.TryGetValue(claveCamaraPorPortico, out var ultimoCamara) &&
                 (DateTime.UtcNow - ultimoCamara) < VENTANA_PRIORIDAD)
             {
                 _logger.LogInformation(
-                    "[MQTT] RFID ignorado: la CÁMARA ya cobró este pórtico (EPC={Epc} Portico={Portico})",
+                    "[MQTT] RFID ignorado: CÁMARA ya cobró este pórtico en los últimos 30s (EPC={Epc} Portico={Portico})",
                     epc, msg.PorticoId);
                 return;
             }
 
-            _logger.LogInformation("[MQTT] RFID fallback: EPC={Epc} Portico={Portico}", epc, msg.PorticoId);
+            _logger.LogInformation("[MQTT] RFID: EPC={Epc} Portico={Portico}", epc, msg.PorticoId);
 
             using var scope = _scopeFactory.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<ITransitosService>();
@@ -175,8 +175,15 @@ namespace FreeFlow.Api.Services
             };
 
             var result = await service.ProcesarRfidAsync(dto);
+
+            // BLOQUEO CRUZADO INVERSO: marcar pórtico como "cobrado por RFID" → cámara que llegue después es ignorada
+            lock (_lockDedup)
+            {
+                _ultimoProcesado[$"camara-portico:{msg.PorticoId}"] = DateTime.UtcNow;
+            }
+
             await _hub.Clients.Group("operadores").SendAsync("NuevoTransito", result);
-            _logger.LogInformation("[MQTT] RFID procesado (fallback): Placa={Placa} Estado={Estado}", result.Placa, result.Estado);
+            _logger.LogInformation("[MQTT] RFID procesado: Placa={Placa} Estado={Estado}", result.Placa, result.Estado);
         }
 
         private async Task ProcesarCamara(string payload)
