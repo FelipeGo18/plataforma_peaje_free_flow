@@ -53,3 +53,13 @@ test_*.py
 #claude
 .claude
 .mcp.json
+
+# AWS IoT Core — Certificados y claves privadas (NUNCA al repo)
+aws-iot-setup/
+CertificadosIOT/
+3. deteccion/certidicados_jetson/
+3. deteccion/certificados_antena/
+**/*.pem.key
+**/*.pem.crt
+**/rootCA.pem
+**/AmazonRootCA1*.pem

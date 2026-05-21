@@ -108,7 +108,7 @@ cat > /home/labiot/start_detector.sh << 'EOF'
 source /home/labiot/freeflow.env
 echo "[INFO] Conectando a AWS IoT Core: $MQTT_HOST"
 echo "[INFO] Pórtico: $PORTICO_ID"
-cd /home/labiot/felipe/
+cd /home/labiot/felipe/yolo-alpr/
 python3 jetson_detector.py
 EOF
 

@@ -23,6 +23,7 @@ import time
 import json
 import threading
 import queue
+import uuid
 import paho.mqtt.client as mqtt
 from ultralytics import YOLO
 from fast_plate_ocr import LicensePlateRecognizer
@@ -34,12 +35,12 @@ PORTICO_ID  = os.getenv("PORTICO_ID", "portico-norte-1")
 
 # ── AWS IoT Core MQTT ─────────────────────────────────────────────────────────
 # Configurar con las variables de entorno o rutas directas a los certificados
-MQTT_HOST       = os.getenv("MQTT_HOST", "TU-ENDPOINT.iot.us-east-1.amazonaws.com")
+MQTT_HOST       = os.getenv("MQTT_HOST", "a3r3zq6tdidsil-ats.iot.us-east-2.amazonaws.com")
 MQTT_PORT       = int(os.getenv("MQTT_PORT", "8883"))   # 8883 = TLS en AWS IoT Core
 MQTT_TOPIC      = "freeflow/camara"
-MQTT_CLIENT_ID  = os.getenv("MQTT_CLIENT_ID", "jetson-camara")
+MQTT_CLIENT_ID  = os.getenv("MQTT_CLIENT_ID", f"jetson-camara-{uuid.uuid4().hex[:6]}")
 # Rutas a los certificados descargados de AWS IoT Core
-MQTT_CA_CERT    = os.getenv("MQTT_CA_CERT",     "/home/labiot/certs/rootCA.pem")
+MQTT_CA_CERT    = os.getenv("MQTT_CA_CERT",     "/home/labiot/certs/AmazonRootCA1.pem")
 MQTT_CERT_FILE  = os.getenv("MQTT_CERT_FILE",   "/home/labiot/certs/device.pem.crt")
 MQTT_KEY_FILE   = os.getenv("MQTT_KEY_FILE",    "/home/labiot/certs/private.pem.key")
 
@@ -213,17 +214,22 @@ def hilo_stream():
 
 def hilo_captura():
     while not stop_event.is_set():
-        cap = cv2.VideoCapture(VIDEO_PATH, cv2.CAP_FFMPEG)
-        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'H264'))
-        cap.set(cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 5000)
+        print(f"[CAPTURA] Conectando a la cámara/stream en: {VIDEO_PATH}")
+        cap = cv2.VideoCapture(VIDEO_PATH)
 
+        # Si falla el método por defecto, intentar con CAP_FFMPEG
         if not cap.isOpened():
+            cap = cv2.VideoCapture(VIDEO_PATH, cv2.CAP_FFMPEG)
+
+        if cap.isOpened():
+            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+            cap.set(cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 5000)
+        else:
             print("[CAPTURA] No se pudo conectar al stream. Reintentando en 5s...")
             time.sleep(5)
             continue
 
-        print("[CAPTURA] Stream RTSP conectado.")
+        print("[CAPTURA] Stream RTSP conectado con éxito.")
 
         while cap.isOpened() and not stop_event.is_set():
             ret, frame = cap.read()
@@ -338,7 +344,17 @@ def hilo_inferencia(model, ocr):
 # Se llama desde main(), no como Thread.
 # ═══════════════════════════════════════════════════════════════
 def loop_display():
-    """Corre en el hilo principal. Presiona 'q' para salir."""
+    """Corre en el hilo principal. Soporta modo Headless y ventana gráfica si hay DISPLAY."""
+    if os.getenv("DISPLAY") is None:
+        print("[DISPLAY] Corriendo en modo HEADLESS (sin interfaz gráfica / SSH).")
+        try:
+            while not stop_event.is_set():
+                time.sleep(1)
+        except KeyboardInterrupt:
+            stop_event.set()
+        return
+
+    print("[DISPLAY] Corriendo en modo GUI (Interfaz Gráfica). Presiona 'q' en la ventana para salir.")
     while not stop_event.is_set():
         try:
             frame = display_queue.get(timeout=0.05)
