@@ -111,9 +111,10 @@ namespace FreeFlow.Api.Services
 
                         if (!string.IsNullOrWhiteSpace(clientCertB64) && !string.IsNullOrWhiteSpace(privateKeyB64))
                         {
-                            var cert = X509Certificate2.CreateFromPem(DecodePem(clientCertB64), DecodePem(privateKeyB64));
-                            cert = new X509Certificate2(cert.Export(X509ContentType.Pkcs12));
-                            o.WithClientCertificates(new X509CertificateCollection { cert });
+                            var cert      = X509Certificate2.CreateFromPem(DecodePem(clientCertB64), DecodePem(privateKeyB64));
+                            var certBytes = cert.Export(X509ContentType.Pkcs12);
+                            var certFinal = X509CertificateLoader.LoadPkcs12(certBytes, null);
+                            o.WithClientCertificates(new[] { certFinal });
                         }
                     });
                 }

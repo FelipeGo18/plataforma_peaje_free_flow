@@ -81,9 +81,10 @@ namespace FreeFlow.Api.Services
                                 var certPem = DecodePem(clientCertB64);
                                 var keyPem  = DecodePem(privateKeyB64);
                                 var cert    = X509Certificate2.CreateFromPem(certPem, keyPem);
-                                // En Windows necesita exportar/reimportar para cargar la clave privada
-                                cert = new X509Certificate2(cert.Export(X509ContentType.Pkcs12));
-                                o.WithClientCertificates(new X509CertificateCollection { cert });
+                                // Exportar a PKCS12 y recargar para que la clave privada quede enlazada
+                                var certBytes = cert.Export(X509ContentType.Pkcs12);
+                                var certFinal = X509CertificateLoader.LoadPkcs12(certBytes, null);
+                                o.WithClientCertificates(new[] { certFinal });
                                 _logger.LogInformation("[MQTT] Usando certificado X.509 (AWS IoT Core)");
                             }
                         });
