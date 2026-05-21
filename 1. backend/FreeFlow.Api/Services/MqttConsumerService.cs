@@ -38,7 +38,9 @@ namespace FreeFlow.Api.Services
             var enabled  = bool.Parse(_config["Mqtt:Enabled"] ?? "true");
             var host     = _config["Mqtt:Host"]     ?? "localhost";
             var port     = int.Parse(_config["Mqtt:Port"] ?? "1883");
-            var clientId = _config["Mqtt:ClientId"] ?? "freeflow-backend";
+            // Sufijo único para evitar que AWS IoT Core kickee instancias paralelas de Render
+            var baseId   = _config["Mqtt:ClientId"] ?? "freeflow-backend";
+            var clientId = $"{baseId}-{Guid.NewGuid().ToString("N")[..6]}";
             var username = _config["Mqtt:Username"];
             var password = _config["Mqtt:Password"];
             var useTls   = bool.Parse(_config["Mqtt:UseTls"] ?? "false");
