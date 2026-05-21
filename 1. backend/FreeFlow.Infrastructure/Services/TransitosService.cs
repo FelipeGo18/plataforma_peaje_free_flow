@@ -13,6 +13,7 @@ namespace FreeFlow.Infrastructure.Services
         private readonly Client _supabase;
         private readonly ITarifasService _tarifasService;
         private readonly IStripePagosService _stripePagosService;
+        private readonly IEmailService _emailService;
         private readonly Microsoft.Extensions.Caching.Memory.IMemoryCache _cache;
 
         private static readonly TimeSpan VENTANA_DEDUP = TimeSpan.FromSeconds(30);
@@ -22,11 +23,13 @@ namespace FreeFlow.Infrastructure.Services
             Client supabase, 
             ITarifasService tarifasService, 
             IStripePagosService stripePagosService,
+            IEmailService emailService,
             Microsoft.Extensions.Caching.Memory.IMemoryCache cache)
         {
             _supabase = supabase;
             _tarifasService = tarifasService;
             _stripePagosService = stripePagosService;
+            _emailService = emailService;
             _cache = cache;
         }
 
@@ -108,6 +111,9 @@ namespace FreeFlow.Infrastructure.Services
                     {
                         Console.WriteLine($"[Cobro] ✓ Stripe exitoso para {placa}");
                         estado = "cobrado";
+
+                        // Enviar recibo por correo (fire-and-forget, no bloquea el tránsito)
+                        _ = EnviarReciboAsync(userId!, placa, dto.PorticoId, monto, dto.Timestamp);
                     }
                     else
                     {
@@ -255,6 +261,29 @@ namespace FreeFlow.Infrastructure.Services
             }
 
             return false;
+        }
+
+        private async Task EnviarReciboAsync(string userId, string placa, string portico, decimal monto, DateTime fecha)
+        {
+            try
+            {
+                // Obtener el email del usuario desde Supabase Auth
+                var userDetails = await _supabase.Auth.Admin.GetUserById(userId);
+                var email = userDetails?.Email;
+                if (!string.IsNullOrWhiteSpace(email))
+                {
+                    await _emailService.EnviarReciboPeajeAsync(email, placa, portico, monto, fecha);
+                }
+                else
+                {
+                    Console.WriteLine($"[Email] Usuario {userId} no tiene email registrado — recibo omitido.");
+                }
+            }
+            catch (Exception ex)
+            {
+                // No propagar: el correo es opcional, el cobro ya fue exitoso
+                Console.WriteLine($"[Email] Error al enviar recibo para {placa}: {ex.Message}");
+            }
         }
 
         private async Task CrearInfraccionAsync(string transitoId, string placa, string? imagenUrl)
