@@ -267,16 +267,22 @@ namespace FreeFlow.Infrastructure.Services
         {
             try
             {
-                // Obtener el email del usuario desde Supabase Auth
-                var userDetails = await _supabase.Auth.Admin.GetUserById(userId);
-                var email = userDetails?.Email;
+                string? email = null;
+
+                // _supabase.Auth es IGotrueClient (interfaz); cast al tipo concreto para acceder a Admin
+                if (_supabase.Auth is Supabase.Gotrue.Client gotrueClient)
+                {
+                    var userDetails = await gotrueClient.Admin.GetUserById(userId);
+                    email = userDetails?.Email;
+                }
+
                 if (!string.IsNullOrWhiteSpace(email))
                 {
                     await _emailService.EnviarReciboPeajeAsync(email, placa, portico, monto, fecha);
                 }
                 else
                 {
-                    Console.WriteLine($"[Email] Usuario {userId} no tiene email registrado — recibo omitido.");
+                    Console.WriteLine($"[Email] Usuario {userId} sin email — recibo omitido.");
                 }
             }
             catch (Exception ex)
