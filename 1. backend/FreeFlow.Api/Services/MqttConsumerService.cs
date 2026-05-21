@@ -38,7 +38,9 @@ namespace FreeFlow.Api.Services
             var enabled  = bool.Parse(_config["Mqtt:Enabled"] ?? "true");
             var host     = _config["Mqtt:Host"]     ?? "localhost";
             var port     = int.Parse(_config["Mqtt:Port"] ?? "1883");
-            var clientId = _config["Mqtt:ClientId"] ?? "freeflow-backend";
+            // Sufijo único para evitar que AWS IoT Core kickee instancias paralelas de Render
+            var baseId   = _config["Mqtt:ClientId"] ?? "freeflow-backend";
+            var clientId = $"{baseId}-{Guid.NewGuid().ToString("N")[..6]}";
             var username = _config["Mqtt:Username"];
             var password = _config["Mqtt:Password"];
             var useTls   = bool.Parse(_config["Mqtt:UseTls"] ?? "false");
@@ -95,11 +97,11 @@ namespace FreeFlow.Api.Services
                     mqttClient.ApplicationMessageReceivedAsync += OnMessageReceived;
 
                     await mqttClient.ConnectAsync(options, stoppingToken);
-                    _logger.LogInformation("[MQTT] Conectado al broker {Host}:{Port}", host, port);
+                    _logger.LogInformation("[MQTT] ✓ Conectado al broker {Host}:{Port}", host, port);
 
                     await mqttClient.SubscribeAsync("freeflow/rfid",   MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce);
                     await mqttClient.SubscribeAsync("freeflow/camara", MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce);
-                    _logger.LogInformation("[MQTT] Suscrito a freeflow/rfid y freeflow/camara");
+                    _logger.LogInformation("[MQTT] ✓ Suscrito a freeflow/rfid y freeflow/camara");
 
                     // Mantener conexión viva hasta que se cancele o se desconecte
                     while (!stoppingToken.IsCancellationRequested && mqttClient.IsConnected)
@@ -126,7 +128,7 @@ namespace FreeFlow.Api.Services
             var topic   = e.ApplicationMessage.Topic;
             var payload = Encoding.UTF8.GetString(e.ApplicationMessage.PayloadSegment);
 
-            _logger.LogDebug("[MQTT] Mensaje en {Topic}: {Payload}", topic, payload);
+            _logger.LogInformation("[MQTT] ← Mensaje recibido | Topic={Topic} | Payload={Payload}", topic, payload);
 
             try
             {
