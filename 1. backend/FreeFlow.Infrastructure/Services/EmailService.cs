@@ -27,10 +27,9 @@ namespace FreeFlow.Infrastructure.Services
                 return;
             }
 
-            var fechaColombia = TimeZoneInfo.ConvertTimeFromUtc(
-                fecha.Kind == DateTimeKind.Utc ? fecha : DateTime.SpecifyKind(fecha, DateTimeKind.Utc),
-                TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time")
-            );
+            // Colombia = UTC-5, sin horario de verano. Usamos offset fijo para compatibilidad Linux/Windows.
+            var fechaUtc      = fecha.Kind == DateTimeKind.Utc ? fecha : DateTime.SpecifyKind(fecha, DateTimeKind.Utc);
+            var fechaColombia = fechaUtc.AddHours(-5);
 
             var montoFormato = monto.ToString("C0", new System.Globalization.CultureInfo("es-CO"));
             var fechaFormato = fechaColombia.ToString("dd 'de' MMMM 'de' yyyy, hh:mm tt",
