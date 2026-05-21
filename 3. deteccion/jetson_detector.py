@@ -62,6 +62,11 @@ display_queue = queue.Queue(maxsize=QUEUE_MAXSIZE)
 stream_queue  = queue.Queue(maxsize=4)
 stop_event    = threading.Event()
 
+# ── Estado global: última placa detectada (para overlay persistente) ───────────
+_ultima_placa  = ""
+_ultimo_ts     = 0.0
+_lock_placa    = threading.Lock()
+
 # ── Cliente MQTT → AWS IoT Core (TLS con certificado X.509) ──────────────────
 def _crear_mqtt_client() -> mqtt.Client:
     client = mqtt.Client(client_id=MQTT_CLIENT_ID, protocol=mqtt.MQTTv311)
@@ -262,9 +267,15 @@ def hilo_captura():
 # frame anotado en display_queue.
 # ═══════════════════════════════════════════════════════════════
 def hilo_inferencia(model, ocr):
+    global _ultima_placa, _ultimo_ts
     ultimo_reporte: dict[str, float] = {}
-    INFER_INTERVAL = 0.15   # corre YOLO máximo cada 150ms (~6-7fps)
-    last_infer = 0.0
+    INFER_INTERVAL  = 0.15   # corre YOLO máximo cada 150ms (~6-7fps)
+    BBOX_PERSIST_S  = 3.0    # mantiene el bounding box visible por 3 segundos
+    last_infer      = 0.0
+
+    # Estado para bbox persistente
+    ultimo_bbox: tuple | None = None   # (x1,y1,x2,y2,texto,conf,tipo)
+    ultimo_bbox_t = 0.0
 
     while not stop_event.is_set():
         try:
@@ -281,6 +292,7 @@ def hilo_inferencia(model, ocr):
         resultados = model.predict(frame, verbose=False)
         resultado  = resultados[0]
         display    = frame.copy()
+        placa_detectada = False
 
         for box in resultado.boxes:
             clase = resultado.names[int(box.cls[0])]
@@ -301,27 +313,72 @@ def hilo_inferencia(model, ocr):
                 continue
 
             texto         = texto.strip().upper()
-            ahora         = time.time()
             confianza_pct = round(float(box.conf[0]) * 100, 2)
             tipo          = detectar_tipo_vehiculo(resultado, (x1, y1, x2, y2))
 
             # ── Anotación visual ─────────────────────────────────────
-            en_cooldown = (ahora - ultimo_reporte.get(texto, 0)) < COOLDOWN_SEG
-            color = (0, 165, 255) if en_cooldown else (0, 255, 0)
-            cv2.rectangle(display, (x1, y1), (x2, y2), color, 2)
+            en_cooldown = (now - ultimo_reporte.get(texto, 0)) < COOLDOWN_SEG
+            color = (0, 165, 255) if en_cooldown else (0, 255, 0)  # naranja | verde
+
+            # Bounding box con grosor visible
+            cv2.rectangle(display, (x1, y1), (x2, y2), color, 3)
+
+            # Fondo semitransparente para el texto
             label = f"{texto}  {confianza_pct}%"
             if tipo:
                 label += f"  [{tipo}]"
             if en_cooldown:
-                label += "  (cooldown)"
-            cv2.putText(display, label, (x1, y1 - 8),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2)
+                label += "  cooldown"
+            (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 2)
+            cv2.rectangle(display, (x1, y1 - th - 14), (x1 + tw + 6, y1), color, -1)
+            cv2.putText(display, label, (x1 + 3, y1 - 6),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 2)
+
+            # Actualizar bbox persistente
+            ultimo_bbox   = (x1, y1, x2, y2, texto, confianza_pct, tipo)
+            ultimo_bbox_t = now
+            placa_detectada = True
 
             if en_cooldown:
                 continue
 
-            ultimo_reporte[texto] = ahora
+            ultimo_reporte[texto] = now
+            with _lock_placa:
+                _ultima_placa = texto
+                _ultimo_ts    = now
             enviar_deteccion(texto, confianza_pct, tipo)
+
+        # ── Bbox persistente: muestra el último por 3 segundos ────────────────
+        if not placa_detectada and ultimo_bbox and (now - ultimo_bbox_t) < BBOX_PERSIST_S:
+            x1, y1, x2, y2, texto, conf, tipo = ultimo_bbox
+            color = (100, 100, 220)   # azul suave (indica que es el último, no actual)
+            cv2.rectangle(display, (x1, y1), (x2, y2), color, 2)
+            lbl = f"{texto} {conf}% (último)"
+            (tw, th), _ = cv2.getTextSize(lbl, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)
+            cv2.rectangle(display, (x1, y1 - th - 12), (x1 + tw + 4, y1), color, -1)
+            cv2.putText(display, lbl, (x1 + 2, y1 - 5),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+
+        # ── Overlay siempre visible: timestamp + última placa ─────────────────
+        h, w = display.shape[:2]
+        ts_str = time.strftime("%H:%M:%S")
+
+        # Barra superior semi-transparente
+        overlay = display.copy()
+        cv2.rectangle(overlay, (0, 0), (w, 40), (0, 0, 0), -1)
+        cv2.addWeighted(overlay, 0.5, display, 0.5, 0, display)
+
+        cv2.putText(display, f"FreeFlow  {ts_str}",
+                    (10, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 200, 255), 2)
+
+        with _lock_placa:
+            ultima = _ultima_placa
+            diff_s = int(now - _ultimo_ts) if _ultima_placa else -1
+
+        if ultima:
+            status_txt = f"Detectada: {ultima}  ({diff_s}s)"
+            cv2.putText(display, status_txt,
+                        (w - 320, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 150), 2)
 
         # ── Manda el frame anotado a display y stream (colas separadas) ──
         for q in (display_queue, stream_queue):

@@ -95,11 +95,11 @@ namespace FreeFlow.Api.Services
                     mqttClient.ApplicationMessageReceivedAsync += OnMessageReceived;
 
                     await mqttClient.ConnectAsync(options, stoppingToken);
-                    _logger.LogInformation("[MQTT] Conectado al broker {Host}:{Port}", host, port);
+                    _logger.LogInformation("[MQTT] ✓ Conectado al broker {Host}:{Port}", host, port);
 
                     await mqttClient.SubscribeAsync("freeflow/rfid",   MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce);
                     await mqttClient.SubscribeAsync("freeflow/camara", MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce);
-                    _logger.LogInformation("[MQTT] Suscrito a freeflow/rfid y freeflow/camara");
+                    _logger.LogInformation("[MQTT] ✓ Suscrito a freeflow/rfid y freeflow/camara");
 
                     // Mantener conexión viva hasta que se cancele o se desconecte
                     while (!stoppingToken.IsCancellationRequested && mqttClient.IsConnected)
@@ -126,7 +126,7 @@ namespace FreeFlow.Api.Services
             var topic   = e.ApplicationMessage.Topic;
             var payload = Encoding.UTF8.GetString(e.ApplicationMessage.PayloadSegment);
 
-            _logger.LogDebug("[MQTT] Mensaje en {Topic}: {Payload}", topic, payload);
+            _logger.LogInformation("[MQTT] ← Mensaje recibido | Topic={Topic} | Payload={Payload}", topic, payload);
 
             try
             {
