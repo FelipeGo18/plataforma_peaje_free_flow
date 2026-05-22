@@ -84,11 +84,13 @@ namespace FreeFlow.Infrastructure.Services
 
             message.Body = body.ToMessageBody();
 
+            using var cts  = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             using var smtp = new SmtpClient();
-            await smtp.ConnectAsync("smtp.gmail.com", 587, SecureSocketOptions.StartTls);
-            await smtp.AuthenticateAsync(gmailUser, gmailPass);
-            await smtp.SendAsync(message);
-            await smtp.DisconnectAsync(true);
+            // Puerto 465 (SSL directo) — más compatible con firewalls de cloud hosting
+            await smtp.ConnectAsync("smtp.gmail.com", 465, SecureSocketOptions.SslOnConnect, cts.Token);
+            await smtp.AuthenticateAsync(gmailUser, gmailPass, cts.Token);
+            await smtp.SendAsync(message, cancellationToken: cts.Token);
+            await smtp.DisconnectAsync(true, cts.Token);
 
             Console.WriteLine($"[Email] Recibo enviado a {destinatario} para placa {placa}");
         }
