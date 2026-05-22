@@ -303,7 +303,9 @@ namespace FreeFlow.Infrastructure.Services
 
                 if (!string.IsNullOrWhiteSpace(email))
                 {
+                    Console.WriteLine($"[Email] Intentando enviar recibo a {email} para placa {placa}...");
                     await _emailService.EnviarReciboPeajeAsync(email, placa, portico, monto, fecha);
+                    Console.WriteLine($"[Email] ✓ Recibo enviado a {email} para placa {placa}");
                 }
                 else
                 {
@@ -313,7 +315,7 @@ namespace FreeFlow.Infrastructure.Services
             catch (Exception ex)
             {
                 // No propagar: el correo es opcional, el cobro ya fue exitoso
-                Console.WriteLine($"[Email] Error al enviar recibo para {placa}: {ex.Message}");
+                Console.WriteLine($"[Email] ERROR al enviar recibo para {placa}: {ex}");
             }
         }
 
