@@ -24,6 +24,15 @@ namespace FreeFlow.Api.Controllers.Transitos
         private string? GetUserId() =>
             User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
 
+        /// <summary>Confirmación de endpoint requerida por AWS IoT Core antes de enviar mensajes.</summary>
+        [HttpGet]
+        [AllowAnonymous]
+        public IActionResult ConfirmarAwsIot([FromQuery] string? confirmationToken)
+        {
+            // AWS IoT Core hace GET con confirmationToken para verificar propiedad del endpoint
+            return Ok(new { confirmationToken });
+        }
+
         /// <summary>Endpoint llamado por el lector RFID al detectar un tag.</summary>
         [HttpPost("rfid")]
         [AllowAnonymous]
