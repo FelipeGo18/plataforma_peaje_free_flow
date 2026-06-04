@@ -32,18 +32,18 @@ PORTICO_ID      = os.getenv("PORTICO_ID", "portico-norte-1")
 COOLDOWN_SEG    = int(os.getenv("COOLDOWN_SEG", "30"))   # segundos entre reportes del mismo EPC
 
 # ── AWS IoT Core MQTT ─────────────────────────────────────────────────────────
-MQTT_HOST       = os.getenv("MQTT_HOST",      "a3r3zq6tdidsil-ats.iot.us-east-2.amazonaws.com")
+MQTT_HOST       = os.getenv("MQTT_HOST",      "a3r3zq6tdidsil-ats.iot.us-east-1.amazonaws.com")
 MQTT_PORT       = int(os.getenv("MQTT_PORT",  "8883"))
 MQTT_TOPIC      = "freeflow/rfid"
-MQTT_CLIENT_ID  = os.getenv("MQTT_CLIENT_ID", f"antena-rfid-{uuid.uuid4().hex[:6]}")
+MQTT_CLIENT_ID  = os.getenv("MQTT_CLIENT_ID", "jetson-rfid")
 
-# Rutas a los certificados de la antena (en tu PC Windows)
-_BASE_CERTS = os.path.join(os.path.dirname(__file__), "certificados_antena")
+# Rutas a los certificados del RFID (en tu PC Windows)
+_BASE_CERTS = r"C:\Users\DELL\Documents\CertificadosIOT"
 MQTT_CA_CERT    = os.getenv("MQTT_CA_CERT",   os.path.join(_BASE_CERTS, "AmazonRootCA1.pem"))
 MQTT_CERT_FILE  = os.getenv("MQTT_CERT_FILE", os.path.join(_BASE_CERTS,
-    "e8f765eedd6df823f93d8534b89be7cbf90a50915b4731deaf69466f7e1f4ec6-certificate.pem.crt"))
+    "9e2299355cc45900d76e0483d2c5f7a6ca01c11c09cfce5642b69071935ddb77(RFID)-certificate.pem.crt"))
 MQTT_KEY_FILE   = os.getenv("MQTT_KEY_FILE",  os.path.join(_BASE_CERTS,
-    "e8f765eedd6df823f93d8534b89be7cbf90a50915b4731deaf69466f7e1f4ec6-private.pem.key"))
+    "9e2299355cc45900d76e0483d2c5f7a6ca01c11c09cfce5642b69071935ddb77(RFID)-private.pem.key"))
 # ──────────────────────────────────────────────────────────────────────────────
 
 # Estado de cooldown por EPC

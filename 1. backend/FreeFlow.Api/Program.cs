@@ -15,8 +15,25 @@ builder.Services.AddControllers()
     });
 builder.Services.AddSignalR();
 builder.Services.AddOpenApi();
-builder.Services.AddHttpClient("MediaMTX");
-builder.Services.AddHttpClient("Jetson");
+
+builder.Logging.AddFilter("System.Net.Http.HttpClient.MediaMTX", LogLevel.Warning);
+builder.Logging.AddFilter("System.Net.Http.HttpClient.Jetson", LogLevel.Warning);
+
+var mediaMtxTimeoutMs = int.TryParse(builder.Configuration["MediaMTX:TimeoutMs"], out var mtxTimeout)
+    ? mtxTimeout
+    : 2000;
+var jetsonTimeoutMs = int.TryParse(builder.Configuration["Jetson:TimeoutMs"], out var jetsonTimeout)
+    ? jetsonTimeout
+    : 3000;
+
+builder.Services.AddHttpClient("MediaMTX", client =>
+{
+    client.Timeout = TimeSpan.FromMilliseconds(mediaMtxTimeoutMs);
+});
+builder.Services.AddHttpClient("Jetson", client =>
+{
+    client.Timeout = TimeSpan.FromMilliseconds(jetsonTimeoutMs);
+});
 builder.Services.AddMemoryCache();
 
 var supabaseUrl = builder.Configuration["Supabase:Url"];
