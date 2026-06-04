@@ -23,26 +23,25 @@ import time
 import json
 import threading
 import queue
-import uuid
 import paho.mqtt.client as mqtt
 from ultralytics import YOLO
 from fast_plate_ocr import LicensePlateRecognizer
 
 # ── Configuración ─────────────────────────────────────────────────────────────
-VIDEO_PATH  = os.getenv("VIDEO_PATH", "rtsp://admin:Reolink2025@172.16.34.53/h264Preview_01_main")
+VIDEO_PATH  = os.getenv("VIDEO_PATH", "rtsp://admin:Camara00@172.16.118.115/h264Preview_01_main")
 MODEL_PATH  = os.getenv("MODEL_PATH", "/home/labiot/felipe/yolo-alpr/entrenamiento1280x1280/runs/detect/train6/weights/best.pt")
 PORTICO_ID  = os.getenv("PORTICO_ID", "portico-norte-1")
 
 # ── AWS IoT Core MQTT ─────────────────────────────────────────────────────────
 # Configurar con las variables de entorno o rutas directas a los certificados
-MQTT_HOST       = os.getenv("MQTT_HOST", "a3r3zq6tdidsil-ats.iot.us-east-2.amazonaws.com")
+MQTT_HOST       = os.getenv("MQTT_HOST", "a3r3zq6tdidsil-ats.iot.us-east-1.amazonaws.com")
 MQTT_PORT       = int(os.getenv("MQTT_PORT", "8883"))   # 8883 = TLS en AWS IoT Core
 MQTT_TOPIC      = "freeflow/camara"
-MQTT_CLIENT_ID  = os.getenv("MQTT_CLIENT_ID", f"jetson-camara-{uuid.uuid4().hex[:6]}")
+MQTT_CLIENT_ID  = os.getenv("MQTT_CLIENT_ID", "jetson-camara")
 # Rutas a los certificados descargados de AWS IoT Core
 MQTT_CA_CERT    = os.getenv("MQTT_CA_CERT",     "/home/labiot/certs/AmazonRootCA1.pem")
-MQTT_CERT_FILE  = os.getenv("MQTT_CERT_FILE",   "/home/labiot/certs/device.pem.crt")
-MQTT_KEY_FILE   = os.getenv("MQTT_KEY_FILE",    "/home/labiot/certs/private.pem.key")
+MQTT_CERT_FILE  = os.getenv("MQTT_CERT_FILE",   "/home/labiot/certs/59c89414dea51b594097857b705709cc9fc272a6830374df8321cb440ac3dc6c-certificate.pem.crt")
+MQTT_KEY_FILE   = os.getenv("MQTT_KEY_FILE",    "/home/labiot/certs/59c89414dea51b594097857b705709cc9fc272a6830374df8321cb440ac3dc6c-private.pem.key")
 
 # ── Stream MediaMTX (si aplica en producción) ─────────────────────────────────
 MEDIAMTX_HOST  = os.getenv("MEDIAMTX_HOST", "localhost")
@@ -61,11 +60,6 @@ raw_queue     = queue.Queue(maxsize=QUEUE_MAXSIZE)
 display_queue = queue.Queue(maxsize=QUEUE_MAXSIZE)
 stream_queue  = queue.Queue(maxsize=4)
 stop_event    = threading.Event()
-
-# ── Estado global: última placa detectada (para overlay persistente) ───────────
-_ultima_placa  = ""
-_ultimo_ts     = 0.0
-_lock_placa    = threading.Lock()
 
 # ── Cliente MQTT → AWS IoT Core (TLS con certificado X.509) ──────────────────
 def _crear_mqtt_client() -> mqtt.Client:
@@ -219,42 +213,44 @@ def hilo_stream():
 
 def hilo_captura():
     while not stop_event.is_set():
-        print(f"[CAPTURA] Conectando a la cámara/stream en: {VIDEO_PATH}")
-        cap = cv2.VideoCapture(VIDEO_PATH)
+        # Forzar TCP y aumentar buffer para evitar errores H264 CABAC por pérdida de paquetes UDP
+        os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = (
+            "rtsp_transport;tcp|"
+            "buffer_size;2097152|"    # 2 MB de buffer de red
+            "max_delay;500000|"       # 500ms tolerancia de jitter
+            "stimeout;5000000"        # 5s timeout de socket
+        )
+        cap = cv2.VideoCapture(VIDEO_PATH, cv2.CAP_FFMPEG)
+        cap.set(cv2.CAP_PROP_BUFFERSIZE, 3)          # mínimo para decodificar un GOP completo
+        cap.set(cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 8000)
 
-        # Si falla el método por defecto, intentar con CAP_FFMPEG
         if not cap.isOpened():
-            cap = cv2.VideoCapture(VIDEO_PATH, cv2.CAP_FFMPEG)
-
-        if cap.isOpened():
-            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-            cap.set(cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 5000)
-        else:
             print("[CAPTURA] No se pudo conectar al stream. Reintentando en 5s...")
             time.sleep(5)
             continue
 
-        print("[CAPTURA] Stream RTSP conectado con éxito.")
+        print("[CAPTURA] Stream RTSP conectado.")
 
         while cap.isOpened() and not stop_event.is_set():
             ret, frame = cap.read()
             if not ret:
                 print("[CAPTURA] Stream perdido — reconectando en 3s...")
                 time.sleep(3)
-                break  # sale del loop interno → reconecta
+                break
 
-            # Descarta el frame más viejo si la cola está llena
-            # para que la inferencia siempre use el frame más reciente
+            # Solo encola si la inferencia puede consumirlo (~8fps máximo)
+            # Evita saturar la Jetson con frames que serán descartados de todas formas
             if raw_queue.full():
                 try:
                     raw_queue.get_nowait()
                 except queue.Empty:
                     pass
+                time.sleep(0.05)  # 50ms de pausa cuando la cola está llena
 
             try:
                 raw_queue.put_nowait(frame)
             except queue.Full:
-                pass  # descartado, la siguiente iteración trae otro
+                pass
 
         cap.release()
 
@@ -267,15 +263,9 @@ def hilo_captura():
 # frame anotado en display_queue.
 # ═══════════════════════════════════════════════════════════════
 def hilo_inferencia(model, ocr):
-    global _ultima_placa, _ultimo_ts
     ultimo_reporte: dict[str, float] = {}
-    INFER_INTERVAL  = 0.15   # corre YOLO máximo cada 150ms (~6-7fps)
-    BBOX_PERSIST_S  = 3.0    # mantiene el bounding box visible por 3 segundos
-    last_infer      = 0.0
-
-    # Estado para bbox persistente
-    ultimo_bbox: tuple | None = None   # (x1,y1,x2,y2,texto,conf,tipo)
-    ultimo_bbox_t = 0.0
+    INFER_INTERVAL = 0.15   # corre YOLO máximo cada 150ms (~6-7fps)
+    last_infer = 0.0
 
     while not stop_event.is_set():
         try:
@@ -292,7 +282,6 @@ def hilo_inferencia(model, ocr):
         resultados = model.predict(frame, verbose=False)
         resultado  = resultados[0]
         display    = frame.copy()
-        placa_detectada = False
 
         for box in resultado.boxes:
             clase = resultado.names[int(box.cls[0])]
@@ -313,72 +302,27 @@ def hilo_inferencia(model, ocr):
                 continue
 
             texto         = texto.strip().upper()
+            ahora         = time.time()
             confianza_pct = round(float(box.conf[0]) * 100, 2)
             tipo          = detectar_tipo_vehiculo(resultado, (x1, y1, x2, y2))
 
             # ── Anotación visual ─────────────────────────────────────
-            en_cooldown = (now - ultimo_reporte.get(texto, 0)) < COOLDOWN_SEG
-            color = (0, 165, 255) if en_cooldown else (0, 255, 0)  # naranja | verde
-
-            # Bounding box con grosor visible
-            cv2.rectangle(display, (x1, y1), (x2, y2), color, 3)
-
-            # Fondo semitransparente para el texto
+            en_cooldown = (ahora - ultimo_reporte.get(texto, 0)) < COOLDOWN_SEG
+            color = (0, 165, 255) if en_cooldown else (0, 255, 0)
+            cv2.rectangle(display, (x1, y1), (x2, y2), color, 2)
             label = f"{texto}  {confianza_pct}%"
             if tipo:
                 label += f"  [{tipo}]"
             if en_cooldown:
-                label += "  cooldown"
-            (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 2)
-            cv2.rectangle(display, (x1, y1 - th - 14), (x1 + tw + 6, y1), color, -1)
-            cv2.putText(display, label, (x1 + 3, y1 - 6),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 2)
-
-            # Actualizar bbox persistente
-            ultimo_bbox   = (x1, y1, x2, y2, texto, confianza_pct, tipo)
-            ultimo_bbox_t = now
-            placa_detectada = True
+                label += "  (cooldown)"
+            cv2.putText(display, label, (x1, y1 - 8),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2)
 
             if en_cooldown:
                 continue
 
-            ultimo_reporte[texto] = now
-            with _lock_placa:
-                _ultima_placa = texto
-                _ultimo_ts    = now
+            ultimo_reporte[texto] = ahora
             enviar_deteccion(texto, confianza_pct, tipo)
-
-        # ── Bbox persistente: muestra el último por 3 segundos ────────────────
-        if not placa_detectada and ultimo_bbox and (now - ultimo_bbox_t) < BBOX_PERSIST_S:
-            x1, y1, x2, y2, texto, conf, tipo = ultimo_bbox
-            color = (100, 100, 220)   # azul suave (indica que es el último, no actual)
-            cv2.rectangle(display, (x1, y1), (x2, y2), color, 2)
-            lbl = f"{texto} {conf}% (último)"
-            (tw, th), _ = cv2.getTextSize(lbl, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)
-            cv2.rectangle(display, (x1, y1 - th - 12), (x1 + tw + 4, y1), color, -1)
-            cv2.putText(display, lbl, (x1 + 2, y1 - 5),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-
-        # ── Overlay siempre visible: timestamp + última placa ─────────────────
-        h, w = display.shape[:2]
-        ts_str = time.strftime("%H:%M:%S")
-
-        # Barra superior semi-transparente
-        overlay = display.copy()
-        cv2.rectangle(overlay, (0, 0), (w, 40), (0, 0, 0), -1)
-        cv2.addWeighted(overlay, 0.5, display, 0.5, 0, display)
-
-        cv2.putText(display, f"FreeFlow  {ts_str}",
-                    (10, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 200, 255), 2)
-
-        with _lock_placa:
-            ultima = _ultima_placa
-            diff_s = int(now - _ultimo_ts) if _ultima_placa else -1
-
-        if ultima:
-            status_txt = f"Detectada: {ultima}  ({diff_s}s)"
-            cv2.putText(display, status_txt,
-                        (w - 320, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 150), 2)
 
         # ── Manda el frame anotado a display y stream (colas separadas) ──
         for q in (display_queue, stream_queue):
@@ -401,17 +345,7 @@ def hilo_inferencia(model, ocr):
 # Se llama desde main(), no como Thread.
 # ═══════════════════════════════════════════════════════════════
 def loop_display():
-    """Corre en el hilo principal. Soporta modo Headless y ventana gráfica si hay DISPLAY."""
-    if os.getenv("DISPLAY") is None:
-        print("[DISPLAY] Corriendo en modo HEADLESS (sin interfaz gráfica / SSH).")
-        try:
-            while not stop_event.is_set():
-                time.sleep(1)
-        except KeyboardInterrupt:
-            stop_event.set()
-        return
-
-    print("[DISPLAY] Corriendo en modo GUI (Interfaz Gráfica). Presiona 'q' en la ventana para salir.")
+    """Corre en el hilo principal. Presiona 'q' para salir."""
     while not stop_event.is_set():
         try:
             frame = display_queue.get(timeout=0.05)
@@ -463,3 +397,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

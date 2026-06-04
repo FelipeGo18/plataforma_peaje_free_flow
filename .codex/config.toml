@@ -1,0 +1,9 @@
+[mcp_servers.supabase]
+args = [
+    "-y",
+    "@supabase/mcp-server-supabase@latest",
+]
+command = "npx"
+
+[mcp_servers.supabase.env]
+SUPABASE_ACCESS_TOKEN = "sbp_de537f17516e1e1c2c54d3d145e967cff18cad69"

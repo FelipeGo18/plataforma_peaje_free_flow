@@ -61,9 +61,14 @@ namespace FreeFlow.Api.Services
                     var factory = new MqttFactory();
                     using var mqttClient = factory.CreateMqttClient();
 
+                    // Resolver DNS explícitamente para evitar el error "Unspecified" de MQTTnet v4
+                    var hostEntry = await System.Net.Dns.GetHostEntryAsync(host, stoppingToken);
+                    var resolvedIp = hostEntry.AddressList.First(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork).ToString();
+                    _logger.LogInformation("[MQTT] DNS resuelto: {Host} → {Ip}", host, resolvedIp);
+
                     var optionsBuilder = new MqttClientOptionsBuilder()
                         .WithClientId(clientId)
-                        .WithTcpServer(host, port)
+                        .WithTcpServer(resolvedIp, port)
                         .WithCleanSession();
 
                     // Autenticación usuario/contraseña (HiveMQ Cloud, etc.)
@@ -76,6 +81,7 @@ namespace FreeFlow.Api.Services
                         optionsBuilder = optionsBuilder.WithTlsOptions(o =>
                         {
                             o.UseTls();
+                            o.WithSslProtocols(System.Security.Authentication.SslProtocols.Tls12);
                             o.WithCertificateValidationHandler(_ => true); // Confiar en cert de AWS
 
                             if (!string.IsNullOrWhiteSpace(clientCertB64) && !string.IsNullOrWhiteSpace(privateKeyB64))

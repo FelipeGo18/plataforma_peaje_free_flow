@@ -94,7 +94,7 @@ export PORTICO_ID="portico-norte-1"
 export MODEL_PATH="/home/labiot/felipe/yolo-alpr/entrenamiento1280x1280/runs/detect/train6/weights/best.pt"
 
 # URL del stream de la cámara RTSP (cambia si es diferente)
-export VIDEO_PATH="rtsp://admin:Reolink2025@172.16.34.53/h264Preview_01_main"
+export VIDEO_PATH="rtsp://admin:Camara00@172.16.118.115/h264Preview_01_main"
 EOF
 
 log "Archivo $ENV_FILE creado."
