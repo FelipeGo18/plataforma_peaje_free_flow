@@ -125,7 +125,7 @@ def post_to_backend(placa, confianza, tipo_vehiculo, imagen_url=None):
         )
         if response.status_code in [200, 201]:
             data = response.json()
-            print(f"  ✓ Backend: {placa} → Estado: {data.get('estado')} | Monto: ${data.get('monto')} | User: {data.get('userId', 'NO REGISTRADO')} | Categoría: {categoria}")
+            print(f"  ✓ Backend: {placa} → Estado: {data.get('estado')} | Monto: ${data.get('monto')} | User: {data.get('userId', 'NO REGISTRADO')} | Categoría: {categoria_estimada}")
         else:
             print(f"  ✗ Error Backend [{response.status_code}]: {response.text}")
     except Exception as e:
