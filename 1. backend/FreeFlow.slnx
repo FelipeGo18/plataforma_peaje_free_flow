@@ -1,5 +1,9 @@
 <Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/FreeFlow.Domain.Tests/FreeFlow.Domain.Tests.csproj" />
+  </Folder>
   <Project Path="FreeFlow.Api/FreeFlow.Api.csproj" />
   <Project Path="FreeFlow.Core/FreeFlow.Core.csproj" />
+  <Project Path="FreeFlow.Domain/FreeFlow.Domain.csproj" />
   <Project Path="FreeFlow.Infrastructure/FreeFlow.Infrastructure.csproj" />
 </Solution>
