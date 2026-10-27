@@ -1,5 +1,7 @@
 using FreeFlow.Core.DTOs.Vehiculos;
 using FreeFlow.Core.Interfaces;
+using FreeFlow.Domain.Tarifas;
+using FreeFlow.Domain.Vehiculos;
 using FreeFlow.Infrastructure.Models.Vehiculos;
 using Supabase;
 
@@ -7,9 +9,9 @@ namespace FreeFlow.Infrastructure.Services
 {
     public class VehiculosService : IVehiculosService
     {
+        private const int LimitePersonaNatural = 5;
+
         private readonly Client _supabase;
-        private static readonly System.Text.RegularExpressions.Regex _placaRegex =
-            new(@"^[A-Z]{3}\d{3}$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         public VehiculosService(Client supabase)
         {
@@ -29,35 +31,29 @@ namespace FreeFlow.Infrastructure.Services
 
         public async Task<VehiculoDto> CreateAsync(string userId, CreateVehiculoDto dto)
         {
-            var placa = dto.Placa.Trim().ToUpperInvariant();
+            var placa = Placa.Normalizar(dto.Placa);
+            var categoria = ValidarPlacaYCategoria(placa, dto.Categoria);
 
-            if (!_placaRegex.IsMatch(placa))
-                throw new ArgumentException("Formato de placa inválido. Use 3 letras + 3 dígitos (ej: ABC123).");
-
-            var existing = await _supabase
+            var propios = await _supabase
                 .From<VehiculoModel>()
                 .Where(v => v.UserId == userId && v.Activo == true)
                 .Get();
 
-            if (existing.Models.Count >= 5)
-                throw new InvalidOperationException("Límite de 5 vehículos por cuenta alcanzado.");
+            if (propios.Models.Count >= LimitePersonaNatural)
+                throw new InvalidOperationException($"Límite de {LimitePersonaNatural} vehículos por cuenta alcanzado.");
 
-            if (existing.Models.Any(v => v.Placa == placa))
+            // Una placa activa pertenece a una sola cuenta en todo el sistema (RN-23).
+            var mismaPlaca = await _supabase
+                .From<VehiculoModel>()
+                .Where(v => v.Placa == placa && v.Activo == true)
+                .Get();
+
+            if (mismaPlaca.Models.Any(v => v.UserId == userId))
                 throw new InvalidOperationException($"La placa {placa} ya está registrada en tu cuenta.");
+            if (mismaPlaca.Models.Any())
+                throw new InvalidOperationException($"La placa {placa} ya está registrada en otra cuenta. Si es tuya, radica una PQR.");
 
-            // Validar que el RFID no esté ya asignado a OTRO vehículo (en toda la BD)
-            if (!string.IsNullOrWhiteSpace(dto.RfidTag))
-            {
-                var rfidNorm = dto.RfidTag.Trim().ToUpperInvariant();
-                var rfidExisting = await _supabase
-                    .From<VehiculoModel>()
-                    .Where(v => v.RfidTag == rfidNorm)
-                    .Get();
-
-                if (rfidExisting.Models.Any())
-                    throw new InvalidOperationException(
-                        $"El tag RFID '{rfidNorm}' ya está asociado a otro vehículo. Cada tag es único.");
-            }
+            var rfid = await ValidarRfidAsync(dto.RfidTag, vehiculoIdPropio: null);
 
             var model = new VehiculoModel
             {
@@ -67,15 +63,16 @@ namespace FreeFlow.Infrastructure.Services
                 Marca = dto.Marca.Trim(),
                 Modelo = dto.Modelo.Trim(),
                 Anio = dto.Anio,
-                Categoria = dto.Categoria,
-                RfidTag = dto.RfidTag?.Trim().ToUpperInvariant(),
+                Categoria = categoria,
+                // Las categorías exentas se cobran como I hasta que el staff las confirme (RN-10).
+                CategoriaVerificada = !Categorias.RequiereVerificacion(categoria),
+                RfidTag = rfid,
                 Activo = true,
                 CreadoEn = DateTime.UtcNow
             };
 
             var response = await _supabase.From<VehiculoModel>().Insert(model);
-            var inserted = response.Models.FirstOrDefault() ?? model;
-            return MapToDto(inserted);
+            return MapToDto(response.Models.FirstOrDefault() ?? model);
         }
 
         public async Task<VehiculoDto> UpdateAsync(string userId, string vehiculoId, CreateVehiculoDto dto)
@@ -88,25 +85,20 @@ namespace FreeFlow.Infrastructure.Services
             var vehiculo = response.Models.FirstOrDefault()
                 ?? throw new KeyNotFoundException("Vehículo no encontrado.");
 
-            // Validar RFID duplicado al editar (ignorar el propio vehículo)
-            if (!string.IsNullOrWhiteSpace(dto.RfidTag))
-            {
-                var rfidNorm = dto.RfidTag.Trim().ToUpperInvariant();
-                var rfidExisting = await _supabase
-                    .From<VehiculoModel>()
-                    .Where(v => v.RfidTag == rfidNorm)
-                    .Get();
+            var categoria = ValidarPlacaYCategoria(vehiculo.Placa, dto.Categoria);
+            var rfid = await ValidarRfidAsync(dto.RfidTag, vehiculoIdPropio: vehiculoId);
 
-                if (rfidExisting.Models.Any(v => v.Id != vehiculoId))
-                    throw new InvalidOperationException(
-                        $"El tag RFID '{rfidNorm}' ya está asociado a otro vehículo. Cada tag es único.");
+            if (!string.Equals(vehiculo.Categoria, categoria, StringComparison.OrdinalIgnoreCase))
+            {
+                vehiculo.Categoria = categoria;
+                // Cambiar a una categoría exenta vuelve a requerir verificación del staff.
+                vehiculo.CategoriaVerificada = !Categorias.RequiereVerificacion(categoria);
             }
 
             vehiculo.Marca = dto.Marca.Trim();
             vehiculo.Modelo = dto.Modelo.Trim();
             vehiculo.Anio = dto.Anio;
-            vehiculo.Categoria = dto.Categoria;
-            vehiculo.RfidTag = dto.RfidTag?.Trim().ToUpperInvariant();
+            vehiculo.RfidTag = rfid;
 
             var updated = await _supabase.From<VehiculoModel>().Update(vehiculo);
             return MapToDto(updated.Models.FirstOrDefault() ?? vehiculo);
@@ -126,6 +118,64 @@ namespace FreeFlow.Infrastructure.Services
             await _supabase.From<VehiculoModel>().Update(vehiculo);
         }
 
+        public async Task<List<VehiculoDto>> GetPorVerificarAsync()
+        {
+            var response = await _supabase
+                .From<VehiculoModel>()
+                .Where(v => v.Activo == true && v.CategoriaVerificada == false)
+                .Order("creado_en", Supabase.Postgrest.Constants.Ordering.Ascending)
+                .Get();
+
+            return response.Models.Select(MapToDto).ToList();
+        }
+
+        public async Task<VehiculoDto> VerificarCategoriaAsync(string vehiculoId, string categoriaConfirmada)
+        {
+            var response = await _supabase
+                .From<VehiculoModel>()
+                .Where(v => v.Id == vehiculoId && v.Activo == true)
+                .Get();
+
+            var vehiculo = response.Models.FirstOrDefault()
+                ?? throw new KeyNotFoundException("Vehículo no encontrado.");
+
+            vehiculo.Categoria = ValidarPlacaYCategoria(vehiculo.Placa, categoriaConfirmada);
+            vehiculo.CategoriaVerificada = true;
+
+            var updated = await _supabase.From<VehiculoModel>().Update(vehiculo);
+            return MapToDto(updated.Models.FirstOrDefault() ?? vehiculo);
+        }
+
+        /// <summary>Formato de placa (RN-22), catálogo (RN-07) y coherencia placa ↔ categoría.</summary>
+        private static string ValidarPlacaYCategoria(string placa, string? categoriaSolicitada)
+        {
+            var categoria = Categorias.Normalizar(categoriaSolicitada)
+                ?? throw new ArgumentException($"La categoría '{categoriaSolicitada}' no existe.");
+
+            var error = Placa.ValidarCategoria(placa, categoria);
+            if (error != null) throw new ArgumentException(error);
+
+            return categoria;
+        }
+
+        /// <summary>Un TAG pertenece a un solo vehículo en todo el sistema (RN-25).</summary>
+        private async Task<string?> ValidarRfidAsync(string? rfidTag, string? vehiculoIdPropio)
+        {
+            if (string.IsNullOrWhiteSpace(rfidTag)) return null;
+
+            var rfidNorm = rfidTag.Trim().ToUpperInvariant();
+            var existentes = await _supabase
+                .From<VehiculoModel>()
+                .Where(v => v.RfidTag == rfidNorm && v.Activo == true)
+                .Get();
+
+            if (existentes.Models.Any(v => v.Id != vehiculoIdPropio))
+                throw new InvalidOperationException(
+                    $"El tag RFID '{rfidNorm}' ya está asociado a otro vehículo. Cada tag es único.");
+
+            return rfidNorm;
+        }
+
         private static VehiculoDto MapToDto(VehiculoModel m) => new()
         {
             Id = m.Id,
@@ -134,6 +184,7 @@ namespace FreeFlow.Infrastructure.Services
             Modelo = m.Modelo,
             Anio = m.Anio,
             Categoria = m.Categoria,
+            CategoriaVerificada = m.CategoriaVerificada,
             RfidTag = m.RfidTag,
             Activo = m.Activo,
             CreadoEn = m.CreadoEn

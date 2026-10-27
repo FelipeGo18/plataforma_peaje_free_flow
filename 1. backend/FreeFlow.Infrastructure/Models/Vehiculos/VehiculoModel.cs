@@ -27,6 +27,10 @@ namespace FreeFlow.Infrastructure.Models.Vehiculos
         [Column("categoria")]
         public string Categoria { get; set; } = "I";
 
+        /// <summary>False mientras el staff no confirme una categoría exenta (RN-10).</summary>
+        [Column("categoria_verificada")]
+        public bool CategoriaVerificada { get; set; } = true;
+
         [Column("rfid_tag")]
         public string? RfidTag { get; set; }
 
