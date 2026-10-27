@@ -65,6 +65,7 @@ builder.Services.AddScoped<IAuthorizationHandler, RolAuthorizationHandler>();
 builder.Services.AddScoped<PorticoAutorizadoFilter>();
 builder.Services.AddHostedService<FreeFlow.Api.Services.RfidListenerService>();
 builder.Services.AddHostedService<FreeFlow.Api.Services.MqttConsumerService>();
+builder.Services.AddHostedService<FreeFlow.Api.Services.VencimientoPendientesService>();
 
 // Configurar Stripe API Key
 StripeConfiguration.ApiKey = builder.Configuration["Stripe:SecretKey"];

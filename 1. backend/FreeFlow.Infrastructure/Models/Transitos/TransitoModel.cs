@@ -38,5 +38,21 @@ namespace FreeFlow.Infrastructure.Models.Transitos
 
         [Column("origen_deteccion")]
         public string OrigenDeteccion { get; set; } = "camara";
+
+        /// <summary>Fin de la ventana de pago posterior (RN-18). Solo para pendientes.</summary>
+        [Column("vence_en")]
+        public DateTime? VenceEn { get; set; }
+
+        /// <summary>saldo | tarjeta. Null si no se ha cobrado.</summary>
+        [Column("pagado_con")]
+        public string? PagadoCon { get; set; }
+
+        /// <summary>True si la categoría la estimó la cámara (no hay vehículo registrado).</summary>
+        [Column("categoria_estimada")]
+        public bool CategoriaEstimada { get; set; }
+
+        /// <summary>Reserva para que un solo proceso cobre el pendiente a la vez (RN-19).</summary>
+        [Column("pago_en_curso_hasta")]
+        public DateTime? PagoEnCursoHasta { get; set; }
     }
 }

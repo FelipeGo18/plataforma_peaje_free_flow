@@ -1,6 +1,10 @@
+using System.Text.Json;
 using FreeFlow.Core.DTOs.Cuenta;
 using FreeFlow.Core.Interfaces;
+using FreeFlow.Domain.Pagos;
 using FreeFlow.Infrastructure.Models.Cuenta;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Supabase;
 
 namespace FreeFlow.Infrastructure.Services
@@ -8,47 +12,44 @@ namespace FreeFlow.Infrastructure.Services
     public class CuentaService : ICuentaService
     {
         private readonly Client _supabase;
-        private const decimal SALDO_INICIAL = 50000m;
+        private readonly IConfiguration _config;
+        private readonly ILogger<CuentaService> _logger;
 
-        public CuentaService(Client supabase)
+        public CuentaService(Client supabase, IConfiguration config, ILogger<CuentaService> logger)
         {
             _supabase = supabase;
+            _config = config;
+            _logger = logger;
         }
+
+        private bool Simulacion => ModoSimulacion.EstaHabilitado(_config);
+        private decimal SaldoInicial => Simulacion ? ModoSimulacion.SaldoBienvenida : 0m;
 
         public async Task<CuentaDto> GetSaldoAsync(string userId)
         {
-            var response = await _supabase
-                .From<CuentaModel>()
-                .Where(c => c.UserId == userId)
-                .Get();
-
-            var cuenta = response.Models.FirstOrDefault();
-            if (cuenta == null)
-                cuenta = await CrearCuentaModelAsync(userId);
-
+            var cuenta = await GetCuentaAsync(userId) ?? await CrearCuentaModelAsync(userId);
             return MapToDto(cuenta);
         }
 
+        /// <summary>
+        /// Recarga de saldo. Hoy solo existe la recarga simulada (sin cobro real), disponible
+        /// únicamente en modo simulación (RN-17). La recarga pagada con pasarela está pendiente.
+        /// </summary>
         public async Task<CuentaDto> RecargarAsync(string userId, decimal monto)
         {
-            if (monto <= 0)
-                throw new ArgumentException("El monto debe ser mayor a cero.");
+            if (!Simulacion)
+                throw new UnauthorizedAccessException("La recarga sin pago solo está disponible en modo simulación.");
+            if (monto <= 0 || !Dinero.EsMontoValido(monto))
+                throw new ArgumentException("El monto debe ser un valor en pesos mayor a cero y sin centavos.");
 
-            var response = await _supabase
-                .From<CuentaModel>()
-                .Where(c => c.UserId == userId)
-                .Get();
-
-            var cuenta = response.Models.FirstOrDefault();
-            if (cuenta == null)
-                cuenta = await CrearCuentaModelAsync(userId);
+            var cuenta = await GetCuentaAsync(userId) ?? await CrearCuentaModelAsync(userId);
 
             cuenta.Saldo += monto;
             cuenta.ActualizadoEn = DateTime.UtcNow;
 
             var updated = await _supabase.From<CuentaModel>().Update(cuenta);
 
-            await RegistrarMovimientoAsync(userId, "recarga", monto, $"Recarga de saldo por ${monto:N0} COP");
+            await RegistrarMovimientoAsync(userId, "recarga", monto, $"Recarga simulada de ${monto:N0} COP");
 
             return MapToDto(updated.Models.FirstOrDefault() ?? cuenta);
         }
@@ -74,41 +75,34 @@ namespace FreeFlow.Infrastructure.Services
 
         public async Task<CuentaDto> CrearCuentaInicialAsync(string userId)
         {
-            var existing = await _supabase
-                .From<CuentaModel>()
-                .Where(c => c.UserId == userId)
-                .Get();
-
-            if (existing.Models.Any())
-                return MapToDto(existing.Models.First());
+            var existente = await GetCuentaAsync(userId);
+            if (existente != null) return MapToDto(existente);
 
             var cuenta = await CrearCuentaModelAsync(userId);
-            await RegistrarMovimientoAsync(userId, "recarga", SALDO_INICIAL, "Saldo inicial de bienvenida");
             return MapToDto(cuenta);
         }
 
-        private async Task<CuentaModel> CrearCuentaModelAsync(string userId)
+        public async Task<bool> DebitarSaldoTransitoAsync(string userId, decimal monto, string referencia, string concepto)
         {
-            var nueva = new CuentaModel
+            try
             {
-                Id = Guid.NewGuid().ToString(),
-                UserId = userId,
-                Saldo = SALDO_INICIAL,
-                ActualizadoEn = DateTime.UtcNow
-            };
-            var response = await _supabase.From<CuentaModel>().Insert(nueva);
-            return response.Models.FirstOrDefault() ?? nueva;
-        }
+                var response = await _supabase.Rpc("debitar_saldo_transito", new Dictionary<string, object>
+                {
+                    { "p_user_id", userId },
+                    { "p_monto", monto },
+                    { "p_referencia", referencia },
+                    { "p_concepto", concepto }
+                });
 
-        public async Task DebitarAsync(string userId, decimal monto)
-        {
-            var response = await _supabase.From<CuentaModel>()
-                .Where(c => c.UserId == userId).Get();
-            var cuenta = response.Models.FirstOrDefault()
-                ?? throw new InvalidOperationException("Cuenta no encontrada.");
-            cuenta.Saldo -= monto;
-            cuenta.ActualizadoEn = DateTime.UtcNow;
-            await _supabase.From<CuentaModel>().Update(cuenta);
+                var contenido = response.Content?.Trim();
+                return contenido != null && JsonSerializer.Deserialize<bool>(contenido);
+            }
+            catch (Exception ex)
+            {
+                // Si la función SQL no existe (migración sin aplicar) se sigue con la tarjeta.
+                _logger.LogError(ex, "No se pudo debitar saldo para {UserId} ({Referencia})", userId, referencia);
+                return false;
+            }
         }
 
         public async Task RegistrarMovimientoAsync(string userId, string tipo, decimal monto, string concepto)
@@ -123,6 +117,30 @@ namespace FreeFlow.Infrastructure.Services
                 Fecha = DateTime.UtcNow
             };
             await _supabase.From<MovimientoModel>().Insert(mov);
+        }
+
+        private async Task<CuentaModel?> GetCuentaAsync(string userId)
+        {
+            var response = await _supabase.From<CuentaModel>().Where(c => c.UserId == userId).Get();
+            return response.Models.FirstOrDefault();
+        }
+
+        private async Task<CuentaModel> CrearCuentaModelAsync(string userId)
+        {
+            var saldoInicial = SaldoInicial;
+            var nueva = new CuentaModel
+            {
+                Id = Guid.NewGuid().ToString(),
+                UserId = userId,
+                Saldo = saldoInicial,
+                ActualizadoEn = DateTime.UtcNow
+            };
+            var response = await _supabase.From<CuentaModel>().Insert(nueva);
+
+            if (saldoInicial > 0)
+                await RegistrarMovimientoAsync(userId, "recarga", saldoInicial, "Saldo inicial de bienvenida (simulación)");
+
+            return response.Models.FirstOrDefault() ?? nueva;
         }
 
         private static CuentaDto MapToDto(CuentaModel c) => new()
