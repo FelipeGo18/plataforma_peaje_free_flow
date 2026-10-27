@@ -50,9 +50,13 @@ Thumbs.db
 
 # Test files
 test_*.py
-#claude
-.claude
+# Claude Code: se versionan agents/, skills/ y settings.json del proyecto; lo local no
+.claude/settings.local.json
+.claude/worktrees/
 .mcp.json
+
+# Configuración de Codex con tokens (nunca al repo)
+.codex/config.toml
 
 # AWS IoT Core — Certificados y claves privadas (NUNCA al repo)
 aws-iot-setup/
