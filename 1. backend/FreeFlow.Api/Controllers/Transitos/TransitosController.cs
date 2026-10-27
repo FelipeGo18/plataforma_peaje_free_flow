@@ -1,15 +1,16 @@
 using FreeFlow.Api.Hubs;
+using FreeFlow.Api.Seguridad;
 using FreeFlow.Core.DTOs.Transitos;
 using FreeFlow.Core.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
-using System.Security.Claims;
 
 namespace FreeFlow.Api.Controllers.Transitos
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class TransitosController : ControllerBase
     {
         private readonly ITransitosService _transitosService;
@@ -21,9 +22,6 @@ namespace FreeFlow.Api.Controllers.Transitos
             _hubContext = hubContext;
         }
 
-        private string? GetUserId() =>
-            User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-
         /// <summary>Confirmación de endpoint requerida por AWS IoT Core antes de enviar mensajes.</summary>
         [HttpGet("confirmar")]
         [AllowAnonymous]
@@ -32,40 +30,48 @@ namespace FreeFlow.Api.Controllers.Transitos
             return Ok(new { confirmationToken });
         }
 
-        /// <summary>Endpoint llamado por el lector RFID al detectar un tag.</summary>
+        /// <summary>Lectura de TAG RFID desde el pórtico. Exige X-Portico-Key salvo en modo simulación.</summary>
         [HttpPost("rfid")]
         [AllowAnonymous]
+        [ServiceFilter(typeof(PorticoAutorizadoFilter))]
         public async Task<IActionResult> ProcesarRfid([FromBody] TransitoRfidRequestDto dto)
         {
             if (string.IsNullOrWhiteSpace(dto.RfidTag))
                 return BadRequest(new { message = "RfidTag es requerido." });
-            if (dto.Timestamp == default)
-                dto.Timestamp = DateTime.UtcNow;
+            if (string.IsNullOrWhiteSpace(dto.PorticoId))
+                return BadRequest(new { message = "PorticoId es requerido." });
 
             var result = await _transitosService.ProcesarRfidAsync(dto);
-            await _hubContext.Clients.Group("operadores").SendAsync("NuevoTransito", result);
+            await NotificarAsync(result);
             return Ok(result);
         }
 
-        /// <summary>Endpoint llamado por el Jetson al detectar un vehículo.</summary>
+        /// <summary>Lectura de placa desde el pórtico (Jetson). Exige X-Portico-Key salvo en modo simulación.</summary>
         [HttpPost]
         [AllowAnonymous]
+        [ServiceFilter(typeof(PorticoAutorizadoFilter))]
         public async Task<IActionResult> Procesar([FromBody] TransitoRequestDto dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Placa?.Texto))
                 return BadRequest(new { message = "Placa es requerida." });
-            if (string.IsNullOrWhiteSpace(dto.TransitoId))
-                dto.TransitoId = Guid.NewGuid().ToString();
-            if (dto.Timestamp == default)
-                dto.Timestamp = DateTime.UtcNow;
+            if (string.IsNullOrWhiteSpace(dto.PorticoId))
+                return BadRequest(new { message = "PorticoId es requerido." });
 
-            var result = await _transitosService.ProcesarAsync(dto);
-            await _hubContext.Clients.Group("operadores").SendAsync("NuevoTransito", result);
-            return Ok(result);
+            try
+            {
+                var result = await _transitosService.ProcesarAsync(dto);
+                await NotificarAsync(result);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
 
+        /// <summary>Todos los tránsitos: solo staff (RN-35).</summary>
         [HttpGet]
-        [Authorize]
+        [Authorize(Policy = Politicas.Staff)]
         public async Task<IActionResult> GetAll(
             [FromQuery] string? estado,
             [FromQuery] string? placa,
@@ -78,21 +84,26 @@ namespace FreeFlow.Api.Controllers.Transitos
 
         /// <summary>Historial de tránsitos del usuario autenticado.</summary>
         [HttpGet("mis-transitos")]
-        [Authorize]
         public async Task<IActionResult> GetMios([FromQuery] int page = 1, [FromQuery] int pageSize = 50)
         {
-            var userId = GetUserId();
+            var userId = Politicas.UserId(User);
             if (string.IsNullOrEmpty(userId)) return Unauthorized();
             var transitos = await _transitosService.GetByUserAsync(userId, page, pageSize);
             return Ok(transitos);
         }
 
+        /// <summary>Detalle de un tránsito: solo staff. El cliente usa mis-transitos.</summary>
         [HttpGet("{id}")]
-        [Authorize]
+        [Authorize(Policy = Politicas.Staff)]
         public async Task<IActionResult> GetById(string id)
         {
             var transito = await _transitosService.GetByIdAsync(id);
             return transito == null ? NotFound() : Ok(transito);
         }
+
+        private Task NotificarAsync(TransitoResponseDto result) =>
+            result.Duplicado
+                ? Task.CompletedTask
+                : _hubContext.Clients.Group(TransitosHub.GrupoOperadores).SendAsync(TransitosHub.EventoNuevoTransito, result);
     }
 }
