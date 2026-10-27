@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (.NET) — build y pruebas de reglas
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: "1. backend"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet restore FreeFlow.slnx
+      - run: dotnet build FreeFlow.slnx --no-restore -c Release
+      - run: dotnet test FreeFlow.slnx --no-build -c Release --logger "console;verbosity=normal"
+
+  frontend:
+    name: Frontend — build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: "2 .frontend"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: "2 .frontend/pnpm-lock.yaml"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # El lint y el chequeo de tipos ya fallaban antes de este CI (70 errores de lint, 13 de tipos).
+      # Se ejecutan para que el reporte quede visible, sin bloquear el merge, hasta limpiarlos.
+      - name: Lint (informativo)
+        run: pnpm lint
+        continue-on-error: true
+      - name: Tipos (informativo)
+        run: pnpm exec tsc -b
+        continue-on-error: true
