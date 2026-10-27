@@ -1,6 +1,7 @@
 import { RouterProvider } from 'react-router'
 import { ThemeProvider } from '@/providers/theme-provider'
 import { SessionExpirationGate } from '@/components/auth/SessionExpirationGate'
+import { Toaster } from '@/components/ui/sonner'
 import { router } from '@/router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
@@ -19,6 +20,7 @@ function App() {
       <ThemeProvider defaultTheme="light">
         <SessionExpirationGate />
         <RouterProvider router={router} />
+        <Toaster />
       </ThemeProvider>
     </QueryClientProvider>
   )

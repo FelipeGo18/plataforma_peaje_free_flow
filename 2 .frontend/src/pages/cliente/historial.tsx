@@ -21,6 +21,8 @@ const estadoBadge: Record<string, { label: string; variant: 'default' | 'seconda
   cobrado:    { label: 'Cobrado',    variant: 'default' },
   pendiente:  { label: 'Pendiente',  variant: 'secondary' },
   infraccion: { label: 'Infracción', variant: 'destructive' },
+  exento:     { label: 'Exento',     variant: 'outline' },
+  revertido:  { label: 'Revertido',  variant: 'outline' },
 }
 
 export function Historial() {

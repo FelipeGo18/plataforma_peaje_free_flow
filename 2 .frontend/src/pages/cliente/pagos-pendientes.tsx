@@ -2,19 +2,20 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { CreditCard, AlertCircle, Check, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { transitosService, type Transito } from '@/lib/transitos';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5087/api';
 function authHeaders() { return { Authorization: `Bearer ${localStorage.getItem('auth_token')}` }; }
 
-interface Transito {
-  id: string;
-  transitoId: string;
-  placa: string;
-  porticoId: string;
-  monto: number;
-  estado: string;
-  timestamp: string;
-  imagenUrl?: string;
+const cop = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+
+/** Texto del plazo de pago posterior (72 h, RN-18). */
+function plazo(venceEn?: string | null) {
+  if (!venceEn) return null;
+  const restanteMs = new Date(venceEn).getTime() - Date.now();
+  if (restanteMs <= 0) return 'Plazo vencido: se intentará un débito automático o pasará a infracción.';
+  const horas = Math.floor(restanteMs / 3_600_000);
+  return `Paga antes del ${new Date(venceEn).toLocaleString('es-CO')} (${horas} h) para evitar la infracción.`;
 }
 
 export function PagosPendientes() {
@@ -26,8 +27,7 @@ export function PagosPendientes() {
     setLoading(true);
     setError(null);
     try {
-      const res = await axios.get(`${API_URL}/transitos/mis-transitos`, { headers: authHeaders() });
-      const misTransitos: Transito[] = res.data;
+      const misTransitos = await transitosService.getMios();
       // Solo mostramos los pendientes
       setPendientes(misTransitos.filter(t => t.estado === 'pendiente'));
     } catch {
@@ -46,7 +46,7 @@ export function PagosPendientes() {
       await axios.post(`${API_URL}/pagos/pagar-transito/${id}`, {}, { headers: authHeaders() });
       // Si fue exitoso, recargar la lista
       await load();
-      alert("Pago realizado exitosamente con tu tarjeta guardada.");
+      alert('Pago realizado con tu saldo o tu tarjeta guardada.');
     } catch (e: any) {
       setError(e?.response?.data?.message || 'No se pudo realizar el pago. Verifica tu método de pago.');
       setLoading(false);
@@ -102,13 +102,16 @@ export function PagosPendientes() {
                       Pendiente
                     </span>
                   </div>
-                  <div className="text-xs text-muted-foreground mt-1">
+                  <div className="text-xs text-muted-foreground mt-1 font-mono">
                     Pórtico: {p.porticoId} • {new Date(p.timestamp).toLocaleString('es-CO')}
                   </div>
+                  {plazo(p.venceEn) && (
+                    <div className="text-xs text-warning mt-1">{plazo(p.venceEn)}</div>
+                  )}
                 </div>
               </div>
               <div className="flex flex-col sm:items-end gap-2">
-                <span className="text-lg font-bold">${p.monto.toLocaleString('es-CO')}</span>
+                <span className="text-lg font-bold font-mono">{cop.format(p.monto)}</span>
                 <Button onClick={() => pagar(p.id)} size="sm" className="w-full sm:w-auto h-8 text-xs font-bold uppercase tracking-wider">
                   <CreditCard className="size-3 mr-1.5" /> Pagar Ahora
                 </Button>
