@@ -1,4 +1,5 @@
 using FreeFlow.Core.Interfaces;
+using FreeFlow.Api.Seguridad;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -6,7 +7,7 @@ namespace FreeFlow.Api.Controllers.Infracciones
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize]
+    [Authorize(Policy = Politicas.Staff)]
     public class InfraccionesController : ControllerBase
     {
         private readonly IInfraccionesService _infraccionesService;
@@ -30,7 +31,9 @@ namespace FreeFlow.Api.Controllers.Infracciones
             return infraccion == null ? NotFound() : Ok(infraccion);
         }
 
+        /// <summary>Cambio de estado según la máquina de estados (RN-28). Autoridad solo lee (RN-29).</summary>
         [HttpPatch("{id}/estado")]
+        [Authorize(Policy = Politicas.GestionOperativa)]
         public async Task<IActionResult> UpdateEstado(string id, [FromBody] UpdateEstadoRequest req)
         {
             try
@@ -38,9 +41,17 @@ namespace FreeFlow.Api.Controllers.Infracciones
                 var result = await _infraccionesService.UpdateEstadoAsync(id, req.Estado);
                 return Ok(result);
             }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
             catch (KeyNotFoundException ex)
             {
                 return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
             }
         }
     }

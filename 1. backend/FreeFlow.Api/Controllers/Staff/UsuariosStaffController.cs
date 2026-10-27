@@ -1,3 +1,5 @@
+using FreeFlow.Api.Seguridad;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using FreeFlow.Core.DTOs.Staff;
 using FreeFlow.Core.Interfaces;
@@ -6,6 +8,7 @@ namespace FreeFlow.Api.Controllers.Staff
 {
     [ApiController]
     [Route("api/staff/[controller]")]
+    [Authorize(Policy = Politicas.Administracion)]
     public class UsuariosController : ControllerBase
     {
         private readonly IStaffService _staffService;

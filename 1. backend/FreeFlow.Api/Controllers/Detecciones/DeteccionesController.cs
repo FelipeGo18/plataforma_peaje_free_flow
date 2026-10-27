@@ -1,3 +1,4 @@
+using FreeFlow.Api.Seguridad;
 using Microsoft.AspNetCore.Mvc;
 using FreeFlow.Core.DTOs.Detecciones;
 using FreeFlow.Core.Interfaces;
@@ -19,7 +20,12 @@ namespace FreeFlow.Api.Controllers.Detecciones
         /// Recibe una detección de placa desde la Jetson y la guarda en Supabase.
         /// La tabla tiene Realtime activado, así el frontend la recibe al instante.
         /// </summary>
+        /// <remarks>
+        /// Registro de lecturas sin cobro (tabla detecciones). El cobro va por POST /api/transitos.
+        /// Exige X-Portico-Key salvo en modo simulación (RN-34).
+        /// </remarks>
         [HttpPost]
+        [ServiceFilter(typeof(PorticoAutorizadoFilter))]
         public async Task<IActionResult> RegistrarDeteccion([FromBody] DeteccionRequestDto dto)
         {
             try
@@ -31,9 +37,9 @@ namespace FreeFlow.Api.Controllers.Detecciones
             {
                 return BadRequest(new { message = ex.Message });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                return StatusCode(500, new { message = "Error al guardar detección: " + ex.Message });
+                return StatusCode(500, new { message = "Error al guardar la detección." });
             }
         }
     }

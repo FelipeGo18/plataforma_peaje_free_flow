@@ -1,7 +1,9 @@
 using FreeFlow.Api.Hubs;
+using FreeFlow.Api.Seguridad;
 using FreeFlow.Core.Interfaces;
 using FreeFlow.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Stripe;
@@ -58,6 +60,9 @@ builder.Services.AddScoped<ITransitosService, TransitosService>();
 builder.Services.AddScoped<IInfraccionesService, InfraccionesService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IStripePagosService, StripePagosService>();
+builder.Services.AddScoped<IUsuarioRolService, UsuarioRolService>();
+builder.Services.AddScoped<IAuthorizationHandler, RolAuthorizationHandler>();
+builder.Services.AddScoped<PorticoAutorizadoFilter>();
 builder.Services.AddHostedService<FreeFlow.Api.Services.RfidListenerService>();
 builder.Services.AddHostedService<FreeFlow.Api.Services.MqttConsumerService>();
 
@@ -86,22 +91,46 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             RoleClaimType = "role"
         };
         options.MapInboundClaims = false;
+
+        // SignalR por WebSocket no puede mandar cabeceras: el token llega como ?access_token=
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments(TransitosHub.HubUrl))
+                    context.Token = token;
+                return Task.CompletedTask;
+            }
+        };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(Politicas.Registrar);
 
+// Orígenes permitidos en Cors:OrigenesPermitidos (lista). Sin configurar se aceptan todos, como antes.
+var origenesPermitidos = builder.Configuration.GetSection("Cors:OrigenesPermitidos").Get<string[]>() ?? Array.Empty<string>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.SetIsOriginAllowed(origin => true)
-              .AllowAnyHeader()
+        if (origenesPermitidos.Length > 0)
+            policy.WithOrigins(origenesPermitidos);
+        else
+            policy.SetIsOriginAllowed(_ => true);
+
+        policy.AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
     });
 });
 
 var app = builder.Build();
+
+if (ModoSimulacion.EstaHabilitado(app.Configuration))
+    app.Logger.LogWarning("MODO SIMULACIÓN ACTIVO: recargas sin cobro, saldo de bienvenida e ingesta sin clave de pórtico. " +
+                          "Desactívalo en producción con Simulacion:Habilitada=false.");
+if (origenesPermitidos.Length == 0)
+    app.Logger.LogWarning("CORS sin restringir: configura Cors:OrigenesPermitidos.");
 
 if (app.Environment.IsDevelopment())
 {
