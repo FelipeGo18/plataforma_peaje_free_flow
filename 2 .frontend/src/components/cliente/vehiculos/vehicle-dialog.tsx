@@ -17,7 +17,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { type Vehiculo, type CreateVehiculoPayload, CATEGORIAS } from '@/lib/vehiculos';
+import { type Vehiculo, type CreateVehiculoPayload } from '@/lib/vehiculos';
+import { useCategorias } from '@/hooks/useCategorias';
 
 interface VehicleDialogProps {
   vehicle?: Vehiculo | null;
@@ -44,6 +45,8 @@ export function VehicleDialog({
     categoria: 'I',
     rfidTag: '',
   });
+  const { data: categorias } = useCategorias();
+  const categoriaSeleccionada = categorias?.find((c) => c.codigo === formData.categoria);
 
   useEffect(() => {
     if (vehicle) {
@@ -127,13 +130,18 @@ export function VehicleDialog({
                     <SelectValue placeholder="Cat" />
                   </SelectTrigger>
                   <SelectContent>
-                    {CATEGORIAS.map((c) => (
-                      <SelectItem key={c} value={c}>
-                        Cat {c}
+                    {(categorias ?? []).map((c) => (
+                      <SelectItem key={c.codigo} value={c.codigo}>
+                        {c.codigo} — {c.nombre}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {categoriaSeleccionada?.requiereVerificacion && (
+                  <p className="text-xs text-muted-foreground">
+                    Categoría exenta: se cobra como categoría I hasta que un operador la verifique.
+                  </p>
+                )}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">

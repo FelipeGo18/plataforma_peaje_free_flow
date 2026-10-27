@@ -12,14 +12,17 @@ interface VehicleBentoCardProps {
   className?: string;
 }
 
-const categoryIcons: Record<string, any> = {
-  'I': Car,
-  'II': Truck,
-  'III': Bus,
-  'IV': Bike, // Placeholder for other categories
-  'V': Truck,
-  'VI': Truck,
-  'VII': Truck,
+// Ícono según la categoría tarifaria (MOTO, I–V, IE_*).
+const categoryIcons: Record<string, typeof Car> = {
+  MOTO: Bike,
+  I: Car,
+  II: Bus,
+  III: Truck,
+  IV: Truck,
+  V: Truck,
+  IE_ESCOLAR: Bus,
+  IE_CARGA_PESADA: Truck,
+  IE_EXTRA_DIM: Truck,
 };
 
 export function VehicleBentoCard({ vehicle, onEdit, onDelete, className }: VehicleBentoCardProps) {
@@ -72,6 +75,11 @@ export function VehicleBentoCard({ vehicle, onEdit, onDelete, className }: Vehic
           <p className="text-sm text-muted-foreground">
             {vehicle.anio} • Categoría {vehicle.categoria}
           </p>
+          {!vehicle.categoriaVerificada && (
+            <p className="mt-1 text-xs font-medium text-warning">
+              Categoría por verificar: se cobra como I hasta que un operador la confirme.
+            </p>
+          )}
         </div>
       </div>
 
