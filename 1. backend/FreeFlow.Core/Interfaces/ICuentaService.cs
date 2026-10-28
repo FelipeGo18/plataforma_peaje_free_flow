@@ -9,6 +9,11 @@ namespace FreeFlow.Core.Interfaces
         Task<List<MovimientoDto>> GetMovimientosAsync(string userId);
         Task<CuentaDto> CrearCuentaInicialAsync(string userId);
         Task RegistrarMovimientoAsync(string userId, string tipo, decimal monto, string concepto);
-        Task DebitarAsync(string userId, decimal monto);
+
+        /// <summary>
+        /// Descuenta del saldo de forma atómica e idempotente por <paramref name="referencia"/> (RN-17).
+        /// False si no hay cuenta o el saldo no alcanza; el saldo nunca queda negativo.
+        /// </summary>
+        Task<bool> DebitarSaldoTransitoAsync(string userId, decimal monto, string referencia, string concepto);
     }
 }

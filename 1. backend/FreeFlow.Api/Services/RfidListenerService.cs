@@ -26,6 +26,14 @@ namespace FreeFlow.Api.Services
             var porticoId  = _config["RfidAntena:PorticoId"]  ?? "portico-norte-1";
             var cooldown   = int.Parse(_config["RfidAntena:CooldownSegundos"] ?? "30");
 
+            // Puente antena → MQTT para pruebas en el laboratorio. En la nube la antena (IP de LAN) no es
+            // alcanzable, así que va apagado salvo que se active con RfidAntena:Enabled=true.
+            if (!bool.TryParse(_config["RfidAntena:Enabled"], out var habilitado) || !habilitado)
+            {
+                _logger.LogInformation("[RFID] Listener deshabilitado (RfidAntena:Enabled=false).");
+                return;
+            }
+
             while (!stoppingToken.IsCancellationRequested)
             {
                 try
@@ -107,7 +115,8 @@ namespace FreeFlow.Api.Services
                     optionsBuilder = optionsBuilder.WithTlsOptions(o =>
                     {
                         o.UseTls();
-                        o.WithCertificateValidationHandler(_ => true);
+                        if (bool.TryParse(_config["Mqtt:ValidarCertificadoServidor"], out var validar) && !validar)
+                            o.WithCertificateValidationHandler(_ => true);
 
                         if (!string.IsNullOrWhiteSpace(clientCertB64) && !string.IsNullOrWhiteSpace(privateKeyB64))
                         {

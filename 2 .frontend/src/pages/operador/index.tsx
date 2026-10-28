@@ -5,6 +5,7 @@ import { Infracciones } from '@/pages/operador/infracciones';
 import { Reportes } from '@/pages/operador/reportes';
 import { TarifasV2 as Tarifas } from '@/pages/operador/tarifas';
 import { Hardware } from '@/pages/operador/hardware';
+import { VerificacionVehiculos } from '@/pages/operador/verificacion-vehiculos';
 
 export default function OperadorPage() {
   return (
@@ -19,6 +20,7 @@ export default function OperadorPage() {
         <div className="p-8"><h2 className="text-4xl font-bold mb-8">Infracciones</h2><Infracciones /></div>
         <div className="p-8 bg-muted/20"><h2 className="text-4xl font-bold mb-8">Reportes</h2><Reportes /></div>
         <div className="p-8"><h2 className="text-4xl font-bold mb-8">Tarifas</h2><Tarifas /></div>
+        <div className="p-8"><h2 className="text-4xl font-bold mb-8">Categorías por verificar</h2><VerificacionVehiculos /></div>
         <div className="p-8 bg-muted/20"><h2 className="text-4xl font-bold mb-8">Hardware</h2><Hardware /></div>
       </div>
     </div>

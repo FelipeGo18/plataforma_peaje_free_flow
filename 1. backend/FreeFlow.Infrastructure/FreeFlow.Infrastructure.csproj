@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FreeFlow.Core\FreeFlow.Core.csproj" />
+    <ProjectReference Include="..\FreeFlow.Domain\FreeFlow.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>

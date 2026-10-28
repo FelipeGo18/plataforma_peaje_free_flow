@@ -29,6 +29,7 @@ namespace FreeFlow.Api.Controllers.Auth
         public async Task<IActionResult> Completar([FromBody] RegistroCompletarDto dto)
         {
             var userId = GetUserId();
+            var rechazados = new List<object>();
 
             foreach (var v in dto.Vehiculos)
             {
@@ -43,15 +44,16 @@ namespace FreeFlow.Api.Controllers.Auth
                         Categoria = v.Categoria
                     });
                 }
-                catch (InvalidOperationException)
+                catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
                 {
-                    // Placa ya registrada — ignorar duplicado en onboarding
+                    // Placa inválida, ya registrada o límite alcanzado: se informa sin abortar el registro.
+                    rechazados.Add(new { placa = v.Placa, motivo = ex.Message });
                 }
             }
 
-            await _cuentaService.CrearCuentaInicialAsync(userId);
+            var cuenta = await _cuentaService.CrearCuentaInicialAsync(userId);
 
-            return Ok(new { message = "Registro completado. Saldo inicial de $50.000 COP acreditado.", saldoInicial = 50000 });
+            return Ok(new { message = "Registro completado.", saldoInicial = cuenta.Saldo, vehiculosRechazados = rechazados });
         }
     }
 }

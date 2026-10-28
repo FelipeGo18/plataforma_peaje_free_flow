@@ -1,5 +1,6 @@
 using FreeFlow.Core.DTOs.Tarifas;
 using FreeFlow.Core.Interfaces;
+using FreeFlow.Api.Seguridad;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,7 +26,7 @@ namespace FreeFlow.Api.Controllers.Tarifas
         }
 
         [HttpPost]
-        [Authorize]
+        [Authorize(Policy = Politicas.GestionTarifas)]
         public async Task<IActionResult> Create([FromBody] CreateTarifaDto dto)
         {
             try
@@ -33,20 +34,24 @@ namespace FreeFlow.Api.Controllers.Tarifas
                 var tarifa = await _tarifasService.CreateAsync(dto);
                 return CreatedAtAction(nameof(GetVigentes), tarifa);
             }
-            catch (Exception ex)
+            catch (ArgumentException ex)
             {
                 return BadRequest(new { message = ex.Message });
             }
         }
 
         [HttpPut("{id}")]
-        [Authorize]
+        [Authorize(Policy = Politicas.GestionTarifas)]
         public async Task<IActionResult> Update(string id, [FromBody] CreateTarifaDto dto)
         {
             try
             {
                 var tarifa = await _tarifasService.UpdateAsync(id, dto);
                 return Ok(tarifa);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
             }
             catch (KeyNotFoundException ex)
             {

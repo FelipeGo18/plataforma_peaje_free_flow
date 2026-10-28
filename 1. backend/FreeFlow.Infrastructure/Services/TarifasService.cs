@@ -1,5 +1,7 @@
 using FreeFlow.Core.DTOs.Tarifas;
 using FreeFlow.Core.Interfaces;
+using FreeFlow.Domain.Pagos;
+using FreeFlow.Domain.Tarifas;
 using FreeFlow.Infrastructure.Models.Tarifas;
 using Supabase;
 
@@ -8,17 +10,6 @@ namespace FreeFlow.Infrastructure.Services
     public class TarifasService : ITarifasService
     {
         private readonly Client _supabase;
-
-        private static readonly Dictionary<string, decimal> TARIFAS_DEFAULT = new()
-        {
-            { "I",   5700m  },
-            { "II",  8600m  },
-            { "III", 11400m },
-            { "IV",  11400m },
-            { "V",   17100m },
-            { "VI",  17100m },
-            { "VII", 22800m },
-        };
 
         public TarifasService(Client supabase)
         {
@@ -31,6 +22,7 @@ namespace FreeFlow.Infrastructure.Services
             var response = await _supabase.From<TarifaModel>().Get();
 
             var vigentes = response.Models
+                .Where(t => Categorias.EsValida(t.Categoria))
                 .Where(t => t.VigenciaDesde <= now && (t.VigenciaHasta == null || t.VigenciaHasta >= now))
                 .OrderBy(t => t.Categoria)
                 .ToList();
@@ -40,12 +32,14 @@ namespace FreeFlow.Infrastructure.Services
 
         public async Task<TarifaDto> CreateAsync(CreateTarifaDto dto)
         {
+            var categoria = ValidarYNormalizar(dto);
+
             var model = new TarifaModel
             {
                 Id = Guid.NewGuid().ToString(),
-                Categoria = dto.Categoria,
+                Categoria = categoria,
                 Valor = dto.Valor,
-                PorticoId = dto.PorticoId,
+                PorticoId = string.IsNullOrWhiteSpace(dto.PorticoId) ? null : dto.PorticoId.Trim(),
                 VigenciaDesde = dto.VigenciaDesde,
                 VigenciaHasta = dto.VigenciaHasta
             };
@@ -55,6 +49,8 @@ namespace FreeFlow.Infrastructure.Services
 
         public async Task<TarifaDto> UpdateAsync(string id, CreateTarifaDto dto)
         {
+            ValidarYNormalizar(dto);
+
             var response = await _supabase.From<TarifaModel>().Where(t => t.Id == id).Get();
             var tarifa = response.Models.FirstOrDefault()
                 ?? throw new KeyNotFoundException("Tarifa no encontrada.");
@@ -67,13 +63,34 @@ namespace FreeFlow.Infrastructure.Services
             return MapToDto(updated.Models.FirstOrDefault() ?? tarifa);
         }
 
-        public async Task<decimal> GetValorAsync(string categoria)
+        public async Task<decimal?> GetValorAsync(string categoria, string? porticoId, DateTime fechaTransito)
         {
-            var vigentes = await GetVigentesAsync();
-            var tarifa = vigentes.FirstOrDefault(t => t.Categoria == categoria);
-            if (tarifa != null) return tarifa.Valor;
+            // Exentas por ley: no dependen de la tabla (RN-12).
+            if (Categorias.EsExenta(categoria)) return 0m;
 
-            return TARIFAS_DEFAULT.TryGetValue(categoria, out var val) ? val : 5700m;
+            var response = await _supabase.From<TarifaModel>()
+                .Where(t => t.Categoria == categoria)
+                .Get();
+
+            var tarifas = response.Models.Select(t =>
+                new TarifaVigencia(t.Categoria, t.Valor, t.PorticoId, t.VigenciaDesde, t.VigenciaHasta));
+
+            return ResolvedorTarifa.Resolver(tarifas, categoria, porticoId, fechaTransito);
+        }
+
+        private static string ValidarYNormalizar(CreateTarifaDto dto)
+        {
+            var categoria = Categorias.Normalizar(dto.Categoria);
+            if (categoria == null || !Categorias.EsValida(categoria))
+                throw new ArgumentException($"La categoría '{dto.Categoria}' no existe en el catálogo.");
+            if (Categorias.EsExenta(categoria))
+                throw new ArgumentException($"La categoría {categoria} es exenta: no lleva tarifa.");
+            if (!Dinero.EsMontoValido(dto.Valor) || dto.Valor == 0)
+                throw new ArgumentException("El valor debe ser un monto en pesos mayor que cero y sin centavos.");
+            if (dto.VigenciaHasta != null && dto.VigenciaHasta < dto.VigenciaDesde)
+                throw new ArgumentException("La vigencia final no puede ser anterior a la inicial.");
+
+            return categoria;
         }
 
         private static TarifaDto MapToDto(TarifaModel t) => new()

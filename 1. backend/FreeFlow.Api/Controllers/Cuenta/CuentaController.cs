@@ -43,6 +43,10 @@ namespace FreeFlow.Api.Controllers.Cuenta
             {
                 return BadRequest(new { message = ex.Message });
             }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+            }
         }
 
         [HttpGet("movimientos")]

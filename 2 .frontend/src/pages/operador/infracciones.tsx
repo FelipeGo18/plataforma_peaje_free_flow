@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
+import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ImageOff, X, Search, AlertTriangle } from 'lucide-react';
 
@@ -141,7 +142,7 @@ function DetailModal({
 }: {
   inf: Infraccion;
   onClose: () => void;
-  onUpdate: (id: string, estado: string) => Promise<void>;
+  onUpdate: (id: string, estado: string) => Promise<boolean>;
 }) {
   const [updating, setUpdating]             = useState(false);
   const [pendingEstado, setPendingEstado]   = useState<EstadoKey | null>(null);
@@ -412,9 +413,17 @@ export function Infracciones() {
 
   useEffect(() => { load(); }, []);
 
-  const handleUpdate = async (id: string, nuevoEstado: string) => {
-    await axios.patch(`${API_URL}/infracciones/${id}/estado`, { estado: nuevoEstado }, { headers: authHeaders() });
-    load();
+  /** El backend valida la transición (RN-28) y responde 409 si no está permitida. */
+  const handleUpdate = async (id: string, nuevoEstado: string): Promise<boolean> => {
+    try {
+      await axios.patch(`${API_URL}/infracciones/${id}/estado`, { estado: nuevoEstado }, { headers: authHeaders() });
+      load();
+      return true;
+    } catch (e: unknown) {
+      const mensaje = axios.isAxiosError(e) ? e.response?.data?.message : undefined;
+      toast.error(mensaje ?? 'No se pudo cambiar el estado de la infracción.');
+      return false;
+    }
   };
 
   // Stats
@@ -526,8 +535,9 @@ export function Infracciones() {
             inf={modal}
             onClose={() => setModal(null)}
             onUpdate={async (id, estado) => {
-              await handleUpdate(id, estado);
-              setModal(prev => prev ? { ...prev, estado } : null);
+              const ok = await handleUpdate(id, estado);
+              if (ok) setModal(prev => prev ? { ...prev, estado } : null);
+              return ok;
             }}
           />
         )}

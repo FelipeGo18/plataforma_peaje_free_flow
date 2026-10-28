@@ -1,5 +1,6 @@
 using FreeFlow.Core.DTOs.Auth;
 using FreeFlow.Core.Interfaces;
+using FreeFlow.Domain.Seguridad;
 using FreeFlow.Infrastructure.Models.Staff;
 using Supabase.Gotrue;
 using System;
@@ -92,10 +93,9 @@ namespace FreeFlow.Infrastructure.Services
 
                 var userId = Guid.Parse(session.User.Id);
 
-                // Buscar rol_id para "cliente"
-                var rolNombre = (request.Rol ?? "cliente").ToUpperInvariant();
-                Console.WriteLine($"Buscando rol: {rolNombre}");
-                
+                // El autorregistro siempre crea un cliente (RN-31): el rol nunca viene de la petición.
+                var rolNombre = Roles.PorDefecto;
+
                 var rolResponse = await _supabaseClient
                     .From<RolModel>()
                     .Where(r => r.Nombre == rolNombre)
@@ -136,9 +136,10 @@ namespace FreeFlow.Infrastructure.Services
                 }
                 else
                 {
+                    // Usuario ya existente (por ejemplo, staff creado por un admin): se conserva su rol.
                     var usuario = existingUser.Models.First();
                     usuario.Email = session.User.Email ?? usuario.Email;
-                    usuario.RolId = rolId ?? usuario.RolId;
+                    usuario.RolId ??= rolId;
                     usuario.Estado = "activo";
                     Console.WriteLine($"Actualizando usuario existente: Id={usuario.Id}, Email={usuario.Email}, RolId={usuario.RolId}");
 
@@ -158,7 +159,7 @@ namespace FreeFlow.Infrastructure.Services
                     Token = session.AccessToken ?? "",
                     UserId = session.User.Id ?? "",
                     Email = session.User.Email ?? "",
-                    Rol = request.Rol,
+                    Rol = rolNombre.ToLowerInvariant(),
                     Message = "Usuario creado con exito"
                 };
             }

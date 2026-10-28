@@ -5,6 +5,7 @@ WORKDIR /src
 # Copiar archivos de proyectos para restaurar dependencias
 COPY ["FreeFlow.Api/FreeFlow.Api.csproj", "FreeFlow.Api/"]
 COPY ["FreeFlow.Core/FreeFlow.Core.csproj", "FreeFlow.Core/"]
+COPY ["FreeFlow.Domain/FreeFlow.Domain.csproj", "FreeFlow.Domain/"]
 COPY ["FreeFlow.Infrastructure/FreeFlow.Infrastructure.csproj", "FreeFlow.Infrastructure/"]
 
 # Restaurar paquetes NuGet

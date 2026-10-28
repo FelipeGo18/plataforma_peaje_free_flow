@@ -17,9 +17,6 @@ namespace FreeFlow.Api.Services
         private readonly IHubContext<TransitosHub> _hub;
         private readonly IConfiguration _config;
 
-        // Deduplicación cruzada: evitar doble cobro si llegan RFID + cámara del mismo vehículo en <30s
-        private readonly Dictionary<string, DateTime> _ultimoProcesado = new();
-        private static readonly TimeSpan VENTANA_PRIORIDAD = TimeSpan.FromSeconds(30);
 
         public MqttConsumerService(
             ILogger<MqttConsumerService> logger,
@@ -44,6 +41,7 @@ namespace FreeFlow.Api.Services
             var username = _config["Mqtt:Username"];
             var password = _config["Mqtt:Password"];
             var useTls   = bool.Parse(_config["Mqtt:UseTls"] ?? "false");
+            var validarCertificado = !bool.TryParse(_config["Mqtt:ValidarCertificadoServidor"], out var validar) || validar;
             // AWS IoT Core: certificados en base64 (o PEM directo)
             var clientCertB64 = _config["Mqtt:ClientCertPem"];
             var privateKeyB64 = _config["Mqtt:PrivateKeyPem"];
@@ -82,7 +80,10 @@ namespace FreeFlow.Api.Services
                         {
                             o.UseTls();
                             o.WithSslProtocols(System.Security.Authentication.SslProtocols.Tls12);
-                            o.WithCertificateValidationHandler(_ => true); // Confiar en cert de AWS
+                            // Validación normal del certificado del broker. Solo para depurar se puede
+                            // desactivar con Mqtt:ValidarCertificadoServidor=false (inseguro).
+                            if (!validarCertificado)
+                                o.WithCertificateValidationHandler(_ => true);
 
                             if (!string.IsNullOrWhiteSpace(clientCertB64) && !string.IsNullOrWhiteSpace(privateKeyB64))
                             {
@@ -149,50 +150,28 @@ namespace FreeFlow.Api.Services
             }
         }
 
+        // Los dos tópicos son solo transporte: la deduplicación por vehículo + pórtico (RN-02),
+        // la idempotencia (RN-03) y la fusión cámara+RFID (RN-06) las hace TransitosService.
         private async Task ProcesarRfid(string payload)
         {
             var msg = JsonSerializer.Deserialize<RfidMqttMessage>(payload, JsonOpts);
             if (msg == null || string.IsNullOrWhiteSpace(msg.Epc)) return;
-
-            var epc = msg.Epc.Trim().ToUpperInvariant();
-
-            // Deduplicación exacta: evitar el mismo EPC dos veces seguidas en <30s
-            var claveDedup = $"rfid:{epc}:{msg.PorticoId}";
-            if (EsDuplicado(claveDedup)) return;
-
-            // BLOQUEO CRUZADO: si la CÁMARA ya cobró este pórtico en los últimos 30s → ignorar RFID
-            var claveCamaraPorPortico = $"camara-portico:{msg.PorticoId}";
-            if (_ultimoProcesado.TryGetValue(claveCamaraPorPortico, out var ultimoCamara) &&
-                (DateTime.UtcNow - ultimoCamara) < VENTANA_PRIORIDAD)
-            {
-                _logger.LogInformation(
-                    "[MQTT] RFID ignorado: CÁMARA ya cobró este pórtico en los últimos 30s (EPC={Epc} Portico={Portico})",
-                    epc, msg.PorticoId);
-                return;
-            }
-
-            _logger.LogInformation("[MQTT] RFID: EPC={Epc} Portico={Portico}", epc, msg.PorticoId);
 
             using var scope = _scopeFactory.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<ITransitosService>();
 
             var dto = new TransitoRfidRequestDto
             {
-                RfidTag   = epc,
-                PorticoId = msg.PorticoId ?? "portico-norte-1",
-                Timestamp = DateTime.UtcNow
+                TransitoId = msg.TransitoId,
+                RfidTag    = msg.Epc.Trim().ToUpperInvariant(),
+                PorticoId  = PorticoOPorDefecto(msg.PorticoId),
+                Timestamp  = LeerTimestamp(msg.Timestamp)
             };
 
             var result = await service.ProcesarRfidAsync(dto);
-
-            // BLOQUEO CRUZADO INVERSO: marcar pórtico como "cobrado por RFID" → cámara que llegue después es ignorada
-            lock (_lockDedup)
-            {
-                _ultimoProcesado[$"camara-portico:{msg.PorticoId}"] = DateTime.UtcNow;
-            }
-
-            await _hub.Clients.Group("operadores").SendAsync("NuevoTransito", result);
-            _logger.LogInformation("[MQTT] RFID procesado: Placa={Placa} Estado={Estado}", result.Placa, result.Estado);
+            await NotificarAsync(result);
+            _logger.LogInformation("[MQTT] RFID procesado: Placa={Placa} Estado={Estado} Duplicado={Duplicado}",
+                result.Placa, result.Estado, result.Duplicado);
         }
 
         private async Task ProcesarCamara(string payload)
@@ -200,55 +179,49 @@ namespace FreeFlow.Api.Services
             var msg = JsonSerializer.Deserialize<CamaraMqttMessage>(payload, JsonOpts);
             if (msg == null || string.IsNullOrWhiteSpace(msg.Placa)) return;
 
-            var placa = msg.Placa.Trim().ToUpperInvariant();
-
-            // Deduplicación: misma placa en el mismo pórtico dentro de la ventana → ignorar
-            var claveDedup = $"camara:{placa}:{msg.PorticoId}";
-            if (EsDuplicado(claveDedup)) return;
-
-            _logger.LogInformation("[MQTT] Cámara (PRIORIDAD): Placa={Placa} Portico={Portico}", placa, msg.PorticoId);
-
             using var scope = _scopeFactory.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<ITransitosService>();
 
             var dto = new TransitoRequestDto
             {
-                TransitoId          = Guid.NewGuid().ToString(),
-                PorticoId           = msg.PorticoId ?? "portico-norte-1",
-                Timestamp           = DateTime.UtcNow,
-                CategoriaVehicular  = msg.Categoria,
+                TransitoId         = msg.TransitoId ?? string.Empty,
+                PorticoId          = PorticoOPorDefecto(msg.PorticoId),
+                Timestamp          = LeerTimestamp(msg.Timestamp),
+                CategoriaVehicular = msg.Categoria,
                 Placa = new PlacaDto
                 {
-                    Texto     = placa,
-                    Confianza = msg.Confianza,
+                    Texto     = msg.Placa,
+                    Confianza = NormalizarConfianza(msg.Confianza),
                     ImagenUrl = msg.ImagenUrl
                 }
             };
 
             var result = await service.ProcesarAsync(dto);
-
-            // ⬆️ Marcar pórtico como "cobrado por cámara" → RFID que llegue después será ignorado
-            lock (_lockDedup)
-            {
-                _ultimoProcesado[$"camara-portico:{msg.PorticoId}"] = DateTime.UtcNow;
-            }
-
-            await _hub.Clients.Group("operadores").SendAsync("NuevoTransito", result);
-            _logger.LogInformation("[MQTT] Cámara procesada: Placa={Placa} Estado={Estado}", result.Placa, result.Estado);
+            await NotificarAsync(result);
+            _logger.LogInformation("[MQTT] Cámara procesada: Placa={Placa} Estado={Estado} Duplicado={Duplicado}",
+                result.Placa, result.Estado, result.Duplicado);
         }
 
-        private static readonly object _lockDedup = new object();
-        private bool EsDuplicado(string clave)
+        private Task NotificarAsync(TransitoResponseDto result) =>
+            result.Duplicado
+                ? Task.CompletedTask
+                : _hub.Clients.Group(TransitosHub.GrupoOperadores).SendAsync(TransitosHub.EventoNuevoTransito, result);
+
+        private string PorticoOPorDefecto(string? porticoId) =>
+            string.IsNullOrWhiteSpace(porticoId) ? (_config["Mqtt:PorticoPorDefecto"] ?? "portico-norte-1") : porticoId;
+
+        /// <summary>Hora de captura del edge (RN-05): ISO 8601 o segundos Unix. Si no llega, la de recepción.</summary>
+        private static DateTime LeerTimestamp(JsonElement? valor)
         {
-            lock (_lockDedup)
-            {
-                var ahora = DateTime.UtcNow;
-                if (_ultimoProcesado.TryGetValue(clave, out var ultimo) && (ahora - ultimo) < VENTANA_PRIORIDAD)
-                    return true;
-                _ultimoProcesado[clave] = ahora;
-                return false;
-            }
+            if (valor is { ValueKind: JsonValueKind.Number } numero && numero.TryGetDouble(out var segundos))
+                return DateTime.UnixEpoch.AddSeconds(segundos);
+            if (valor is { ValueKind: JsonValueKind.String } texto && texto.TryGetDateTime(out var fecha))
+                return fecha.ToUniversalTime();
+            return DateTime.UtcNow;
         }
+
+        /// <summary>Algunos scripts envían porcentaje (0–100); el contrato es 0–1.</summary>
+        private static double NormalizarConfianza(double confianza) => confianza > 1 ? confianza / 100d : confianza;
 
         private static readonly JsonSerializerOptions JsonOpts = new()
         {
@@ -270,7 +243,8 @@ namespace FreeFlow.Api.Services
             return Encoding.UTF8.GetString(bytes);
         }
 
-        private record RfidMqttMessage(string Epc, string? PorticoId);
-        private record CamaraMqttMessage(string Placa, string? PorticoId, double Confianza, string? ImagenUrl, string? Categoria);
+        private record RfidMqttMessage(string Epc, string? PorticoId, string? TransitoId, JsonElement? Timestamp);
+        private record CamaraMqttMessage(string Placa, string? PorticoId, double Confianza, string? ImagenUrl,
+            string? Categoria, string? TransitoId, JsonElement? Timestamp);
     }
 }

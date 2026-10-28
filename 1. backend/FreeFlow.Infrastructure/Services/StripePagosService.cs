@@ -1,5 +1,7 @@
 using FreeFlow.Core.Interfaces;
+using FreeFlow.Domain.Pagos;
 using FreeFlow.Infrastructure.Models.Cuenta;
+using Microsoft.Extensions.Logging;
 using Stripe;
 using Supabase;
 
@@ -8,37 +10,25 @@ namespace FreeFlow.Infrastructure.Services
     public class StripePagosService : IStripePagosService
     {
         private readonly Client _supabase;
-        private readonly IEmailService _emailService;
+        private readonly ICuentaService _cuentaService;
+        private readonly ILogger<StripePagosService> _logger;
 
-        public StripePagosService(Client supabase, IEmailService emailService)
+        public StripePagosService(Client supabase, ICuentaService cuentaService, ILogger<StripePagosService> logger)
         {
             _supabase = supabase;
-            _emailService = emailService;
+            _cuentaService = cuentaService;
+            _logger = logger;
         }
 
         public async Task<string> CrearSetupIntentAsync(string userId, string email, string nombre)
         {
-            // 1. Obtener la cuenta
-            var response = await _supabase.From<CuentaModel>().Where(c => c.UserId == userId).Get();
-            var cuenta = response.Models.FirstOrDefault();
+            // La cuenta se crea con las mismas reglas que en el resto del sistema (sin saldo regalado fuera de simulación).
+            await _cuentaService.CrearCuentaInicialAsync(userId);
+            var cuenta = await GetCuentaAsync(userId)
+                ?? throw new InvalidOperationException("No se pudo crear la cuenta del cliente.");
 
-            if (cuenta == null)
-            {
-                // Si no hay cuenta, la creamos vacía con saldo inicial para no fallar
-                cuenta = new CuentaModel
-                {
-                    Id = Guid.NewGuid().ToString(),
-                    UserId = userId,
-                    Saldo = 50000m,
-                    ActualizadoEn = DateTime.UtcNow
-                };
-                var insertResp = await _supabase.From<CuentaModel>().Insert(cuenta);
-                cuenta = insertResp.Models.FirstOrDefault() ?? cuenta;
-            }
+            var stripeCustomerId = cuenta.StripeCustomerId;
 
-            string stripeCustomerId = cuenta.StripeCustomerId;
-
-            // 2. Si no tiene StripeCustomerId, crear Customer en Stripe
             if (string.IsNullOrEmpty(stripeCustomerId))
             {
                 var customerOptions = new CustomerCreateOptions
@@ -47,132 +37,80 @@ namespace FreeFlow.Infrastructure.Services
                     Name = nombre,
                     Metadata = new Dictionary<string, string> { { "UserId", userId } }
                 };
-                var customerService = new CustomerService();
-                var customer = await customerService.CreateAsync(customerOptions);
+                var customer = await new CustomerService().CreateAsync(customerOptions);
                 stripeCustomerId = customer.Id;
 
-                // Guardar el CustomerId en Supabase
                 cuenta.StripeCustomerId = stripeCustomerId;
                 await _supabase.From<CuentaModel>().Update(cuenta);
             }
 
-            // 3. Crear SetupIntent
             var setupOptions = new SetupIntentCreateOptions
             {
                 Customer = stripeCustomerId,
                 Usage = "off_session",
                 PaymentMethodTypes = new List<string> { "card" }
             };
-            var setupService = new SetupIntentService();
-            var setupIntent = await setupService.CreateAsync(setupOptions);
+            var setupIntent = await new SetupIntentService().CreateAsync(setupOptions);
 
             return setupIntent.ClientSecret;
         }
 
-        public async Task<bool> CobrarPeajeAsync(string userId, decimal monto, string descripcion)
+        public async Task<bool> CobrarPeajeAsync(string userId, decimal monto, string descripcion, string idempotencyKey)
         {
             try
             {
-                var response = await _supabase.From<CuentaModel>().Where(c => c.UserId == userId).Get();
-                var cuenta = response.Models.FirstOrDefault();
-
+                var cuenta = await GetCuentaAsync(userId);
                 if (cuenta == null || string.IsNullOrEmpty(cuenta.StripeCustomerId))
-                    return false; // No hay método de pago
-
-                // Obtener métodos de pago del cliente
-                var pmOptions = new PaymentMethodListOptions
-                {
-                    Customer = cuenta.StripeCustomerId,
-                    Type = "card"
-                };
-                var pmService = new PaymentMethodService();
-                var paymentMethods = await pmService.ListAsync(pmOptions);
-
-                var paymentMethod = paymentMethods.FirstOrDefault();
-                if (paymentMethod == null)
                     return false;
 
-                // Convertir COP a centavos USD para Stripe (TRM aprox. 3800 COP/USD)
-                // Stripe no soporta COP directamente; el mínimo cobrable es ~$0.50 USD
-                const decimal TRM = 3800m;
-                long amountCentsUsd = (long)Math.Round(monto / TRM * 100, 0);
-                if (amountCentsUsd < 50) amountCentsUsd = 50; // mínimo Stripe: 50 centavos USD
+                var paymentMethodId = await ObtenerMetodoPagoAsync(cuenta);
+                if (paymentMethodId == null)
+                    return false;
 
-                // Obtener email del customer para enviar recibo automático
-                var customerService = new CustomerService();
-                var customer = await customerService.GetAsync(cuenta.StripeCustomerId);
-                var receiptEmail = customer?.Email;
-
-                // Crear PaymentIntent off-session
+                // Cobro en pesos colombianos, por el valor exacto de la tarifa (RN-14).
                 var piOptions = new PaymentIntentCreateOptions
                 {
-                    Amount = amountCentsUsd,
-                    Currency = "usd",
+                    Amount = Dinero.AUnidadMenor(monto),
+                    Currency = Dinero.MonedaPasarela,
                     Customer = cuenta.StripeCustomerId,
-                    PaymentMethod = paymentMethod.Id,
+                    PaymentMethod = paymentMethodId,
                     OffSession = true,
                     Confirm = true,
-                    Description = descripcion,
-                    ReceiptEmail = receiptEmail  // Stripe envía recibo automáticamente al pagar
+                    Description = descripcion
                 };
 
-                var piService = new PaymentIntentService();
-                var paymentIntent = await piService.CreateAsync(piOptions);
+                // Misma clave = mismo cargo: un reintento nunca cobra dos veces (RN-15).
+                var requestOptions = new RequestOptions { IdempotencyKey = idempotencyKey };
+                var paymentIntent = await new PaymentIntentService().CreateAsync(piOptions, requestOptions);
 
-                bool exitoso = paymentIntent.Status == "succeeded";
-
-                if (exitoso && !string.IsNullOrEmpty(receiptEmail))
-                {
-                    _ = Task.Run(async () =>
-                    {
-                        try
-                        {
-                            await _emailService.EnviarReciboPeajeAsync(
-                                receiptEmail,
-                                descripcion.Contains("placa") ? descripcion.Split("placa ").Last() : "—",
-                                descripcion.Contains("Peaje") ? descripcion.Split(" — ").First().Replace("Peaje ", "") : "—",
-                                monto,
-                                DateTime.UtcNow
-                            );
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.WriteLine($"[Email] Error enviando recibo: {ex.Message}");
-                        }
-                    });
-                }
-
-                return exitoso;
+                return paymentIntent.Status == "succeeded";
             }
             catch (StripeException ex)
             {
-                // Log más detallado para debugging
-                Console.WriteLine($"[Stripe Error] UserId: {userId}, Monto: {monto}, Code: {ex.StripeError?.Code}, Message: {ex.Message}");
+                _logger.LogWarning("Stripe rechazó el cobro de {Monto} COP a {UserId}: {Code} {Mensaje}",
+                    monto, userId, ex.StripeError?.Code, ex.Message);
                 return false;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error inesperado en Stripe: {ex.Message}");
+                _logger.LogError(ex, "Error inesperado cobrando {Monto} COP a {UserId}", monto, userId);
                 return false;
             }
         }
 
         public async Task<object?> GetSavedCardAsync(string userId)
         {
-            var response = await _supabase.From<CuentaModel>().Where(c => c.UserId == userId).Get();
-            var cuenta = response.Models.FirstOrDefault();
-
+            var cuenta = await GetCuentaAsync(userId);
             if (cuenta == null || string.IsNullOrEmpty(cuenta.StripeCustomerId))
                 return null;
 
-            var pmOptions = new PaymentMethodListOptions
+            var paymentMethods = await new PaymentMethodService().ListAsync(new PaymentMethodListOptions
             {
                 Customer = cuenta.StripeCustomerId,
                 Type = "card"
-            };
-            var pmService = new PaymentMethodService();
-            var paymentMethods = await pmService.ListAsync(pmOptions);
-            var pm = paymentMethods.FirstOrDefault();
+            });
+            var pm = paymentMethods.FirstOrDefault(p => p.Id == cuenta.StripePaymentMethodId)
+                     ?? paymentMethods.FirstOrDefault();
 
             if (pm == null) return null;
 
@@ -188,14 +126,11 @@ namespace FreeFlow.Infrastructure.Services
 
         public async Task UpdatePaymentMethodAsync(string userId, string paymentMethodId)
         {
-            var response = await _supabase.From<CuentaModel>().Where(c => c.UserId == userId).Get();
-            var cuenta = response.Models.FirstOrDefault();
-
+            var cuenta = await GetCuentaAsync(userId);
             if (cuenta == null || string.IsNullOrEmpty(cuenta.StripeCustomerId))
-                throw new Exception("El cliente no tiene una cuenta de Stripe asociada.");
+                throw new InvalidOperationException("El cliente no tiene una cuenta de Stripe asociada.");
 
-            var pmService = new PaymentMethodService();
-            await pmService.AttachAsync(paymentMethodId, new PaymentMethodAttachOptions
+            await new PaymentMethodService().AttachAsync(paymentMethodId, new PaymentMethodAttachOptions
             {
                 Customer = cuenta.StripeCustomerId
             });
@@ -203,11 +138,30 @@ namespace FreeFlow.Infrastructure.Services
             cuenta.StripePaymentMethodId = paymentMethodId;
             await _supabase.From<CuentaModel>().Update(cuenta);
 
-            var customerService = new CustomerService();
-            await customerService.UpdateAsync(cuenta.StripeCustomerId, new CustomerUpdateOptions
+            await new CustomerService().UpdateAsync(cuenta.StripeCustomerId, new CustomerUpdateOptions
             {
                 InvoiceSettings = new CustomerInvoiceSettingsOptions { DefaultPaymentMethod = paymentMethodId }
             });
+        }
+
+        /// <summary>La tarjeta marcada como principal; si no hay, la primera guardada.</summary>
+        private static async Task<string?> ObtenerMetodoPagoAsync(CuentaModel cuenta)
+        {
+            if (!string.IsNullOrEmpty(cuenta.StripePaymentMethodId))
+                return cuenta.StripePaymentMethodId;
+
+            var paymentMethods = await new PaymentMethodService().ListAsync(new PaymentMethodListOptions
+            {
+                Customer = cuenta.StripeCustomerId,
+                Type = "card"
+            });
+            return paymentMethods.FirstOrDefault()?.Id;
+        }
+
+        private async Task<CuentaModel?> GetCuentaAsync(string userId)
+        {
+            var response = await _supabase.From<CuentaModel>().Where(c => c.UserId == userId).Get();
+            return response.Models.FirstOrDefault();
         }
     }
 }
