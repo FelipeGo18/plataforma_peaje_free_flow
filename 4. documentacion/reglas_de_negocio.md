@@ -135,7 +135,7 @@ pendiente ──► notificada ──► reportada_simit
 | ID | Regla | Fuente | Estado en código |
 |---|---|---|---|
 | **RN-37** | Imágenes de placas: borrar a los 6 meses. Registros financieros: 5 años. Datos de tarjeta: nunca se guardan (solo tokens de la pasarela). | RNF-006, 8.1 | ⚠️ Tokens sí; retención no |
-| **RN-38** | El edge opera hasta 4 h sin conexión con buffer local y sincroniza en orden FIFO. | RNF-008 | ⛔ |
+| **RN-38** | El edge opera hasta 4 h sin conexión con buffer local y sincroniza en orden FIFO. | RNF-008 | ✅ Edge del pórtico (`portico/envios.py`): cola en disco, reenvío en orden y 4xx a `envios/rechazados`. Sin límite de 4 h: guarda mientras haya disco |
 
 ---
 

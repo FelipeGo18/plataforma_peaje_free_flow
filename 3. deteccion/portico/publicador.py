@@ -1,16 +1,15 @@
-"""Construye el evento de tránsito (contrato-transito) y lo publica."""
+"""Construye el evento de tránsito (contrato-transito) y lo publica por la cola offline (RN-38)."""
 
 import json
 import logging
-import threading
 import uuid
 from datetime import datetime
 
 import cv2
 import numpy as np
-import requests
 
 from .config import Config
+from .envios import ColaEnvios
 
 log = logging.getLogger("portico.publicador")
 
@@ -24,6 +23,10 @@ class Publicador:
         self.cfg = cfg
         self.dir_evidencia = cfg.salida_dir / "evidencias"
         self.dir_evidencia.mkdir(parents=True, exist_ok=True)
+        # Una sola cola para placa y TAG: los eventos salen en el orden en que se leyeron
+        self.envios = None if cfg.simulacion else ColaEnvios(cfg.salida_dir, cfg.portico_key, cfg.backend_timeout_seg)
+        if self.envios:
+            self.envios.start()
 
     def publicar(self, hora: datetime, placa: str, confianza: float,
                  categoria: str | None, evidencia: np.ndarray | None) -> dict:
@@ -43,7 +46,7 @@ class Publicador:
             with open(self.cfg.salida_dir / "eventos.jsonl", "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(evento, ensure_ascii=False) + "\n")
         else:
-            threading.Thread(target=self._post, args=(evento,), daemon=True).start()
+            self.envios.encolar(self.cfg.backend_url, evento, placa)
         return evento
 
     def sin_lectura(self, hora: datetime, categoria: str | None,
@@ -56,15 +59,6 @@ class Publicador:
             fh.write(json.dumps({"timestamp": hora_iso(hora), "categoria": categoria,
                                  "lecturasValidas": votos, "evidencia": f"{nombre}.jpg"}) + "\n")
 
-    def _post(self, evento: dict) -> None:
-        # Pendiente RN-38: si falla, el evento debe ir a un buffer local y reenviarse
-        headers = {"X-Portico-Key": self.cfg.portico_key} if self.cfg.portico_key else {}
-        placa = evento["placa"]["texto"]
-        try:
-            r = requests.post(self.cfg.backend_url, json=evento, headers=headers, timeout=10)
-            if r.status_code in (200, 201):
-                log.info("Backend OK %s (%s)", placa, r.json().get("estado"))
-            else:
-                log.error("Backend respondió %s para %s", r.status_code, placa)
-        except requests.RequestException as e:
-            log.error("Error de conexión con el backend para %s: %s", placa, e)
+    def detener(self) -> None:
+        if self.envios:
+            self.envios.detener()

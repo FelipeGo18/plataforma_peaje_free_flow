@@ -47,7 +47,8 @@ class Pipeline:
         rfid = ConfigRfid.desde_env()
         self.rfid = LectorRfid(replace(rfid, portico_id=cfg.portico_id, backend_url=cfg.backend_url,
                                        portico_key=cfg.portico_key, simulacion=cfg.simulacion,
-                                       salida_dir=cfg.salida_dir)) if rfid.ip else None
+                                       salida_dir=cfg.salida_dir),
+                               envios=self.publicador.envios) if rfid.ip else None
         self._lecturas: queue.Queue[tuple[Disparo, list[Fotograma]] | None] = queue.Queue()
         self._ultima_placa: dict[str, float] = {}
 
@@ -103,6 +104,7 @@ class Pipeline:
                 self.panel.cerrar()
             if self.rfid:
                 self.rfid.detener()
+            self.publicador.detener()
         log.info("Fin (%.0f s de proceso)", time.monotonic() - inicio)
 
     def _cambiar_zona(self, zona: Zona) -> None:

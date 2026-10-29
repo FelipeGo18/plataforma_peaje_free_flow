@@ -62,7 +62,7 @@ cd "1. backend" && dotnet build FreeFlow.slnx && dotnet test FreeFlow.slnx
 cd "2 .frontend" && pnpm build
 ```
 
-Configuración: el backend lee `FreeFlow.Api/appsettings.json`, ignorado por git, con las secciones `Supabase`, `Stripe`, `Mqtt`, `MediaMTX`, `Jetson`, `RfidAntena`, `Resend` y `Email`. El frontend lee `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `VITE_STREAM_BASE_URL`; la clave publicable de Stripe (modo test) está escrita directamente en `src/pages/cliente/metodos-pago.tsx` y debería pasar a variable de entorno. El edge usa `3. deteccion/.env` (ver `.env.example`).
+Configuración: el backend lee `FreeFlow.Api/appsettings.json`, ignorado por git, con las secciones `Supabase`, `Stripe`, `Mqtt`, `MediaMTX`, `Jetson`, `RfidAntena`, `Resend` y `Email`. El frontend lee `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_STREAM_BASE_URL` y `VITE_STRIPE_PUBLISHABLE_KEY` (de la misma cuenta de Stripe que `Stripe:SecretKey` del backend). El edge usa `3. deteccion/.env` (ver `.env.example`).
 
 Pruebas automáticas: solo las reglas de dominio (`1. backend/tests`). El resto se verifica compilando y ejecutando el flujo afectado. Antes de desplegar el backend, aplica las migraciones pendientes de `1. backend/sql/` en Supabase.
 
