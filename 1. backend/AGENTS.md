@@ -63,6 +63,8 @@ En Docker/Render escucha en el puerto 80 (`Dockerfile`). Si agregas un proyecto,
 | `Transitos:VentanaDeduplicacionSegundos` / `PlazoPagoPosteriorHoras` / `MinutosEntreVencimientos` | Parámetros de RN-02 y RN-18 | 30 / 72 / 15 |
 | `Mqtt:ValidarCertificadoServidor` | Validar el certificado TLS del broker | `true` |
 | `RfidAntena:Enabled` | Puente antena LAN → MQTT (solo laboratorio) | `false` |
+| `Resend:ApiKey` / `Resend:FromAddress` | Recibos por Resend (para enviar a cualquiera necesita dominio verificado) | — / `onboarding@resend.dev` |
+| `Brevo:ApiKey` / `Brevo:FromAddress` | Recibos por Brevo si no hay Resend: basta un remitente verificado (puede ser un Gmail), sin dominio | — |
 
 ## Reglas al escribir código aquí
 
