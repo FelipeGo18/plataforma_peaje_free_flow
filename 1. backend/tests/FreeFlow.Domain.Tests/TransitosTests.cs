@@ -33,6 +33,41 @@ namespace FreeFlow.Domain.Tests
                 ReglasTransito.ClaveVehiculo("ABC123", "P-1"));
     }
 
+    public class PlacaYTagTests
+    {
+        private static readonly DateTime T0 = new(2026, 10, 28, 18, 0, 0, DateTimeKind.Utc);
+        private static readonly TimeSpan Ventana = ReglasTransito.VentanaDeduplicacion;
+        private static readonly TimeSpan Espera = ReglasTransito.EsperaPlacaTag;
+
+        private static bool MismoTransito(string origenExistente, DateTime existente, string origenNuevo, DateTime nuevo) =>
+            ReglasTransito.EsDuplicado(existente, nuevo,
+                ReglasTransito.VentanaEntre(origenExistente, origenNuevo, Ventana, Espera));
+
+        [Fact] // RN-06: el TAG retenido 40 s se une a la placa que leyó la cámara en ese lapso
+        public void Tag_que_espero_a_la_placa_se_une_al_transito_de_la_camara() =>
+            Assert.True(MismoTransito("camara", T0.AddSeconds(38), "rfid", T0));
+
+        [Fact] // RN-06: la placa llega a la cámara apenas después de que el edge soltó el TAG
+        public void Placa_dentro_del_margen_se_une_al_transito_del_tag() =>
+            Assert.True(MismoTransito("rfid", T0, "camara", T0.AddSeconds(42)));
+
+        [Fact] // RN-06: pasada la espera, la placa y el TAG son tránsitos distintos
+        public void Placa_y_tag_fuera_de_la_espera_son_dos_transitos() =>
+            Assert.False(MismoTransito("rfid", T0, "camara", T0.AddSeconds(46)));
+
+        [Fact] // RN-02: dos lecturas de la cámara siguen usando la ventana de 30 s
+        public void Dos_lecturas_del_mismo_sensor_usan_la_ventana_normal() =>
+            Assert.False(MismoTransito("camara", T0, "camara", T0.AddSeconds(35)));
+
+        [Fact]
+        public void Transito_ya_fusionado_comparte_origen_con_ambos_sensores()
+        {
+            Assert.True(ReglasTransito.ComparteOrigen("camara+rfid", "camara"));
+            Assert.True(ReglasTransito.ComparteOrigen("camara+rfid", "rfid"));
+            Assert.False(ReglasTransito.ComparteOrigen("camara", "rfid"));
+        }
+    }
+
     public class CategoriaParaCobroTests
     {
         [Fact] // RN-09

@@ -60,6 +60,11 @@ namespace FreeFlow.Infrastructure.Services
                 ? TimeSpan.FromSeconds(s)
                 : ReglasTransito.VentanaDeduplicacion;
 
+        private TimeSpan EsperaPlacaTag =>
+            int.TryParse(_config["Transitos:EsperaPlacaTagSegundos"], out var s) && s > 0
+                ? TimeSpan.FromSeconds(s)
+                : ReglasTransito.EsperaPlacaTag;
+
         private TimeSpan PlazoPagoPosterior =>
             int.TryParse(_config["Transitos:PlazoPagoPosteriorHoras"], out var h) && h > 0
                 ? TimeSpan.FromHours(h)
@@ -76,8 +81,9 @@ namespace FreeFlow.Infrastructure.Services
             var timestamp = dto.Timestamp == default ? DateTime.UtcNow : dto.Timestamp.ToUniversalTime();
             var origen = string.IsNullOrWhiteSpace(dto.OrigenDeteccion) ? "camara" : dto.OrigenDeteccion;
 
-            // 0. Primer filtro en memoria (misma instancia): mismo vehículo en el mismo pórtico (RN-02).
-            var cacheKey = "transito_" + ReglasTransito.ClaveVehiculo(placa, porticoId);
+            // 0. Primer filtro en memoria (misma instancia): mismo vehículo, pórtico y sensor (RN-02).
+            //    Placa y TAG van a la consulta en BD, que los funde en camara+rfid (RN-06).
+            var cacheKey = "transito_" + ReglasTransito.ClaveVehiculo(placa, porticoId) + "|" + origen;
             lock (_lock)
             {
                 if (_cache.TryGetValue(cacheKey, out TransitoResponseDto? enCache) && enCache != null)
@@ -94,7 +100,8 @@ namespace FreeFlow.Infrastructure.Services
                 if (mismoId != null) return Duplicado(MapToDto(mismoId));
 
                 // 2. Mismo vehículo + pórtico dentro de la ventana, en la BD (cubre varias instancias, RN-04).
-                var reciente = await BuscarRecienteAsync(placa, porticoId, timestamp);
+                //    Placa y TAG usan la espera de RN-06; el que llegue después no cobra.
+                var reciente = await BuscarRecienteAsync(placa, porticoId, timestamp, origen);
                 if (reciente != null)
                 {
                     await FusionarOrigenAsync(reciente, origen);
@@ -363,7 +370,7 @@ namespace FreeFlow.Infrastructure.Services
             return response.Models.FirstOrDefault();
         }
 
-        private async Task<TransitoModel?> BuscarRecienteAsync(string placa, string porticoId, DateTime timestamp)
+        private async Task<TransitoModel?> BuscarRecienteAsync(string placa, string porticoId, DateTime timestamp, string origen)
         {
             var response = await _supabase.From<TransitoModel>()
                 .Where(t => t.Placa == placa && t.PorticoId == porticoId)
@@ -372,7 +379,10 @@ namespace FreeFlow.Infrastructure.Services
                 .Get();
 
             var ventana = VentanaDeduplicacion;
-            return response.Models.FirstOrDefault(t => ReglasTransito.EsDuplicado(t.Timestamp.ToUniversalTime(), timestamp, ventana));
+            var espera = EsperaPlacaTag;
+            return response.Models.FirstOrDefault(t => ReglasTransito.EsDuplicado(
+                t.Timestamp.ToUniversalTime(), timestamp,
+                ReglasTransito.VentanaEntre(t.OrigenDeteccion, origen, ventana, espera)));
         }
 
         private async Task<VehiculoModel?> BuscarVehiculoPorPlacaAsync(string placa)

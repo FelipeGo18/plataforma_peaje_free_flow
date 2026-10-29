@@ -27,11 +27,28 @@ namespace FreeFlow.Domain.Transitos
         public static readonly TimeSpan PlazoPagoPosterior = TimeSpan.FromHours(72);
 
         /// <summary>
+        /// Placa y TAG del mismo vehículo se unen si sus lecturas difieren menos que esto (RN-06):
+        /// los 40 s que el edge retiene el TAG esperando la placa + 5 s de margen.
+        /// </summary>
+        public static readonly TimeSpan EsperaPlacaTag = TimeSpan.FromSeconds(45);
+
+        /// <summary>
         /// Dos lecturas del mismo vehículo en el mismo pórtico son el mismo tránsito si están
         /// dentro de la ventana, en cualquier orden de llegada (RN-02).
         /// </summary>
         public static bool EsDuplicado(DateTime anterior, DateTime nuevo, TimeSpan ventana) =>
             (nuevo - anterior).Duration() < ventana;
+
+        /// <summary>¿El tránsito existente ya incluye una lectura de este sensor? ("camara+rfid" incluye ambos).</summary>
+        public static bool ComparteOrigen(string? origenExistente, string origenNuevo) =>
+            (origenExistente ?? "camara").Split('+').Contains(origenNuevo, StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Ventana para decidir si una lectura es el mismo tránsito que uno existente:
+        /// mismo sensor → ventana de RN-02; placa y TAG → la espera de RN-06 (nunca menor que la ventana).
+        /// </summary>
+        public static TimeSpan VentanaEntre(string? origenExistente, string origenNuevo, TimeSpan ventana, TimeSpan esperaPlacaTag) =>
+            ComparteOrigen(origenExistente, origenNuevo) || esperaPlacaTag < ventana ? ventana : esperaPlacaTag;
 
         /// <summary>Clave de deduplicación: siempre por vehículo + pórtico, nunca solo por pórtico.</summary>
         public static string ClaveVehiculo(string identificadorVehiculo, string porticoId) =>

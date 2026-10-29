@@ -73,7 +73,7 @@ pendiente ──► notificada ──► reportada_simit
 | **RN-03** | Idempotencia: cada tránsito trae un `transitoId` (UUID) generado **en el edge**. El backend no procesa dos veces el mismo `transitoId` (índice único en BD). | RNF-014 | ⚠️ Backend listo; los mensajes MQTT del edge todavía no traen `transitoId` |
 | **RN-04** | La deduplicación funciona con varias instancias del backend: índice único de `transito_id` y consulta en BD por vehículo + pórtico + ventana. La memoria es solo un primer filtro. | RNF-007, concepto §3.2 | ✅ (requiere la migración SQL) |
 | **RN-05** | La hora del tránsito es la hora de captura en el edge (UTC), no la de recepción. Los tránsitos que llegan tarde (buffer offline) conservan su hora original. | Concepto §7.1 | ⚠️ El backend usa la hora del edge si llega; el MQTT de cámara aún no la envía |
-| **RN-06** | Si llegan lectura LPR y lectura TAG del mismo vehículo, se funden en **un** tránsito con `origen = camara+rfid`. | Arquitectura capa 1 #6 | ✅ |
+| **RN-06** | Si llegan lectura LPR y lectura TAG del mismo vehículo, se funden en **un** tránsito con `origen = camara+rfid`. **La placa tiene prioridad (RN-01):** cuando la antena lee un TAG, el edge espera hasta 40 s (`RFID_ESPERA_PLACA_SEG`) antes de enviarlo, con su hora de lectura original; si en ese lapso la cámara leyó la placa del mismo vehículo, el TAG se funde con ese tránsito y no se cobra de nuevo; si no, se cobra por el TAG. El backend une placa y TAG del mismo vehículo + pórtico si sus horas de lectura difieren menos de 45 s (`Transitos:EsperaPlacaTagSegundos`: los 40 s de espera + 5 s de margen por el procesamiento de la cámara); dos lecturas del mismo sensor siguen usando la ventana de RN-02. | Arquitectura capa 1 #6 (decisión 2026-10-28) | ✅ |
 
 ### 3.2 Categorías y tarifas
 
@@ -170,3 +170,4 @@ En producción va en `false`. El backend lo anuncia con una advertencia al arran
 |---|---|---|
 | 1.0 | 2026-10-27 | Consolidación inicial desde la documentación existente y contraste con el código. |
 | 1.1 | 2026-10-27 | Decisiones: saldo primero y tarjeta de respaldo, verificación de categorías exentas, modo simulación, estado `apelada`. Estados actualizados tras la rama `fix/reglas-negocio-seguridad`. |
+| 1.2 | 2026-10-28 | RN-06: la placa tiene prioridad sobre el TAG; el TAG espera 40 s a la placa antes de cobrarse. |
