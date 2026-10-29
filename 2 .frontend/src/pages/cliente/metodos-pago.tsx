@@ -7,8 +7,9 @@ import gsap from 'gsap';
 import { CustomRadio } from '@/components/cliente/pagos/custom-radio';
 import { UpdateCardForm } from '@/components/cliente/pagos/update-card-form';
 
-// TODO: Reemplazar con clave publicable real de Stripe
-const stripePromise = loadStripe('pk_test_51TUvSm3rD29R1foUIFIJ7kU7QuGSlNjjcGGGoC1qXmotrEqcvCAisx619Jp2GnTLohYXgx6mwoto1mFA9RWFf8wC00v9zUE8vc');
+// Clave publicable de Stripe: debe ser de la misma cuenta que Stripe:SecretKey del backend
+const stripeKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string | undefined;
+const stripePromise = stripeKey ? loadStripe(stripeKey) : null;
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5087/api';
 function authHeaders() { return { Authorization: `Bearer ${localStorage.getItem('auth_token')}` }; }
 
