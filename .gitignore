@@ -63,6 +63,9 @@ aws-iot-setup/
 CertificadosIOT/
 3. deteccion/certidicados_jetson/
 3. deteccion/certificados_antena/
+3. deteccion/salida/
+3. deteccion/evaluacion_ocr/
+**/__pycache__/
 **/*.pem.key
 **/*.pem.crt
 **/rootCA.pem

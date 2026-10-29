@@ -61,8 +61,11 @@ En Docker/Render escucha en el puerto 80 (`Dockerfile`). Si agregas un proyecto,
 | `Porticos:ApiKey` | Clave que debe mandar la Jetson en `X-Portico-Key` | — |
 | `Cors:OrigenesPermitidos` | Lista de orígenes del frontend | sin restringir (con advertencia) |
 | `Transitos:VentanaDeduplicacionSegundos` / `PlazoPagoPosteriorHoras` / `MinutosEntreVencimientos` | Parámetros de RN-02 y RN-18 | 30 / 72 / 15 |
+| `Transitos:EsperaPlacaTagSegundos` | Placa y TAG del mismo vehículo se unen si sus lecturas difieren menos que esto (RN-06; el edge retiene el TAG 40 s) | 45 |
 | `Mqtt:ValidarCertificadoServidor` | Validar el certificado TLS del broker | `true` |
 | `RfidAntena:Enabled` | Puente antena LAN → MQTT (solo laboratorio) | `false` |
+| `Resend:ApiKey` / `Resend:FromAddress` | Recibos por Resend (para enviar a cualquiera necesita dominio verificado) | — / `onboarding@resend.dev` |
+| `Brevo:ApiKey` / `Brevo:FromAddress` | Recibos por Brevo si no hay Resend: basta un remitente verificado (puede ser un Gmail), sin dominio | — |
 
 ## Reglas al escribir código aquí
 

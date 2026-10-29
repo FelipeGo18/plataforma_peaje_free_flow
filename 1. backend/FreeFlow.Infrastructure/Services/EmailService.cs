@@ -1,33 +1,40 @@
 using FreeFlow.Core.Interfaces;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
 namespace FreeFlow.Infrastructure.Services
 {
+    /// <summary>
+    /// Recibos por correo vía API HTTP (Render bloquea SMTP saliente).
+    /// Proveedor: Resend si hay Resend:ApiKey (necesita dominio propio para enviar a cualquiera);
+    /// si no, Brevo con Brevo:ApiKey (basta verificar un remitente, p. ej. un Gmail, sin dominio).
+    /// </summary>
     public class EmailService : IEmailService
     {
         private readonly IConfiguration _config;
         private readonly IHttpClientFactory _httpClientFactory;
+        private readonly ILogger<EmailService> _logger;
 
-        public EmailService(IConfiguration config, IHttpClientFactory httpClientFactory)
+        public EmailService(IConfiguration config, IHttpClientFactory httpClientFactory, ILogger<EmailService> logger)
         {
             _config = config;
             _httpClientFactory = httpClientFactory;
+            _logger = logger;
         }
 
         public async Task EnviarReciboPeajeAsync(string destinatario, string placa, string portico, decimal monto, DateTime fecha)
         {
-            var apiKey   = _config["Resend:ApiKey"];
-            var fromName = _config["Email:FromName"] ?? "FreeFlow Peaje";
-            var fromAddr = _config["Resend:FromAddress"] ?? "onboarding@resend.dev";
-
-            if (string.IsNullOrWhiteSpace(apiKey))
+            var resendKey = Configurado("Resend:ApiKey");
+            var brevoKey  = Configurado("Brevo:ApiKey");
+            if (resendKey == null && brevoKey == null)
             {
-                Console.WriteLine("[Email] Resend:ApiKey no configurado — recibo omitido.");
+                _logger.LogWarning("Correo sin configurar (Resend:ApiKey o Brevo:ApiKey): recibo de {Placa} omitido.", placa);
                 return;
             }
+            var fromName = Configurado("Email:FromName") ?? "FreeFlow Peaje";
 
             // Colombia = UTC-5, sin horario de verano
             var fechaUtc      = fecha.Kind == DateTimeKind.Utc ? fecha : DateTime.SpecifyKind(fecha, DateTimeKind.Utc);
@@ -70,26 +77,50 @@ namespace FreeFlow.Infrastructure.Services
                 </div>
                 """;
 
-            var payload = new
-            {
-                from    = $"{fromName} <{fromAddr}>",
-                to      = new[] { destinatario },
-                subject = $"Recibo de peaje \u2014 {placa}",
-                html    = htmlBody
-            };
-
+            var asunto = $"Recibo de peaje \u2014 {placa}";
             var http = _httpClientFactory.CreateClient();
-            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+            string proveedor, url;
+            object payload;
+            if (resendKey != null)
+            {
+                proveedor = "Resend";
+                url = "https://api.resend.com/emails";
+                var fromAddr = Configurado("Resend:FromAddress") ?? "onboarding@resend.dev";
+                http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", resendKey);
+                payload = new { from = $"{fromName} <{fromAddr}>", to = new[] { destinatario }, subject = asunto, html = htmlBody };
+            }
+            else
+            {
+                proveedor = "Brevo";
+                url = "https://api.brevo.com/v3/smtp/email";
+                var fromAddr = Configurado("Brevo:FromAddress");
+                if (fromAddr == null)
+                {
+                    _logger.LogWarning("Falta Brevo:FromAddress (remitente verificado en Brevo): recibo de {Placa} omitido.", placa);
+                    return;
+                }
+                http.DefaultRequestHeaders.Add("api-key", brevoKey);
+                payload = new
+                {
+                    sender = new { name = fromName, email = fromAddr },
+                    to = new[] { new { email = destinatario } },
+                    subject = asunto,
+                    htmlContent = htmlBody
+                };
+            }
 
-            var json     = JsonSerializer.Serialize(payload);
-            var content  = new StringContent(json, Encoding.UTF8, "application/json");
-            var response = await http.PostAsync("https://api.resend.com/emails", content);
-            var respBody = await response.Content.ReadAsStringAsync();
+            var content  = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+            var response = await http.PostAsync(url, content);
 
             if (response.IsSuccessStatusCode)
-                Console.WriteLine($"[Email] \u2713 Recibo enviado a {destinatario} para placa {placa} (Resend)");
+                _logger.LogInformation("Recibo de {Placa} enviado por {Proveedor}.", placa, proveedor);
             else
-                Console.WriteLine($"[Email] \u2717 Resend error {(int)response.StatusCode}: {respBody}");
+                _logger.LogWarning("{Proveedor} rechaz\u00f3 el recibo de {Placa}: HTTP {Status} {Respuesta}",
+                    proveedor, placa, (int)response.StatusCode, await response.Content.ReadAsStringAsync());
         }
+
+        /// <summary>Valor de configuraci\u00f3n, o null si falta o est\u00e1 vac\u00edo.</summary>
+        private string? Configurado(string clave) =>
+            string.IsNullOrWhiteSpace(_config[clave]) ? null : _config[clave];
     }
 }

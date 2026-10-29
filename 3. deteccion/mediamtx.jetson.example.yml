@@ -1,0 +1,32 @@
+# MediaMTX en la Jetson (~/mediamtx/mediamtx.yml, servicio mediamtx). Se recarga solo al guardar.
+# Copia este archivo y reemplaza USUARIO, CONTRASENA e IP_CAMARA; el real no se versiona.
+logLevel: info
+api: yes
+apiAddress: 127.0.0.1:8889
+rtspAddress: 0.0.0.0:8554
+rtmp: no
+srt: no
+# HLS para el monitoreo actual (latencia alta, varios segundos)
+hls: yes
+hlsAddress: 0.0.0.0:8888
+hlsVariant: mpegts
+hlsSegmentCount: 7
+hlsSegmentDuration: 2s
+hlsAllowOrigin: "*"
+# WebRTC (WHEP) para el panel del pórtico: ~0,3-0,5 s de latencia.
+# El navegador necesita llegar a la Jetson por TCP 8890 y UDP 8189 (red del laboratorio o Tailscale).
+webrtc: yes
+webrtcAddress: :8890
+webrtcAllowOrigin: "*"
+webrtcLocalUDPAddress: :8189
+paths:
+  # Stream principal sin recodificar (H.264 2880x1616, 20 fps): lo leen el detector
+  # (rtsp://127.0.0.1:8554/camara1) y la web. MediaMTX se reconecta solo si la cámara se cae.
+  camara1:
+    source: rtsp://USUARIO:CONTRASENA@IP_CAMARA:554/h264Preview_01_main
+    sourceProtocol: tcp
+  # Substream liviano (896x512), solo cuando alguien lo pide
+  camara1_sub:
+    source: rtsp://USUARIO:CONTRASENA@IP_CAMARA:554/h264Preview_01_sub
+    sourceProtocol: tcp
+    sourceOnDemand: yes
