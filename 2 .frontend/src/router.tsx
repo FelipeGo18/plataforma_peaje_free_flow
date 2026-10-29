@@ -17,6 +17,7 @@ import { PerfilPage } from '@/pages/perfil'
 // Role Pages (Stacked Layouts)
 import ClientePage from '@/pages/cliente/index'
 import OperadorPage from '@/pages/operador/index'
+import CamaraPortico from '@/pages/operador/camara-portico'
 import SysadminPage from '@/pages/sysadmin/index'
 
 // Legal pages
@@ -75,6 +76,7 @@ export const router = createBrowserRouter([
         element: <OperadorLayout />,
         children: [
           { index: true, element: <OperadorPage /> },
+          { path: 'camara-portico', element: <CamaraPortico /> },
         ]
       }
     ]

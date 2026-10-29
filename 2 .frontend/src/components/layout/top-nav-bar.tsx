@@ -32,6 +32,7 @@ export function TopNavBar() {
   const allLinks = [
     { label: 'Usuario', path: '/cliente', roles: ['cliente', 'operador', 'sysadmin'] },
     { label: 'Operador', path: '/operador', roles: ['operador', 'sysadmin'] },
+    { label: 'Cámara', path: '/operador/camara-portico', roles: ['operador', 'sysadmin'] },
     { label: 'Sysadmin', path: '/sysadmin', roles: ['sysadmin'] },
     { label: 'Perfil', path: '/perfil', roles: ['cliente', 'operador', 'sysadmin'] },
   ];
