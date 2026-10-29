@@ -1,0 +1,13 @@
+# Versiones del venv que corre en la Jetson (~/felipe/yolo-alpr/venv, Python 3.10, JetPack).
+# torch se instala desde el wheel de NVIDIA para Jetson, no desde PyPI:
+#   torch-2.5.0a0+872d972e41.nv24.8-cp310-cp310-linux_aarch64.whl
+torchvision==0.20.0
+ultralytics==8.3.0
+lapx==0.9.4
+numpy==1.26.4
+opencv-python==4.11.0.86
+fast-plate-ocr==1.1.0
+onnxruntime==1.23.2
+requests==2.33.1
+python-dotenv==1.0.1
+websockets==13.1
