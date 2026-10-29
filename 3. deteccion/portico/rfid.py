@@ -27,8 +27,9 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-import requests
 from dotenv import load_dotenv
+
+from .envios import ColaEnvios
 
 log = logging.getLogger("portico.rfid")
 
@@ -84,7 +85,7 @@ class ConfigRfid:
 
 
 class LectorRfid(threading.Thread):
-    def __init__(self, cfg: ConfigRfid, crudo: bool = False) -> None:
+    def __init__(self, cfg: ConfigRfid, crudo: bool = False, envios: ColaEnvios | None = None) -> None:
         super().__init__(name="rfid", daemon=True)
         if not cfg.ip or not cfg.portico_id:
             raise RuntimeError("Faltan RFID_IP o PORTICO_ID (ver .env.example)")
@@ -92,6 +93,11 @@ class LectorRfid(threading.Thread):
             raise RuntimeError("Falta BACKEND_URL (o usa MODO_SIMULACION=1)")
         self.cfg = cfg
         self.crudo = crudo
+        # Dentro del detector comparte la cola del publicador (RN-38); suelto, tiene la suya
+        self.envios = envios
+        if self.envios is None and not cfg.simulacion:
+            self.envios = ColaEnvios(cfg.salida_dir, cfg.portico_key)
+            self.envios.start()
         self._ultimo: dict[str, float] = {}
         self._detener = threading.Event()
 
@@ -149,22 +155,7 @@ class LectorRfid(threading.Thread):
             with open(self.cfg.salida_dir / "eventos_rfid.jsonl", "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(evento) + "\n")
             return
-        self._post(evento)
-
-    def _post(self, evento: dict) -> None:
-        # Pendiente RN-38: si falla, el evento debe ir a un buffer local y reenviarse
-        url = self.cfg.backend_url.rstrip("/") + "/rfid"
-        headers = {"X-Portico-Key": self.cfg.portico_key} if self.cfg.portico_key else {}
-        try:
-            r = requests.post(url, json=evento, headers=headers, timeout=10)
-            if r.status_code in (200, 201):
-                datos = r.json()
-                log.info("Backend OK TAG %s → placa %s (%s, origen %s)", evento["rfidTag"],
-                         datos.get("placa"), datos.get("estado"), datos.get("origenDeteccion"))
-            else:
-                log.error("Backend respondió %s para el TAG %s: %s", r.status_code, evento["rfidTag"], r.text[:200])
-        except requests.RequestException as e:
-            log.error("Error de conexión con el backend para el TAG %s: %s", evento["rfidTag"], e)
+        self.envios.encolar(self.cfg.backend_url.rstrip("/") + "/rfid", evento, f"TAG {evento['rfidTag']}")
 
 
 def main() -> None:

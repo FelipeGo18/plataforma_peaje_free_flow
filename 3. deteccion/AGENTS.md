@@ -73,7 +73,7 @@ El contrato completo (HTTP y MQTT) está en la skill `contrato-transito`. Reglas
 - Configuración solo por variables de entorno (`.env` + `python-dotenv`). **Nada de URLs, IPs, usuarios o contraseñas escritos en el código.** Hoy hay URLs RTSP con credenciales y URLs de backend fijas: no las copies.
 - Certificados de AWS IoT fuera del repo (ya están en `.gitignore`).
 - Dependencias en `requirements.txt` con versiones fijas (tomadas del venv de la Jetson; `torch` va desde el wheel de NVIDIA).
-- Si el backend no responde, el evento no se pierde: va a un buffer local y se reenvía en orden (RN-38). Hoy no está implementado.
+- Si el backend no responde, el evento no se pierde (RN-38): `portico/envios.py` lo guarda en `SALIDA_DIR/envios/pendientes` y un solo hilo reenvía en orden, con espera creciente, también tras reiniciar. Un 4xx va a `envios/rechazados` para revisión. Reenviar es seguro por el `transitoId` (RN-03). Placa y TAG comparten la misma cola.
 
 ## Hardware y acceso
 

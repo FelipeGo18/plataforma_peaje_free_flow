@@ -71,6 +71,7 @@ class Config:
     guardar_recortes: bool    # depuración: guarda la foto del cruce y los recortes de placa
     disparo: str              # "vehiculo" (normal) o "placa" (sigue la placa misma)
     cooldown_seg: float       # deduplicación local de la misma placa
+    backend_timeout_seg: float  # espera por respuesta; Render gratis tarda hasta ~1 min en despertar
     panel_puerto: int         # WebSocket del panel web (0 = apagado)
     panel_token: str          # si no está vacío, el panel lo exige para cambiar la zona
 
@@ -113,6 +114,7 @@ def cargar_config(fuente: str | None = None, simulacion: bool | None = None) -> 
         guardar_recortes=_bool("GUARDAR_RECORTES", False),
         disparo=disparo,
         cooldown_seg=float(os.getenv("COOLDOWN_PLACA_SEG", "30")),
+        backend_timeout_seg=float(os.getenv("BACKEND_TIMEOUT_SEG", "60")),
         panel_puerto=int(os.getenv("PANEL_PUERTO", "0")),
         panel_token=os.getenv("PANEL_TOKEN", ""),
     )
