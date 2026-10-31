@@ -3,6 +3,8 @@ import { LiveVideoPlayerHLS } from '@/components/LiveVideoPlayerHLS'
 import { useTransitosEnVivo } from '@/hooks/useTransitosEnVivo'
 import { Maximize2, Minimize2, Car, Truck, Bus, Bike } from 'lucide-react'
 
+function authHeaders() { return { Authorization: `Bearer ${localStorage.getItem('auth_token')}` }; }
+
 const PORTICO_LABEL = 'PÓRTICO NORTE·1'
 const STREAM_ID     = 'camara1'
 const API_BASE      = (import.meta.env.VITE_API_URL ?? 'http://localhost:5087/api').replace(/\/+$/, '')
@@ -89,7 +91,7 @@ function useHardwareStatus() {
   useEffect(() => {
     const check = async () => {
       try {
-        const res = await fetch(`${API_BASE}/hardware/status`)
+        const res = await fetch(`${API_BASE}/hardware/status`, { headers: authHeaders() })
         if (!res.ok) return
         const data = await res.json()
         setComponents(data.components ?? [])

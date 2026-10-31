@@ -1,3 +1,5 @@
+using FreeFlow.Api.Seguridad;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Net.Http.Json;
 using System.Net.Sockets;
@@ -6,8 +8,10 @@ using System.Text.Json.Serialization;
 
 namespace FreeFlow.Api.Controllers.Hardware
 {
+    // Estado de la cámara, la antena RFID y la Jetson, con sus direcciones internas: solo para el staff (RN-32).
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize(Policy = Politicas.Staff)]
     public class HardwareController : ControllerBase
     {
         private readonly IConfiguration _config;
