@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { RefreshCw } from 'lucide-react'
 
+function authHeaders() { return { Authorization: `Bearer ${localStorage.getItem('auth_token')}` }; }
+
 const API_BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:5087/api').replace(/\/+$/, '')
 const FONT     = 'var(--font-mono, monospace)'
 
@@ -296,7 +298,7 @@ export function Hardware() {
   const load = useCallback(async (spinner = false) => {
     if (spinner) setRefreshing(true)
     try {
-      const res = await fetch(`${API_BASE}/hardware/detail`)
+      const res = await fetch(`${API_BASE}/hardware/detail`, { headers: authHeaders() })
       if (res.ok) {
         setData(await res.json())
         setLastCheck(new Date())

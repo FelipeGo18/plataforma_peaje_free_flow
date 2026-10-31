@@ -10,7 +10,7 @@ Los hallazgos están ordenados por gravedad. Cada uno indica la regla que incump
 |---|---|
 | S3 (con modo simulación, ver abajo), S4, S5, S6, S8, S9 (configurable), S10 | **S1, S2: revocar/rotar claves** (acción manual en Supabase) |
 | S7: la recarga gratis y el saldo de bienvenida quedan solo en modo simulación (decisión del usuario) | S11: contraseña de la cámara en el script de la Jetson |
-| N1–N19 | `HardwareController` sin autenticación (expone IPs internas) |
+| N1–N19; `HardwareController` solo para staff (2026-10-31) | — |
 | `RegistroController` duplicado eliminado | Paquetes con vulnerabilidades conocidas: `System.Security.Cryptography.Pkcs` 10.0.0, `Microsoft.OpenApi` 2.0.0 |
 | Ingesta: un solo caso de uso (`TransitosService.ProcesarAsync`) para HTTP y MQTT; `RfidListenerService` apagado por defecto | Edge: `transitoId` y hora de captura en MQTT, buffer offline (fase 4, fuera de este alcance) |
 | Frontend sobre SignalR; `DetectionLog` (código muerto) eliminado | PQR sigue yendo directo a Supabase |
