@@ -1,4 +1,5 @@
 using FreeFlow.Api.Seguridad;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using FreeFlow.Core.DTOs.Detecciones;
 using FreeFlow.Core.Interfaces;
@@ -25,6 +26,7 @@ namespace FreeFlow.Api.Controllers.Detecciones
         /// Exige X-Portico-Key salvo en modo simulación (RN-34).
         /// </remarks>
         [HttpPost]
+        [AllowAnonymous] // La Jetson no tiene sesión de usuario: la autentica X-Portico-Key (filtro de abajo).
         [ServiceFilter(typeof(PorticoAutorizadoFilter))]
         public async Task<IActionResult> RegistrarDeteccion([FromBody] DeteccionRequestDto dto)
         {

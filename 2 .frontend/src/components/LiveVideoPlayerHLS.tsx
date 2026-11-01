@@ -57,6 +57,11 @@ export function LiveVideoPlayerHLS({ streamId, className = '' }: LiveVideoPlayer
       backBufferLength: 3,
       maxBufferLength: 4,
       maxMaxBufferLength: 6,
+      // El proxy del backend (/api/video) es solo para el staff: lleva el token. A un stream directo
+      // (Tailscale, Jetson) no se le manda.
+      xhrSetup: isDirectStream ? undefined : (xhr) => {
+        xhr.setRequestHeader('Authorization', `Bearer ${localStorage.getItem('auth_token')}`);
+      },
     });
     hlsRef.current = hls;
 
@@ -87,7 +92,7 @@ export function LiveVideoPlayerHLS({ streamId, className = '' }: LiveVideoPlayer
         hls.destroy();
       }
     });
-  }, [hlsUrl]);
+  }, [hlsUrl, isDirectStream]);
 
   useEffect(() => {
     initHls();
