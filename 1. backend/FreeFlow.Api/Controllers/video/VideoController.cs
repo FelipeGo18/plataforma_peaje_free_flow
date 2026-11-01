@@ -1,10 +1,14 @@
+using FreeFlow.Api.Seguridad;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Net.Http.Json;
 
 namespace FreeFlow.Api.Controllers.video
 {
+    // Video del pórtico (proxy HLS de MediaMTX y lista de streams): solo para el staff (RN-32, RN-35).
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize(Policy = Politicas.Staff)]
     public class VideoController : ControllerBase
     {
         private readonly IConfiguration _configuration;
