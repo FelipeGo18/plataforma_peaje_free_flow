@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { HubConnectionState } from '@microsoft/signalr';
 import {
   crearConexionTransitos,
@@ -23,18 +23,23 @@ export function useTransitosEnVivo(maxItems = 40) {
   const [totalHoy, setTotalHoy] = useState(0);
   const [conexion, setConexion] = useState<EstadoConexion>('conectando');
   const [error, setError] = useState<string | null>(null);
+  const [intento, setIntento] = useState(0);
 
   useEffect(() => {
     let activo = true;
 
-    transitosService
-      .getAll({ pageSize: 200 })
-      .then((data) => {
-        if (!activo) return;
-        setTransitos(data.slice(0, maxItems));
-        setTotalHoy(data.filter((t) => esDeHoy(t.timestamp)).length);
-      })
-      .catch(() => activo && setError('No se pudo cargar el historial de tránsitos.'));
+    // También se llama al reconectar: los tránsitos que llegaron sin conexión no se reenvían por el hub.
+    const cargar = () =>
+      transitosService
+        .getAll({ pageSize: 200 })
+        .then((data) => {
+          if (!activo) return;
+          setTransitos(data.slice(0, maxItems));
+          setTotalHoy(data.filter((t) => esDeHoy(t.timestamp)).length);
+        })
+        .catch(() => activo && setError('No se pudo cargar el historial de tránsitos.'));
+
+    void cargar();
 
     const hub = crearConexionTransitos();
 
@@ -42,10 +47,13 @@ export function useTransitosEnVivo(maxItems = 40) {
       setTransitos((prev) => (prev.some((x) => x.id === t.id) ? prev : [t, ...prev].slice(0, maxItems)));
       if (esDeHoy(t.timestamp)) setTotalHoy((n) => n + 1);
     });
-    hub.onreconnecting(() => setConexion('reconectando'));
+    hub.onreconnecting(() => activo && setConexion('reconectando'));
     hub.onreconnected(async () => {
-      setConexion('conectado');
       await hub.invoke(METODO_UNIRSE_OPERADORES);
+      if (!activo) return;
+      setConexion('conectado');
+      setError(null);
+      void cargar();
     });
     hub.onclose(() => activo && setConexion('desconectado'));
 
@@ -63,7 +71,14 @@ export function useTransitosEnVivo(maxItems = 40) {
       activo = false;
       if (hub.state !== HubConnectionState.Disconnected) void hub.stop();
     };
-  }, [maxItems]);
+  }, [maxItems, intento]);
 
-  return { transitos, totalHoy, conexion, error };
+  /** Cierra la conexión actual y vuelve a cargar y conectar desde cero. */
+  const reintentar = useCallback(() => {
+    setConexion('conectando');
+    setError(null);
+    setIntento((n) => n + 1);
+  }, []);
+
+  return { transitos, totalHoy, conexion, error, reintentar };
 }
