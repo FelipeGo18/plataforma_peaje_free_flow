@@ -1,4 +1,5 @@
 using FreeFlow.Api.Seguridad;
+using FreeFlow.Domain.Video;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Net.Http.Json;
@@ -80,6 +81,13 @@ namespace FreeFlow.Api.Controllers.video
         [HttpGet("hls/{id}/{file}")]
         public async Task ProxyHls(string id, string file)
         {
+            // id y file van a la URL de MediaMTX: solo un stream y un archivo HLS (RutaHls).
+            if (!RutaHls.EsStreamValido(id) || !RutaHls.EsArchivoValido(file))
+            {
+                Response.StatusCode = StatusCodes.Status400BadRequest;
+                return;
+            }
+
             var mediaMtxUrl = _configuration["MediaMTX:Url"] ?? "http://localhost:8888";
             var url = $"{mediaMtxUrl}/{id}/{file}";
             try
@@ -101,6 +109,9 @@ namespace FreeFlow.Api.Controllers.video
         [HttpGet("stream/{id}")]
         public async Task<IActionResult> GetStream(string id)
         {
+            if (!RutaHls.EsStreamValido(id))
+                return BadRequest(new { message = "Nombre de stream inválido." });
+
             var mediaMtxUrl = _configuration["MediaMTX:Url"] ?? "http://localhost:8888";
             var mediaMtxApiUrl = _configuration["MediaMTX:ApiUrl"] ?? "http://localhost:8889";
             
