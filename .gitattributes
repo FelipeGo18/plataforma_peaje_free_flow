@@ -1,0 +1,28 @@
+# Fin de línea LF en el repositorio y en todas las copias (stack.md §3.1: Windows y Linux).
+* text=auto eol=lf
+
+# Scripts de Windows: CRLF en la copia de trabajo.
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# Binarios: nunca se convierten ni se muestran como diff.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.webp  binary
+*.pdf   binary
+*.docx  binary
+*.xlsx  binary
+*.zip   binary
+*.exe   binary
+*.mp4   binary
+*.mkv   binary
+*.pt    binary
+*.onnx  binary
+*.engine binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
